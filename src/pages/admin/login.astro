@@ -1,0 +1,119 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { isSupabaseConfigured } from '@/lib/supabase/client';
+import { fetchSiteConfig } from '@/lib/supabase/queries';
+
+const config = await fetchSiteConfig();
+const configured = isSupabaseConfigured();
+const errCode = Astro.url.searchParams.get('error');
+
+const errMessages: Record<string, string> = {
+  missing: 'Please enter both email and password.',
+  invalid: 'Invalid email or password.',
+  unauthorized: 'This account does not have authorized staff permissions.',
+  unconfigured: 'Supabase authentication environment variables are not configured yet.',
+};
+const errorMsg = errCode ? (errMessages[errCode] ?? 'Sign-in failed. Please try again.') : null;
+---
+
+<BaseLayout
+  meta={{
+    title: 'Admin Sign In',
+    description: 'Authorized staff login.',
+    robotsIndex: false,
+    robotsFollow: false,
+  }}
+  config={config}
+>
+  <main id="main-content" class="flex min-h-dvh items-center justify-center bg-[var(--color-navy-950)] px-4 py-12">
+    <div class="w-full max-w-md rounded-md border border-[var(--color-sand-border)] bg-white p-7 shadow-2xl sm:p-9">
+      <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-gold-600)]">
+        Restricted Access
+      </p>
+      <h1 class="mt-2 font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+        Admin Console Sign In
+      </h1>
+      <p class="mt-2 text-sm text-[var(--color-slate-muted)]">
+        Sign in with your authorized Supabase staff account to manage properties, leads, localities,
+        and articles.
+      </p>
+
+      {!configured && (
+        <div role="alert" class="mt-5 rounded-md border border-[#d6c29d] bg-[#faf4e8] p-3.5 text-xs text-[var(--color-charcoal)]">
+          <strong>Setup Required:</strong> Configure <code>PUBLIC_SUPABASE_URL</code> and{' '}
+          <code>PUBLIC_SUPABASE_ANON_KEY</code> (plus run SQL migrations) to enable admin login.
+        </div>
+      )}
+
+      {errorMsg && (
+        <div role="alert" class="mt-5 rounded-md border border-[#e3b7b7] bg-[#fdf6f6] p-3.5 text-sm text-[#7d2020]">
+          {errorMsg}
+        </div>
+      )}
+
+      <form action="/api/auth/login/" method="POST" class="mt-6 space-y-5">
+        <div class="flex flex-col gap-1.5">
+          <label for="admin-email" class="text-sm font-semibold text-[var(--color-navy-900)]">
+            Work Email
+          </label>
+          <input
+            id="admin-email"
+            name="email"
+            type="email"
+            autocomplete="username"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <label for="admin-password" class="text-sm font-semibold text-[var(--color-navy-900)]">
+              Password
+            </label>
+            <button
+              type="button"
+              id="toggle-admin-password"
+              aria-pressed="false"
+              class="text-xs font-semibold text-[var(--color-navy-800)] underline underline-offset-2"
+            >
+              Show
+            </button>
+          </div>
+          <input
+            id="admin-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <button type="submit" class="btn-primary w-full">
+          Sign In
+        </button>
+      </form>
+
+      <p class="mt-6 text-center text-xs text-[var(--color-slate-muted)]">
+        <a href="/" class="underline underline-offset-4 hover:text-[var(--color-navy-900)]">
+          ← Return to public website
+        </a>
+      </p>
+    </div>
+  </main>
+
+  <script>
+    const btn = document.getElementById('toggle-admin-password') as HTMLButtonElement | null;
+    const input = document.getElementById('admin-password') as HTMLInputElement | null;
+    if (btn && input) {
+      btn.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', String(show));
+        btn.textContent = show ? 'Hide' : 'Show';
+      });
+    }
+  </script>
+</BaseLayout>

@@ -1,0 +1,8 @@
+# Note: robots.txt is NOT an access control mechanism.
+# Admin routes are protected server-side by Supabase Auth & RLS.
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: /sitemap.xml

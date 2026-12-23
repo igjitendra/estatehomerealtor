@@ -1,0 +1,120 @@
+---
+import { BLOG_CATEGORIES } from '@/config/site';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { formatDate } from '@/lib/format';
+import { getAuthenticatedStaff } from '@/lib/supabase/client';
+import type { BlogPost } from '@/types/database';
+
+const session = await getAuthenticatedStaff(Astro.request, Astro.cookies, [
+  'super_admin',
+  'admin',
+  'content_editor',
+]);
+if (!session) return Astro.redirect('/admin/login/');
+
+const { data } = await session.supabase
+  .from('blog_posts')
+  .select('*')
+  .order('updated_at', { ascending: false })
+  .limit(50);
+
+const posts = (data ?? []) as BlogPost[];
+---
+
+<AdminLayout title="Blog CMS" profile={session.profile}>
+  <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">
+    Blog & Guide CMS
+  </h1>
+  <p class="mt-1 text-sm text-[var(--color-slate-muted)]">
+    Author original, fact-checked Central Mumbai guides in Markdown. Raw HTML is automatically stripped for security.
+  </p>
+
+  <section class="mt-8 rounded-md border border-[var(--color-sand-border)] bg-white p-6">
+    <h2 class="font-display text-xl font-semibold text-[var(--color-navy-900)]">Create or Update Article</h2>
+    <form id="blog-form" class="mt-5 grid gap-4 sm:grid-cols-2">
+      <input name="title" type="text" required minlength="5" placeholder="Article Title *" aria-label="Article title" class="sm:col-span-2" />
+      <select name="category" aria-label="Category">
+        {BLOG_CATEGORIES.map((c) => <option value={c}>{c}</option>)}
+      </select>
+      <select name="publication_status" aria-label="Publication status">
+        <option value="draft">Draft</option>
+        <option value="scheduled">Scheduled</option>
+        <option value="published">Published</option>
+        <option value="archived">Archived</option>
+      </select>
+      <input name="tags" type="text" placeholder="Tags (comma-separated)" aria-label="Tags" />
+      <input name="author_name" type="text" placeholder="Author Name" aria-label="Author name" />
+      <input name="excerpt" type="text" placeholder="Short summary excerpt" aria-label="Excerpt" class="sm:col-span-2" />
+      <input name="seo_title" type="text" placeholder="SEO Title (optional)" aria-label="SEO Title" />
+      <input name="seo_description" type="text" placeholder="SEO Meta Description (optional)" aria-label="SEO Meta Description" />
+      <textarea name="content" rows="8" required minlength="20" placeholder="Write article in Markdown (## Headings, - lists, **bold**)..." aria-label="Markdown content" class="sm:col-span-2 font-mono text-sm"></textarea>
+      <div class="flex items-center gap-3 sm:col-span-2">
+        <button type="submit" class="btn-primary">Save Article</button>
+        <span id="blog-status" role="status" aria-live="polite" class="text-sm font-medium"></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="mt-8">
+    <h2 id="blog-list-caption" class="mb-4 font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+      Saved Articles ({posts.length})
+    </h2>
+    <div tabindex="0" role="region" aria-labelledby="blog-list-caption" class="table-wrapper">
+      <table class="data-table">
+        <caption class="visually-hidden">Managed blog articles</caption>
+        <thead>
+          <tr>
+            <th scope="col">Title</th>
+            <th scope="col">Category</th>
+            <th scope="col">Status</th>
+            <th scope="col">Updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          {posts.length === 0 ? (
+            <tr><td colspan="4" class="text-center text-sm text-[var(--color-slate-muted)]">No database articles saved yet. Public starter guides remain visible as fallback.</td></tr>
+          ) : (
+            posts.map((p) => (
+              <tr>
+                <th scope="row">
+                  <a href={`/blog/${p.slug}/`} target="_blank" class="underline">{p.title}</a>
+                </th>
+                <td data-label="Category">{p.category}</td>
+                <td data-label="Status" class="capitalize">{p.publication_status}</td>
+                <td data-label="Updated">{formatDate(p.updated_at)}</td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    const form = document.getElementById('blog-form') as HTMLFormElement | null;
+    const status = document.getElementById('blog-status');
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const res = await fetch('/api/admin/blog/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: fd.get('title'),
+          category: fd.get('category'),
+          publication_status: fd.get('publication_status'),
+          tags: String(fd.get('tags') ?? '').split(',').map((t) => t.trim()).filter(Boolean),
+          author_name: fd.get('author_name') || undefined,
+          excerpt: fd.get('excerpt') || '',
+          seo_title: fd.get('seo_title') || undefined,
+          seo_description: fd.get('seo_description') || undefined,
+          content: fd.get('content'),
+          robots_index: true,
+        }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (status) status.textContent = json.ok ? 'Saved. Refreshing...' : (json.error ?? 'Save failed');
+      if (json.ok) setTimeout(() => location.reload(), 600);
+    });
+  </script>
+</AdminLayout>

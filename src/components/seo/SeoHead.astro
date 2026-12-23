@@ -1,0 +1,73 @@
+---
+import type { BusinessConfig } from '@/config/site';
+import {
+  buildCanonicalUrl,
+  buildRobotsContent,
+  serializeJsonLd,
+  type SeoMetaInput,
+} from '@/lib/seo/metadata';
+
+interface Props {
+  meta: SeoMetaInput;
+  config: BusinessConfig;
+  jsonLd?: Array<Record<string, unknown> | null | undefined>;
+}
+
+const { meta, config, jsonLd = [] } = Astro.props;
+
+const canonical = buildCanonicalUrl(
+  config.siteUrl,
+  meta.canonicalUrl || meta.canonicalPath || Astro.url.pathname,
+);
+const robots = buildRobotsContent(meta.robotsIndex ?? true, meta.robotsFollow ?? true);
+const fullTitle = meta.title.includes(config.siteName)
+  ? meta.title
+  : `${meta.title} | ${config.siteName}`;
+const ogImage = meta.ogImage ? buildCanonicalUrl(config.siteUrl, meta.ogImage) : null;
+const validJsonLd = jsonLd.filter((item): item is Record<string, unknown> => Boolean(item));
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{fullTitle}</title>
+<meta name="description" content={meta.description} />
+<meta name="robots" content={robots} />
+<link rel="canonical" href={canonical} />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta name="theme-color" content="#102038" />
+
+{config.googleSiteVerification && (
+  <meta name="google-site-verification" content={config.googleSiteVerification} />
+)}
+{config.bingSiteVerification && (
+  <meta name="msvalidate.01" content={config.bingSiteVerification} />
+)}
+
+<!-- Open Graph -->
+<meta property="og:type" content={meta.ogType ?? 'website'} />
+<meta property="og:site_name" content={config.siteName} />
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={meta.description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:locale" content="en_IN" />
+{ogImage && <meta property="og:image" content={ogImage} />}
+{meta.publishedTime && <meta property="article:published_time" content={meta.publishedTime} />}
+{meta.modifiedTime && <meta property="article:modified_time" content={meta.modifiedTime} />}
+
+<!-- Twitter / X -->
+<meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={meta.description} />
+{ogImage && <meta name="twitter:image" content={ogImage} />}
+
+<!-- Optimized Fonts with Devanagari Support -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+  rel="stylesheet"
+/>
+
+{validJsonLd.map((node) => (
+  <script type="application/ld+json" set:html={serializeJsonLd(node)} />
+))}

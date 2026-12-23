@@ -1,0 +1,104 @@
+---
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import LeadForm from '@/components/forms/LeadForm.astro';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import { fetchSiteConfig } from '@/lib/supabase/queries';
+
+const config = await fetchSiteConfig();
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'NRI Property Services', path: '/nri-property-services/' },
+];
+
+const services = [
+  {
+    title: 'Property Search & Shortlisting',
+    body: 'Curated Central Mumbai options aligned to your target locality, carpet area, possession timeline, and total landed budget.',
+  },
+  {
+    title: 'Remote Consultation',
+    body: 'Structured video or phone briefings scheduled across IST, GST, GMT, EST, and SGT time zones.',
+  },
+  {
+    title: 'Site Visit Coordination',
+    body: 'Coordinate physical inspections for you or your authorized family representatives during India visits.',
+  },
+  {
+    title: 'Documentation Coordination',
+    body: 'Practical checklist support to gather OC/CC, MahaRERA filings, and society papers for your independent lawyer.',
+  },
+  {
+    title: 'Resale Assistance',
+    body: 'End-to-end buyer screening and visit coordination if you are selling an existing Central Mumbai residence.',
+  },
+  {
+    title: 'Transparent Updates',
+    body: 'Clear written summaries after every visit or negotiation round without hype or unverified return promises.',
+  },
+];
+---
+
+<PublicLayout
+  meta={{
+    title: `NRI Property Services | ${config.siteName}`,
+    description:
+      'Dedicated assistance for Non-Resident Indians buying or selling residential property in Central Mumbai, with remote coordination across time zones.',
+    canonicalPath: '/nri-property-services/',
+  }}
+  breadcrumbs={breadcrumbs}
+>
+  <section class="relative overflow-hidden bg-[var(--color-navy-950)] py-16 text-white sm:py-24">
+    <img
+      src="/images/nri-skyline-night.webp"
+      alt="Coastal skyline twilight ambience representing NRI real estate advisory (illustrative visual)"
+      width="1280"
+      height="720"
+      fetchpriority="high"
+      class="absolute inset-0 h-full w-full object-cover opacity-55"
+    />
+    <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-r from-[#081322]/95 via-[#0b192c]/80 to-[#081322]/50"></div>
+    <div class="container-site relative z-10 max-w-4xl">
+      <p class="text-xs font-bold uppercase tracking-[0.22em] text-[var(--color-gold-400)]">
+        Global Indian Advisory
+      </p>
+      <h1 class="mt-3 font-display text-3xl font-semibold text-white sm:text-5xl">
+        NRI Property Services for Central Mumbai
+      </h1>
+      <p class="mt-5 text-base leading-relaxed text-[#e5e0d5] sm:text-lg">
+        Practical ground-level coordination for Non-Resident Indians buying, shortlisting, or
+        selling property across Parel, Lower Parel, Wadala, Sewri, Byculla, Matunga, Dadar, and Sion.
+      </p>
+    </div>
+  </section>
+
+  <section class="container-site py-14 sm:py-16">
+    <Breadcrumbs items={breadcrumbs} />
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {services.map((s) => (
+        <article class="card-elevated p-6">
+          <h2 class="font-display text-xl font-semibold text-[var(--color-navy-900)]">{s.title}</h2>
+          <p class="mt-2.5 text-sm leading-relaxed text-[var(--color-slate-muted)]">{s.body}</p>
+        </article>
+      ))}
+    </div>
+
+    <div class="mt-10 rounded-xl border border-[#d6c29d] bg-[#faf4e8] p-6 text-sm leading-relaxed text-[var(--color-charcoal)]">
+      <strong class="font-semibold text-[var(--color-navy-900)]">Important Regulatory Notice:</strong>{' '}
+      Matters concerning FEMA compliance, repatriation rules, Power of Attorney execution, capital
+      gains tax, TDS deductions, and legal title clearance require advice from qualified lawyers,
+      chartered accountants, and regulated financial advisors. {config.siteName} does not provide
+      regulated legal or tax advice and makes no guarantee regarding property appreciation or rental yield.
+    </div>
+
+    <div class="mx-auto mt-14 max-w-3xl">
+      <LeadForm
+        formId="nri-consultation-form"
+        leadType="nri"
+        heading="Request an NRI Consultation"
+        subheading="Include your country code and preferred contact window so our team can coordinate comfortably across time zones."
+        submitLabel="Request NRI Consultation"
+        turnstileSiteKey={config.turnstileSiteKey}
+      />
+    </div>
+  </section>
+</PublicLayout>

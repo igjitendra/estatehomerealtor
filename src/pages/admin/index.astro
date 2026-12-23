@@ -1,0 +1,125 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { formatDate, LEAD_STATUS_LABELS, LEAD_TYPE_LABELS } from '@/lib/format';
+import { getAuthenticatedStaff } from '@/lib/supabase/client';
+import type { Lead } from '@/types/database';
+
+const session = await getAuthenticatedStaff(Astro.request, Astro.cookies);
+if (!session) {
+  return Astro.redirect('/admin/login/');
+}
+
+const sb = session.supabase;
+const [
+  totalProps,
+  pubProps,
+  draftProps,
+  soldProps,
+  newBuyerLeads,
+  newSellerLeads,
+  visitRequests,
+  recentLeadsRes,
+] = await Promise.all([
+  sb.from('properties').select('id', { count: 'exact', head: true }),
+  sb.from('properties').select('id', { count: 'exact', head: true }).eq('publication_status', 'published'),
+  sb.from('properties').select('id', { count: 'exact', head: true }).eq('publication_status', 'draft'),
+  sb.from('properties').select('id', { count: 'exact', head: true }).in('availability_status', ['sold', 'unavailable']),
+  sb.from('leads').select('id', { count: 'exact', head: true }).eq('lead_type', 'buyer').eq('lead_status', 'new'),
+  sb.from('leads').select('id', { count: 'exact', head: true }).eq('lead_type', 'seller').eq('lead_status', 'new'),
+  sb.from('site_visits').select('id', { count: 'exact', head: true }).eq('visit_status', 'requested'),
+  sb.from('leads').select('*').order('created_at', { ascending: false }).limit(8),
+]);
+
+const recentLeads = (recentLeadsRes.data ?? []) as Lead[];
+const metrics = [
+  { label: 'Total Properties', value: totalProps.count ?? 0, href: '/admin/properties/' },
+  { label: 'Published Listings', value: pubProps.count ?? 0, href: '/admin/properties/' },
+  { label: 'Draft Properties', value: draftProps.count ?? 0, href: '/admin/properties/' },
+  { label: 'Sold / Unavailable', value: soldProps.count ?? 0, href: '/admin/properties/' },
+  { label: 'New Buyer Leads', value: newBuyerLeads.count ?? 0, href: '/admin/leads/' },
+  { label: 'New Seller Leads', value: newSellerLeads.count ?? 0, href: '/admin/leads/' },
+  { label: 'Site Visit Requests', value: visitRequests.count ?? 0, href: '/admin/site-visits/' },
+];
+---
+
+<AdminLayout title="Dashboard" profile={session.profile}>
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">
+        Agency Dashboard
+      </h1>
+      <p class="mt-1 text-sm text-[var(--color-slate-muted)]">
+        Overview of verified Central Mumbai inventory, enquiries, and scheduled site visits.
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2.5">
+      <a href="/admin/properties/" class="btn-primary !min-h-[42px] !text-sm">Manage Properties</a>
+      <a href="/api/admin/leads/export/" class="btn-outline !min-h-[42px] !text-sm">Export Leads CSV</a>
+    </div>
+  </div>
+
+  <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {metrics.map((m) => (
+      <a
+        href={m.href}
+        class="rounded-md border border-[var(--color-sand-border)] bg-white p-5 no-underline transition-colors hover:border-[var(--color-navy-900)]"
+      >
+        <p class="text-xs font-semibold uppercase tracking-wider text-[var(--color-slate-muted)]">
+          {m.label}
+        </p>
+        <p class="mt-2 font-display text-3xl font-semibold tabular-nums text-[var(--color-navy-900)]">
+          {m.value}
+        </p>
+      </a>
+    ))}
+  </div>
+
+  <section class="mt-10">
+    <div class="mb-4 flex items-center justify-between">
+      <h2 id="recent-leads-caption" class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+        Recent Enquiries
+      </h2>
+      <a href="/admin/leads/" class="text-sm font-semibold text-[var(--color-navy-900)] underline underline-offset-4">
+        View all leads →
+      </a>
+    </div>
+
+    <div tabindex="0" role="region" aria-labelledby="recent-leads-caption" class="table-wrapper">
+      <table class="data-table">
+        <caption class="visually-hidden">Recent website buyer, seller, NRI, and site visit enquiries</caption>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Type</th>
+            <th scope="col">Locality</th>
+            <th scope="col">Status</th>
+            <th scope="col">Received</th>
+          </tr>
+        </thead>
+        <tbody>
+          {recentLeads.length === 0 ? (
+            <tr>
+              <td colspan="5" class="text-center text-sm text-[var(--color-slate-muted)]">
+                No enquiries recorded yet.
+              </td>
+            </tr>
+          ) : (
+            recentLeads.map((lead) => (
+              <tr>
+                <th scope="row" class="font-semibold text-[var(--color-navy-900)]">{lead.full_name}</th>
+                <td data-label="Type">{LEAD_TYPE_LABELS[lead.lead_type]}</td>
+                <td data-label="Locality">{lead.preferred_locality ?? '—'}</td>
+                <td data-label="Status">
+                  <span class="rounded bg-[var(--color-sand)] px-2 py-0.5 text-xs font-semibold text-[var(--color-navy-900)]">
+                    {LEAD_STATUS_LABELS[lead.lead_status]}
+                  </span>
+                </td>
+                <td data-label="Received">{formatDate(lead.created_at)}</td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</AdminLayout>

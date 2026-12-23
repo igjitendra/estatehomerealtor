@@ -1,0 +1,163 @@
+---
+import { CORE_LOCALITIES } from '@/config/localities';
+import { PROPERTY_CATEGORY_NAV, type BusinessConfig } from '@/config/site';
+import { buildGeneralWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integrations/whatsapp';
+
+interface Props {
+  config: BusinessConfig;
+}
+
+const { config } = Astro.props;
+const year = new Date().getFullYear();
+const waUrl = buildWhatsAppUrl(config.whatsappNumber, buildGeneralWhatsAppMessage());
+---
+
+<footer class="mt-auto bg-[var(--color-navy-950)] text-[#e7e4dc]">
+  <!-- Subtle gold divider accent -->
+  <div class="h-1 w-full bg-gradient-to-r from-[var(--color-navy-900)] via-[var(--color-gold-500)] to-[var(--color-navy-900)]"></div>
+
+  <div class="container-site grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-12">
+    <!-- Brand Column -->
+    <div class="space-y-4 lg:col-span-4">
+      <div class="flex items-center gap-3">
+        <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect width="40" height="40" rx="8" fill="#132945" />
+          <path d="M9 30V16l5-3v17M16 30V10l4-2.5L24 10v20M26 30V18l5 2v10" stroke="#C8A96E" stroke-width="1.6" stroke-linejoin="round" />
+          <path d="M18.5 30v-6h3v6" stroke="#FAF8F4" stroke-width="1.4" stroke-linejoin="round" />
+          <line x1="7" y1="30" x2="33" y2="30" stroke="#FAF8F4" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+        <div>
+          <p class="font-display text-xl font-semibold text-white">{config.siteName}</p>
+          <p class="text-[0.6875rem] uppercase tracking-[0.16em] text-[var(--color-gold-400)]">
+            Owner: {config.ownerName}
+          </p>
+        </div>
+      </div>
+
+      <p class="max-w-sm text-sm leading-relaxed text-[#c9c5bb]">
+        Dedicated real estate consultancy serving buyers, sellers, commercial occupiers, and NRIs
+        across Central Mumbai’s eight core residential and commercial corridors.
+      </p>
+
+      <div class="space-y-2 pt-1 text-sm">
+        {config.phone && (
+          <p>
+            <a
+              href={`tel:${config.phone.replace(/\s+/g, '')}`}
+              data-track="phone_click"
+              data-track-label="footer"
+              class="inline-flex items-center gap-2 font-semibold text-white no-underline hover:text-[var(--color-gold-400)]"
+            >
+              <span class="text-[var(--color-gold-400)]">Call:</span> {config.phone}
+            </a>
+          </p>
+        )}
+        {config.email && (
+          <p>
+            <a
+              href={`mailto:${config.email}`}
+              data-track="email_click"
+              data-track-label="footer"
+              class="inline-flex items-center gap-2 break-all text-[#dcd6c9] no-underline hover:text-white"
+            >
+              <span class="text-[var(--color-gold-400)]">Email:</span> {config.email}
+            </a>
+          </p>
+        )}
+        {config.officeAddress && (
+          <p class="text-xs text-[#b8b4aa]">
+            {config.officeAddress}, {config.officeCity}, {config.officeState}
+            {config.officePincode ? ` – ${config.officePincode}` : ''}
+          </p>
+        )}
+        {config.mahareraAgentId && (
+          <p class="text-xs font-medium text-[var(--color-gold-400)]">
+            MahaRERA Agent Reg.: {config.mahareraAgentId}
+          </p>
+        )}
+      </div>
+
+      {waUrl && (
+        <a
+          href={waUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-track="whatsapp_click"
+          data-track-label="footer"
+          class="btn-whatsapp !min-h-[42px] !px-4 !py-2 !text-sm"
+        >
+          Chat on WhatsApp
+        </a>
+      )}
+    </div>
+
+    <!-- Properties -->
+    <div class="lg:col-span-3">
+      <h2 class="mb-4 font-sans text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-gold-400)]">
+        Properties
+      </h2>
+      <ul class="space-y-2.5 text-sm">
+        {PROPERTY_CATEGORY_NAV.map((item) => (
+          <li>
+            <a href={item.href} class="text-[#d6d2c8] no-underline hover:text-white hover:underline underline-offset-4">
+              {item.label}
+            </a>
+          </li>
+        ))}
+        <li>
+          <a href="/buy/" class="text-[#d6d2c8] no-underline hover:text-white hover:underline underline-offset-4">
+            Search All Listings
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Localities -->
+    <div class="lg:col-span-3">
+      <h2 class="mb-4 font-sans text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-gold-400)]">
+        Central Mumbai
+      </h2>
+      <ul class="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
+        {CORE_LOCALITIES.map((loc) => (
+          <li>
+            <a
+              href={`/properties-in-${loc.slug}/`}
+              class="text-[#d6d2c8] no-underline hover:text-white hover:underline underline-offset-4"
+            >
+              {loc.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <!-- Consultancy -->
+    <div class="lg:col-span-2">
+      <h2 class="mb-4 font-sans text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-gold-400)]">
+        Agency
+      </h2>
+      <ul class="space-y-2.5 text-sm">
+        <li><a href="/about/" class="text-[#d6d2c8] no-underline hover:text-white hover:underline underline-offset-4">About Us</a></li>
+        <li><a href="/sell/" class="text-[#d6d2c8] no-underline hover:text-white hover:underline underline-offset-4">Sell Property</a></li>
+        <li><a href="/nri-property-services/" class="text-[#d6d2c8] no-underline hover:text-white hover:underline underline-offset-4">NRI Services</a></li>
+        <li><a href="/property-requirement/" class="text-[#d6d2c8] no-underline hover:text-white hover:underline underline-offset-4">Requirement</a></li>
+        <li><a href="/blog/" class="text-[#d6d2c8] no-underline hover:text-white hover:underline underline-offset-4">Guides</a></li>
+        <li><a href="/contact/" class="text-[#d6d2c8] no-underline hover:text-white hover:underline underline-offset-4">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="border-t border-white/10">
+    <div class="container-site flex flex-col gap-3 py-6 text-xs text-[#b8b4aa] sm:flex-row sm:items-center sm:justify-between">
+      <p>
+        © {year} {config.siteName}. All property details require independent verification prior to transaction.
+      </p>
+      <nav aria-label="Legal" class="flex flex-wrap gap-x-5 gap-y-2">
+        <a href="/privacy-policy/" class="text-[#c9c5bb] no-underline hover:text-white">Privacy Policy</a>
+        <a href="/terms-and-conditions/" class="text-[#c9c5bb] no-underline hover:text-white">Terms</a>
+        <a href="/disclaimer/" class="text-[#c9c5bb] no-underline hover:text-white">Disclaimer</a>
+        <a href="/sitemap.xml" class="text-[#c9c5bb] no-underline hover:text-white">Sitemap</a>
+      </nav>
+    </div>
+  </div>
+</footer>

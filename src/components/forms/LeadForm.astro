@@ -1,0 +1,435 @@
+---
+import { CORE_LOCALITIES } from '@/config/localities';
+import type { LeadType } from '@/types/database';
+
+interface Props {
+  formId: string;
+  leadType: LeadType;
+  heading: string;
+  subheading?: string;
+  submitLabel?: string;
+  defaultLocality?: string;
+  propertyId?: string;
+  propertyTitle?: string;
+  turnstileSiteKey?: string | null;
+}
+
+const {
+  formId,
+  leadType,
+  heading,
+  subheading,
+  submitLabel = 'Submit Enquiry',
+  defaultLocality = '',
+  propertyId = '',
+  propertyTitle = '',
+  turnstileSiteKey = null,
+} = Astro.props;
+
+const isSeller = leadType === 'seller';
+const isNri = leadType === 'nri';
+const isSiteVisit = leadType === 'site_visit';
+const showBudget = leadType === 'buyer' || leadType === 'requirement' || leadType === 'nri';
+const showBhk = leadType === 'buyer' || leadType === 'requirement' || leadType === 'seller' || leadType === 'nri';
+---
+
+<section class="rounded-md border border-[var(--color-sand-border)] bg-white p-6 shadow-xs sm:p-8">
+  <h2 id={`${formId}-title`} class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+    {heading}
+  </h2>
+  {subheading && (
+    <p class="mt-2 text-sm leading-relaxed text-[var(--color-slate-muted)]">{subheading}</p>
+  )}
+  {propertyTitle && (
+    <p class="mt-3 rounded bg-[var(--color-sand)] px-3.5 py-2 text-xs font-medium text-[var(--color-navy-900)]">
+      Property: {propertyTitle}
+    </p>
+  )}
+
+  <form
+    id={formId}
+    data-lead-form
+    data-lead-type={leadType}
+    action="/api/leads/"
+    method="POST"
+    aria-labelledby={`${formId}-title`}
+    novalidate
+    class="mt-6 space-y-5"
+  >
+    <input type="hidden" name="lead_type" value={leadType} />
+    {propertyId && <input type="hidden" name="property_id" value={propertyId} />}
+    <input type="hidden" name="source" value="website" />
+    <input type="hidden" name="utm_source" value="" />
+    <input type="hidden" name="utm_medium" value="" />
+    <input type="hidden" name="utm_campaign" value="" />
+    <input type="hidden" name="utm_content" value="" />
+    <input type="hidden" name="utm_term" value="" />
+
+    <!-- Accessible honeypot field hidden from screen readers and keyboard -->
+    <div class="visually-hidden" aria-hidden="true">
+      <label for={`${formId}-website`}>Leave this field empty</label>
+      <input
+        id={`${formId}-website`}
+        name="website"
+        type="text"
+        tabindex="-1"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5">
+        <label for={`${formId}-name`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+          Full Name <span aria-hidden="true" class="text-[var(--color-status-err)]">*</span>
+        </label>
+        <input
+          id={`${formId}-name`}
+          name="full_name"
+          type="text"
+          autocomplete="name"
+          required
+          minlength="2"
+          maxlength="120"
+          enterkeyhint="next"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for={`${formId}-phone`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+          {isNri ? 'Phone with Country Code' : 'Phone / WhatsApp Number'}{' '}
+          <span aria-hidden="true" class="text-[var(--color-status-err)]">*</span>
+        </label>
+        <input
+          id={`${formId}-phone`}
+          name="phone"
+          type="tel"
+          autocomplete="tel"
+          inputmode="tel"
+          placeholder={isNri ? 'e.g. +971 50 123 4567' : 'e.g. +91 98200 00000'}
+          required
+          minlength="7"
+          maxlength="24"
+          enterkeyhint="next"
+        />
+      </div>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5">
+        <label for={`${formId}-email`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+          Email Address {(isSeller || isNri) && <span aria-hidden="true" class="text-[var(--color-status-err)]">*</span>}
+        </label>
+        <input
+          id={`${formId}-email`}
+          name="email"
+          type="email"
+          autocomplete="email"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          required={isSeller || isNri}
+          maxlength="160"
+          enterkeyhint="next"
+        />
+      </div>
+
+      {isNri ? (
+        <div class="flex flex-col gap-1.5">
+          <label for={`${formId}-country`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+            Country of Residence <span aria-hidden="true" class="text-[var(--color-status-err)]">*</span>
+          </label>
+          <input
+            id={`${formId}-country`}
+            name="country_of_residence"
+            type="text"
+            autocomplete="country-name"
+            placeholder="e.g. UAE, UK, USA, Singapore"
+            required
+            maxlength="100"
+          />
+        </div>
+      ) : !isSiteVisit ? (
+        <div class="flex flex-col gap-1.5">
+          <label for={`${formId}-locality`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+            {isSeller ? 'Property Locality' : 'Preferred Locality'}{' '}
+            {isSeller && <span aria-hidden="true" class="text-[var(--color-status-err)]">*</span>}
+          </label>
+          <select id={`${formId}-locality`} name="preferred_locality" required={isSeller}>
+            <option value="">Select locality</option>
+            {CORE_LOCALITIES.map((loc) => (
+              <option value={loc.name} selected={defaultLocality.toLowerCase() === loc.slug || defaultLocality === loc.name}>
+                {loc.name}
+              </option>
+            ))}
+            <option value="Multiple Central Mumbai Localities">Multiple Central Mumbai Localities</option>
+          </select>
+        </div>
+      ) : null}
+    </div>
+
+    {isSiteVisit && (
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label for={`${formId}-date`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+            Preferred Visit Date <span aria-hidden="true" class="text-[var(--color-status-err)]">*</span>
+          </label>
+          <input id={`${formId}-date`} name="requested_date" type="date" required />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for={`${formId}-time`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+            Preferred Time Slot <span aria-hidden="true" class="text-[var(--color-status-err)]">*</span>
+          </label>
+          <select id={`${formId}-time`} name="requested_time" required>
+            <option value="">Choose a time</option>
+            <option value="10:00 AM – 12:00 PM">10:00 AM – 12:00 PM</option>
+            <option value="12:00 PM – 2:00 PM">12:00 PM – 2:00 PM</option>
+            <option value="2:00 PM – 4:00 PM">2:00 PM – 4:00 PM</option>
+            <option value="4:00 PM – 6:30 PM">4:00 PM – 6:30 PM</option>
+          </select>
+        </div>
+      </div>
+    )}
+
+    {(showBudget || isSeller || isNri) && (
+      <div class="grid gap-4 sm:grid-cols-2">
+        {isNri && (
+          <div class="flex flex-col gap-1.5">
+            <label for={`${formId}-nri-locality`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+              Preferred Locality
+            </label>
+            <select id={`${formId}-nri-locality`} name="preferred_locality">
+              <option value="">Select locality</option>
+              {CORE_LOCALITIES.map((loc) => (
+                <option value={loc.name}>{loc.name}</option>
+              ))}
+              <option value="Open to Central Mumbai">Open to Central Mumbai</option>
+            </select>
+          </div>
+        )}
+
+        <div class="flex flex-col gap-1.5">
+          <label for={`${formId}-ptype`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+            Property Type {isSeller && <span aria-hidden="true" class="text-[var(--color-status-err)]">*</span>}
+          </label>
+          <select id={`${formId}-ptype`} name="property_type" required={isSeller}>
+            <option value="">Select type</option>
+            <option value="Residential — Ready to Move">Residential — Ready to Move</option>
+            <option value="Residential — Resale">Residential — Resale</option>
+            <option value="Residential — New Launch">Residential — New Launch</option>
+            <option value="Residential — Under Construction">Residential — Under Construction</option>
+            <option value="Commercial">Commercial</option>
+          </select>
+        </div>
+
+        {showBhk && (
+          <div class="flex flex-col gap-1.5">
+            <label for={`${formId}-bhk`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+              Configuration (BHK)
+            </label>
+            <select id={`${formId}-bhk`} name="bhk">
+              <option value="">Any / Not applicable</option>
+              <option value="1 BHK">1 BHK</option>
+              <option value="2 BHK">2 BHK</option>
+              <option value="3 BHK">3 BHK</option>
+              <option value="4+ BHK">4+ BHK</option>
+              <option value="Commercial Space">Commercial Space</option>
+            </select>
+          </div>
+        )}
+
+        {showBudget && (
+          <div class="flex flex-col gap-1.5">
+            <label for={`${formId}-budget-max`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+              Approximate Budget
+            </label>
+            <select id={`${formId}-budget-max`} name="budget_max">
+              <option value="">Select budget range</option>
+              <option value="15000000">₹1 Cr – ₹1.5 Cr</option>
+              <option value="20000000">₹1.5 Cr – ₹2 Cr</option>
+              <option value="30000000">₹2 Cr – ₹3 Cr</option>
+              <option value="50000000">₹3 Cr – ₹5 Cr</option>
+              <option value="100000000">₹5 Cr+</option>
+            </select>
+          </div>
+        )}
+
+        {isSeller && (
+          <div class="flex flex-col gap-1.5">
+            <label for={`${formId}-expected-price`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+              Expected Selling Price (₹)
+            </label>
+            <input
+              id={`${formId}-expected-price`}
+              name="expected_selling_price"
+              type="text"
+              inputmode="numeric"
+              placeholder="e.g. 22500000"
+              aria-describedby={`${formId}-price-hint`}
+            />
+            <span id={`${formId}-price-hint`} class="text-xs text-[var(--color-slate-muted)]">
+              Optional. Kept strictly confidential and never shown publicly.
+            </span>
+          </div>
+        )}
+
+        {isNri && (
+          <div class="flex flex-col gap-1.5">
+            <label for={`${formId}-purpose`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+              Purchase Purpose
+            </label>
+            <select id={`${formId}-purpose`} name="purchase_purpose">
+              <option value="">Select purpose</option>
+              <option value="Self-use / Family home">Self-use / Family home</option>
+              <option value="Long-term investment">Long-term investment</option>
+              <option value="Relocation to Mumbai">Relocation to Mumbai</option>
+              <option value="Selling existing property">Selling existing property</option>
+            </select>
+          </div>
+        )}
+      </div>
+    )}
+
+    <div class="flex flex-col gap-1.5">
+      <label for={`${formId}-message`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+        {isSeller ? 'Property Details (tower/building, floor, carpet area, parking)' : 'Additional Details / Questions'}
+      </label>
+      <textarea
+        id={`${formId}-message`}
+        name="message"
+        rows="3"
+        maxlength="2000"
+        placeholder="Share timeline, preferred viewing hours, or specific questions..."
+      ></textarea>
+    </div>
+
+    <div class="flex items-start gap-3">
+      <input
+        id={`${formId}-consent`}
+        name="consent"
+        type="checkbox"
+        required
+        class="mt-1"
+      />
+      <label for={`${formId}-consent`} class="text-xs leading-relaxed text-[var(--color-slate-muted)]">
+        I agree to be contacted regarding this enquiry and acknowledge the{' '}
+        <a href="/privacy-policy/" class="underline underline-offset-2 text-[var(--color-navy-900)]">
+          Privacy Policy
+        </a>
+        . My contact details will not be published publicly.
+      </label>
+    </div>
+
+    {turnstileSiteKey && (
+      <div class="cf-turnstile" data-sitekey={turnstileSiteKey}></div>
+    )}
+
+    <div
+      data-form-status
+      role="status"
+      aria-live="polite"
+      hidden
+      class="rounded-md px-4 py-3 text-sm font-medium"
+    ></div>
+
+    <button type="submit" class="btn-primary w-full sm:w-auto">
+      {submitLabel}
+    </button>
+  </form>
+</section>
+
+<script>
+  import { trackEvent, UTM_KEYS } from '@/lib/analytics/events';
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('form[data-lead-form]')) {
+    if (form.dataset.bound === 'true') continue;
+    form.dataset.bound = 'true';
+
+    // Hydrate stored UTM values into hidden inputs
+    try {
+      for (const key of UTM_KEYS) {
+        const input = form.querySelector<HTMLInputElement>(`input[name="${key}"]`);
+        const val = sessionStorage.getItem(`cm_${key}`);
+        if (input && val) input.value = val;
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const statusBox = form.querySelector<HTMLElement>('[data-form-status]');
+    const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const originalLabel = submitBtn?.textContent ?? 'Submit Enquiry';
+
+    const showStatus = (message: string, ok: boolean) => {
+      if (!statusBox) return;
+      statusBox.hidden = false;
+      statusBox.textContent = message;
+      statusBox.className = ok
+        ? 'rounded-md border border-[#9fd1b8] bg-[#f1faf5] px-4 py-3 text-sm font-medium text-[#184c35]'
+        : 'rounded-md border border-[#e3b7b7] bg-[#fdf6f6] px-4 py-3 text-sm font-medium text-[#7d2020]';
+      statusBox.setAttribute('role', ok ? 'status' : 'alert');
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      if (!form.checkValidity()) {
+        const firstInvalid = form.querySelector<HTMLElement>(':invalid');
+        firstInvalid?.focus();
+        showStatus('Please review the highlighted required fields and confirm your consent.', false);
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting...';
+      }
+      if (statusBox) statusBox.hidden = true;
+
+      try {
+        const formData = new FormData(form);
+        const res = await fetch(form.action, {
+          method: 'POST',
+          headers: { Accept: 'application/json' },
+          body: formData,
+        });
+        const payload = (await res.json()) as {
+          ok?: boolean;
+          message?: string;
+          error?: string;
+        };
+
+        if (!res.ok || !payload.ok) {
+          showStatus(
+            payload.error ?? 'Could not save your enquiry right now. Please try again later.',
+            false,
+          );
+          return;
+        }
+
+        showStatus(
+          payload.message ??
+            'Thank you. Your enquiry has been recorded and our team will reach out shortly.',
+          true,
+        );
+        const leadType = form.dataset.leadType;
+        if (leadType === 'seller') trackEvent('seller_enquiry_submit');
+        else if (leadType === 'nri') trackEvent('nri_enquiry_submit');
+        else if (leadType === 'site_visit') trackEvent('site_visit_request');
+        else trackEvent('buyer_enquiry_submit');
+
+        form.reset();
+      } catch {
+        showStatus(
+          'Network error while submitting your enquiry. Please check your connection and try again.',
+          false,
+        );
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalLabel;
+        }
+      }
+    });
+  }
+</script>

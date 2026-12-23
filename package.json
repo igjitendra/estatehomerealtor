@@ -1,0 +1,42 @@
+{
+  "name": "central-mumbai-real-estate",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Central Mumbai real estate consultancy platform built with Astro 7, TypeScript, Tailwind CSS v4, and Supabase.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "typecheck": "astro check && tsc --noEmit",
+    "lint": "eslint \"src/**/*.{ts,tsx,js,mjs}\" \"scripts/**/*.{ts,mjs}\" \"tests/**/*.{ts,mjs}\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "validate:seo": "node scripts/seo/validate-seo.mjs",
+    "cf:types": "cf workers types",
+    "deploy": "astro build && cf deploy --prebuilt"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.3",
+    "marked": "^15.0.0",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^22.0.0",
+    "cf": "^1.4.0",
+    "eslint": "^9.0.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "workerd@1.20261217.1": true
+  }
+}

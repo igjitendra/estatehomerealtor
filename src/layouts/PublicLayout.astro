@@ -1,0 +1,41 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Header from '@/components/common/Header.astro';
+import Footer from '@/components/common/Footer.astro';
+import MobileCtaBar from '@/components/common/MobileCtaBar.astro';
+import ConsentBanner from '@/components/common/ConsentBanner.astro';
+import { fetchSiteConfig } from '@/lib/supabase/queries';
+import {
+  buildBreadcrumbJsonLd,
+  buildOrganizationJsonLd,
+  buildWebSiteJsonLd,
+  type SeoMetaInput,
+} from '@/lib/seo/metadata';
+
+interface Props {
+  meta: SeoMetaInput;
+  breadcrumbs?: Array<{ name: string; path: string }>;
+  jsonLd?: Array<Record<string, unknown> | null | undefined>;
+  whatsappMessage?: string;
+}
+
+const { meta, breadcrumbs, jsonLd = [], whatsappMessage } = Astro.props;
+const config = await fetchSiteConfig();
+
+const combinedJsonLd: Array<Record<string, unknown> | null | undefined> = [
+  buildOrganizationJsonLd(config),
+  buildWebSiteJsonLd(config),
+  breadcrumbs && breadcrumbs.length > 0 ? buildBreadcrumbJsonLd(config.siteUrl, breadcrumbs) : null,
+  ...jsonLd,
+];
+---
+
+<BaseLayout meta={meta} config={config} jsonLd={combinedJsonLd} bodyClass="pb-[70px] md:pb-0">
+  <Header config={config} currentPath={Astro.url.pathname} />
+  <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
+    <slot />
+  </main>
+  <Footer config={config} />
+  <MobileCtaBar config={config} whatsappMessage={whatsappMessage} />
+  <ConsentBanner config={config} />
+</BaseLayout>

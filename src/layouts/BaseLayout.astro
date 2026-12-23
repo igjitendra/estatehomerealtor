@@ -1,0 +1,53 @@
+---
+import SeoHead from '@/components/seo/SeoHead.astro';
+import type { BusinessConfig } from '@/config/site';
+import type { SeoMetaInput } from '@/lib/seo/metadata';
+import '@/styles/global.css';
+
+interface Props {
+  meta: SeoMetaInput;
+  config: BusinessConfig;
+  jsonLd?: Array<Record<string, unknown> | null | undefined>;
+  bodyClass?: string;
+}
+
+const { meta, config, jsonLd = [], bodyClass = '' } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <SeoHead meta={meta} config={config} jsonLd={jsonLd} />
+  </head>
+  <body class={bodyClass}>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <slot />
+    <script>
+      import { extractUtmParams, trackEvent, UTM_KEYS } from '@/lib/analytics/events';
+
+      // Persist UTM params in sessionStorage for lead attribution
+      const utms = extractUtmParams(window.location.search);
+      if (Object.keys(utms).length > 0) {
+        try {
+          for (const key of UTM_KEYS) {
+            if (utms[key]) sessionStorage.setItem(`cm_${key}`, utms[key]);
+          }
+        } catch {
+          // ignore storage errors
+        }
+      }
+
+      // Delegated conversion click tracking (zero PII)
+      document.addEventListener('click', (e) => {
+        const target = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-track]');
+        if (!target) return;
+        const eventName = target.dataset.track as Parameters<typeof trackEvent>[0] | undefined;
+        if (!eventName) return;
+        trackEvent(eventName, {
+          placement: target.dataset.trackLabel,
+          page_path: window.location.pathname,
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,95 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getAuthenticatedStaff } from '@/lib/supabase/client';
+import type { Locality } from '@/types/database';
+
+const session = await getAuthenticatedStaff(Astro.request, Astro.cookies, [
+  'super_admin',
+  'admin',
+  'content_editor',
+]);
+if (!session) return Astro.redirect('/admin/login/');
+
+const { data } = await session.supabase
+  .from('localities')
+  .select('*')
+  .order('display_order', { ascending: true });
+
+const localities = (data ?? []) as Locality[];
+---
+
+<AdminLayout title="Locality CMS" profile={session.profile}>
+  <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">
+    Locality Content Management
+  </h1>
+  <p class="mt-1 text-sm text-[var(--color-slate-muted)]">
+    Update verified neighbourhood details, buyer considerations, and SEO metadata for each Central Mumbai micro-market.
+  </p>
+
+  <div class="mt-8 space-y-6">
+    {localities.map((loc) => (
+      <form
+        data-locality-form={loc.slug}
+        class="rounded-md border border-[var(--color-sand-border)] bg-white p-6 space-y-4"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-display text-xl font-semibold text-[var(--color-navy-900)]">
+            {loc.name}
+          </h2>
+          <a href={`/properties-in-${loc.slug}/`} target="_blank" class="text-xs font-semibold underline">
+            View live page →
+          </a>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <input name="seo_title" value={loc.seo_title ?? ''} placeholder="SEO Title" aria-label={`${loc.name} SEO title`} />
+          <select name="publication_status" aria-label={`${loc.name} status`}>
+            <option value="published" selected={loc.publication_status === 'published'}>Published</option>
+            <option value="draft" selected={loc.publication_status === 'draft'}>Draft</option>
+            <option value="archived" selected={loc.publication_status === 'archived'}>Archived</option>
+          </select>
+          <input name="seo_description" value={loc.seo_description ?? ''} placeholder="SEO Meta Description" aria-label={`${loc.name} SEO description`} class="sm:col-span-2" />
+          <input name="description" value={loc.description} placeholder="Short summary" aria-label={`${loc.name} short description`} class="sm:col-span-2" />
+          <textarea name="overview" rows="2" placeholder="Overview" aria-label={`${loc.name} overview`} class="sm:col-span-2">{loc.overview}</textarea>
+          <textarea name="connectivity_content" rows="2" placeholder="Verified connectivity content" aria-label={`${loc.name} connectivity`}>{loc.connectivity_content}</textarea>
+          <textarea name="lifestyle_content" rows="2" placeholder="Lifestyle & infrastructure" aria-label={`${loc.name} lifestyle`}>{loc.lifestyle_content}</textarea>
+          <textarea name="buyer_considerations" rows="2" placeholder="Buyer considerations" aria-label={`${loc.name} buyer considerations`} class="sm:col-span-2">{loc.buyer_considerations}</textarea>
+          <input name="price_band_note" value={loc.price_band_note ?? ''} placeholder="Pricing verification note" aria-label={`${loc.name} price note`} class="sm:col-span-2" />
+        </div>
+        <div class="flex items-center gap-3">
+          <button type="submit" class="btn-primary !min-h-[42px] !text-sm">Save {loc.name}</button>
+          <span data-loc-status role="status" aria-live="polite" class="text-sm font-medium"></span>
+        </div>
+      </form>
+    ))}
+  </div>
+
+  <script>
+    for (const form of document.querySelectorAll<HTMLFormElement>('[data-locality-form]')) {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const slug = form.dataset.localityForm;
+        const statusEl = form.querySelector('[data-loc-status]');
+        const fd = new FormData(form);
+        const res = await fetch(`/api/admin/localities/${slug}/`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            seo_title: fd.get('seo_title') || undefined,
+            seo_description: fd.get('seo_description') || undefined,
+            publication_status: fd.get('publication_status'),
+            description: fd.get('description') || '',
+            overview: fd.get('overview') || '',
+            connectivity_content: fd.get('connectivity_content') || '',
+            lifestyle_content: fd.get('lifestyle_content') || '',
+            buyer_considerations: fd.get('buyer_considerations') || '',
+            price_band_note: fd.get('price_band_note') || undefined,
+          }),
+        });
+        if (statusEl) {
+          statusEl.textContent = res.ok ? 'Saved.' : 'Save failed.';
+          statusEl.className = res.ok ? 'text-sm font-medium text-[#1f5f46]' : 'text-sm font-medium text-[#962b2b]';
+        }
+      });
+    }
+  </script>
+</AdminLayout>

@@ -1,0 +1,27 @@
+---
+import PublicLayout from '@/layouts/PublicLayout.astro';
+---
+
+<PublicLayout
+  meta={{
+    title: 'Page Not Found',
+    description: 'The requested page could not be found.',
+    robotsIndex: false,
+    robotsFollow: true,
+  }}
+>
+  <div class="container-site py-24 text-center">
+    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-gold-600)]">404</p>
+    <h1 class="mt-2 font-display text-4xl font-semibold text-[var(--color-navy-900)]">
+      Page not found
+    </h1>
+    <p class="mx-auto mt-3 max-w-md text-sm text-[var(--color-slate-muted)]">
+      The URL you opened does not exist or may have moved. Browse Central Mumbai listings or return
+      to the homepage.
+    </p>
+    <div class="mt-7 flex flex-wrap justify-center gap-3">
+      <a href="/" class="btn-primary">Go to Homepage</a>
+      <a href="/buy/" class="btn-outline">Browse Properties</a>
+    </div>
+  </div>
+</PublicLayout>

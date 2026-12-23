@@ -1,0 +1,50 @@
+---
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import { fetchSiteConfig } from '@/lib/supabase/queries';
+
+const config = await fetchSiteConfig();
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Terms & Conditions', path: '/terms-and-conditions/' },
+];
+---
+
+<PublicLayout
+  meta={{
+    title: 'Terms & Conditions',
+    description: 'Terms governing use of this Central Mumbai real estate information and enquiry website.',
+    canonicalPath: '/terms-and-conditions/',
+  }}
+  breadcrumbs={breadcrumbs}
+>
+  <article class="container-site max-w-3xl py-12 sm:py-16">
+    <Breadcrumbs items={breadcrumbs} />
+    <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)] sm:text-4xl">
+      Terms & Conditions
+    </h1>
+    <div class="article-prose mt-6">
+      <p>
+        By accessing {config.siteName}, you acknowledge that listing details, availability,
+        measurements, and indicative pricing are provided for informational purposes only and remain
+        subject to change, prior sale, or withdrawal without notice.
+      </p>
+      <h2>No Contractual Offer</h2>
+      <p>
+        Information on this website does not constitute a legal offer, sale agreement, or binding
+        representation. All real estate transactions must be documented via formally executed
+        agreements after independent verification.
+      </p>
+      <h2>Brokerage Disclosure</h2>
+      <p>
+        Applicable consultancy or brokerage fees (if any), payment milestones, and terms are agreed
+        transparently in writing prior to transaction execution.
+      </p>
+      <h2>Acceptable Use</h2>
+      <p>
+        You agree not to submit fraudulent enquiries, attempt unauthorized access to admin routes,
+        scrape private information, or upload unlawful content.
+      </p>
+    </div>
+  </article>
+</PublicLayout>

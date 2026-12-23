@@ -1,0 +1,115 @@
+---
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import { STARTER_GUIDES } from '@/config/guides';
+import { BLOG_CATEGORIES } from '@/config/site';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import { formatDate } from '@/lib/format';
+import { fetchPublishedBlogPosts } from '@/lib/supabase/queries';
+
+const dbPosts = await fetchPublishedBlogPosts(50);
+const now = new Date().toISOString();
+
+const combinedPosts =
+  dbPosts.length > 0
+    ? dbPosts
+    : STARTER_GUIDES.map((g) => ({
+        ...g,
+        id: `guide-${g.slug}`,
+        author_id: null,
+        created_at: g.published_at ?? now,
+        updated_at: g.published_at ?? now,
+      }));
+
+const activeCategory = Astro.url.searchParams.get('category')?.trim() ?? '';
+const filtered = activeCategory
+  ? combinedPosts.filter((p) => p.category === activeCategory)
+  : combinedPosts;
+
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Guides & Articles', path: '/blog/' },
+];
+---
+
+<PublicLayout
+  meta={{
+    title: 'Central Mumbai Property Guides & Buyer Articles',
+    description:
+      'Practical real estate guides covering Central Mumbai localities, resale checklists, carpet area calculations, and NRI buying steps.',
+    canonicalPath: '/blog/',
+  }}
+  breadcrumbs={breadcrumbs}
+>
+  <section class="border-b border-[var(--color-sand-border)] bg-[var(--color-sand)] py-12 sm:py-16">
+    <div class="container-site">
+      <Breadcrumbs items={breadcrumbs} />
+      <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)] sm:text-4xl lg:text-5xl">
+        Property Guides & Articles
+      </h1>
+      <p class="mt-4 max-w-2xl text-base text-[var(--color-slate-muted)]">
+        Fact-checked, practical reading for Indian buyers, sellers, and NRIs navigating Central
+        Mumbai real estate — without hype or unverified market statistics.
+      </p>
+      <div class="mt-6 flex flex-wrap gap-2">
+        <a
+          href="/blog/"
+          class={`rounded border px-3.5 py-2 text-xs font-semibold no-underline ${
+            !activeCategory
+              ? 'border-[var(--color-navy-900)] bg-[var(--color-navy-900)] text-white'
+              : 'border-[var(--color-sand-border)] bg-white text-[var(--color-navy-900)] hover:border-[var(--color-navy-900)]'
+          }`}
+        >
+          All Categories
+        </a>
+        {BLOG_CATEGORIES.map((cat) => (
+          <a
+            href={`/blog/?category=${encodeURIComponent(cat)}`}
+            class={`rounded border px-3.5 py-2 text-xs font-semibold no-underline ${
+              activeCategory === cat
+                ? 'border-[var(--color-navy-900)] bg-[var(--color-navy-900)] text-white'
+                : 'border-[var(--color-sand-border)] bg-white text-[var(--color-navy-900)] hover:border-[var(--color-navy-900)]'
+            }`}
+          >
+            {cat}
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="container-site py-12 sm:py-16">
+    {filtered.length === 0 ? (
+      <div class="rounded-md border border-[var(--color-sand-border)] bg-white p-10 text-center">
+        <h2 class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+          No articles published in this category yet
+        </h2>
+        <p class="mt-2 text-sm text-[var(--color-slate-muted)]">
+          Browse all guides or explore our eight Central Mumbai locality pages.
+        </p>
+        <a href="/blog/" class="btn-outline mt-5">View All Guides</a>
+      </div>
+    ) : (
+      <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {filtered.map((post) => (
+          <article class="flex h-full flex-col rounded-md border border-[var(--color-sand-border)] bg-white p-6 transition-colors hover:border-[var(--color-navy-900)]">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--color-gold-600)]">
+              {post.category}
+            </span>
+            <h2 class="mt-2 font-display text-xl font-semibold leading-snug text-[var(--color-navy-900)]">
+              <a href={`/blog/${post.slug}/`} class="no-underline hover:underline underline-offset-4">
+                {post.title}
+              </a>
+            </h2>
+            <p class="mt-3 flex-1 text-sm leading-relaxed text-[var(--color-slate-muted)]">
+              {post.excerpt}
+            </p>
+            <div class="mt-5 flex items-center justify-between border-t border-[var(--color-sand-border)] pt-3.5 text-xs text-[var(--color-slate-muted)]">
+              <span>{post.author_name ?? 'Editorial Desk'}</span>
+              <span>{formatDate(post.published_at ?? post.updated_at)}</span>
+            </div>
+          </article>
+        ))}
+      </div>
+    )}
+  </section>
+</PublicLayout>

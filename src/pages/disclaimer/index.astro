@@ -1,0 +1,53 @@
+---
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import { fetchSiteConfig } from '@/lib/supabase/queries';
+
+const config = await fetchSiteConfig();
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Disclaimer', path: '/disclaimer/' },
+];
+---
+
+<PublicLayout
+  meta={{
+    title: 'Disclaimer & MahaRERA Notice',
+    description: 'Property information disclaimer, MahaRERA verification notice, and legal/tax due-diligence statement.',
+    canonicalPath: '/disclaimer/',
+  }}
+  breadcrumbs={breadcrumbs}
+>
+  <article class="container-site max-w-3xl py-12 sm:py-16">
+    <Breadcrumbs items={breadcrumbs} />
+    <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)] sm:text-4xl">
+      Disclaimer & MahaRERA Notice
+    </h1>
+    <div class="article-prose mt-6">
+      <h2>Property Information Disclaimer</h2>
+      <p>
+        While {config.siteName} strives to publish only verified property information, details such
+        as carpet areas, availability, maintenance fees, amenities, floor plans, and possession
+        timelines originate from owners, societies, or developers and must be independently verified
+        prior to commitment.
+      </p>
+      <h2>MahaRERA Verification</h2>
+      <p>
+        For projects requiring registration under the Real Estate (Regulation and Development) Act,
+        buyers must independently verify the MahaRERA registration number, approved layouts,
+        encumbrances, and quarterly progress updates directly on the official MahaRERA portal.
+      </p>
+      {config.mahareraAgentId && (
+        <p>
+          <strong>Configured MahaRERA Agent Registration:</strong> {config.mahareraAgentId}
+        </p>
+      )}
+      <h2>No Guarantee of Returns or Legal Advice</h2>
+      <p>
+        We do not guarantee capital appreciation, rental yield, title clearance, or regulatory
+        outcomes. Nothing on this website constitutes legal, tax, FEMA, or financial advice.
+        Consult qualified lawyers and chartered accountants before executing any transaction.
+      </p>
+    </div>
+  </article>
+</PublicLayout>

@@ -1,0 +1,209 @@
+---
+import { PRIMARY_NAV_ITEMS, type BusinessConfig } from '@/config/site';
+import { buildGeneralWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integrations/whatsapp';
+
+interface Props {
+  config: BusinessConfig;
+  currentPath: string;
+}
+
+const { config, currentPath } = Astro.props;
+const whatsappUrl = buildWhatsAppUrl(config.whatsappNumber, buildGeneralWhatsAppMessage());
+const telHref = config.phone ? `tel:${config.phone.replace(/\s+/g, '')}` : null;
+const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
+---
+
+<header class="site-header sticky top-0 z-40 border-b border-[var(--color-sand-border)] bg-white/95 backdrop-blur-md">
+  <!-- Refined Desktop Contact Utility Bar -->
+  <div class="hidden border-b border-white/10 bg-[var(--color-navy-950)] text-[0.75rem] text-[#dcd6c9] md:block">
+    <div class="container-site flex items-center justify-between py-1.5">
+      <p class="tracking-wide">
+        <span class="font-semibold text-[var(--color-gold-400)]">Central Mumbai Advisory</span>
+        <span class="mx-2 text-white/30">·</span>
+        Parel · Lower Parel · Wadala · Sewri · Byculla · Matunga · Dadar · Sion
+      </p>
+      <div class="flex items-center gap-5">
+        {telHref && config.phone && (
+          <a
+            href={telHref}
+            data-track="phone_click"
+            data-track-label="topbar"
+            class="inline-flex items-center gap-1.5 font-medium text-white no-underline hover:text-[var(--color-gold-400)]"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+            {config.phone}
+          </a>
+        )}
+        {config.email && (
+          <a
+            href={`mailto:${config.email}`}
+            data-track="email_click"
+            data-track-label="topbar"
+            class="inline-flex items-center gap-1.5 text-[#dcd6c9] no-underline hover:text-white"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <path d="m22 7-10 6L2 7" />
+            </svg>
+            {config.email}
+          </a>
+        )}
+      </div>
+    </div>
+  </div>
+
+  <!-- Primary Navigation Row -->
+  <div class="container-site header-inner py-3">
+    <a
+      href="/"
+      class="flex items-center gap-2.5 text-[var(--color-navy-900)] no-underline focus-visible:rounded sm:gap-3"
+      aria-label={`${config.siteName} — Home`}
+    >
+      <svg
+        width="38"
+        height="38"
+        viewBox="0 0 40 40"
+        fill="none"
+        aria-hidden="true"
+        class="shrink-0"
+      >
+        <rect width="40" height="40" rx="8" fill="#0B192C" />
+        <rect x="2" y="2" width="36" height="36" rx="6" stroke="#C8A96E" stroke-opacity="0.5" stroke-width="1" />
+        <path d="M9 30V16l5-3v17M16 30V10l4-2.5L24 10v20M26 30V18l5 2v10" stroke="#C8A96E" stroke-width="1.6" stroke-linejoin="round" />
+        <path d="M18.5 30v-6h3v6" stroke="#FAF8F4" stroke-width="1.4" stroke-linejoin="round" />
+        <line x1="7" y1="30" x2="33" y2="30" stroke="#FAF8F4" stroke-width="1.4" stroke-linecap="round" />
+      </svg>
+      <span class="flex min-w-0 flex-col leading-tight">
+        <span class="truncate font-display text-[1.02rem] font-semibold tracking-tight text-[var(--color-navy-900)] sm:text-[1.18rem]">
+          {config.siteName}
+        </span>
+        <span class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[var(--color-gold-600)]">
+          Central Mumbai<span class="hidden sm:inline"> · Real Estate</span>
+        </span>
+      </span>
+    </a>
+
+    <nav class="site-nav flex items-center" aria-label="Primary">
+      <button
+        class="menu-button inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--color-navy-900)]/25 bg-[var(--color-cream)] px-3 py-2 text-sm font-semibold text-[var(--color-navy-900)]"
+        type="button"
+        popovertarget="site-menu"
+        popovertargetaction="toggle"
+        aria-controls="site-menu"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" />
+        </svg>
+        <span>Menu</span>
+      </button>
+
+      <ul id="site-menu" class="site-menu list-none" popover="auto">
+        {PRIMARY_NAV_ITEMS.map((item) => {
+          const isCurrent = normalizedPath === item.href;
+          return (
+            <li>
+              <a
+                href={item.href}
+                aria-current={isCurrent ? 'page' : undefined}
+                class="nav-link block rounded-md px-3 py-2.5 text-[0.9375rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
+              >
+                {item.label}
+              </a>
+            </li>
+          );
+        })}
+        <li>
+          <a
+            href="/about/"
+            aria-current={normalizedPath === '/about/' ? 'page' : undefined}
+            class="nav-link block rounded-md px-3 py-2.5 text-[0.9375rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
+          >
+            About
+          </a>
+        </li>
+        <li>
+          <a
+            href="/contact/"
+            aria-current={normalizedPath === '/contact/' ? 'page' : undefined}
+            class="nav-link block rounded-md px-3 py-2.5 text-[0.9375rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
+          >
+            Contact
+          </a>
+        </li>
+        {whatsappUrl && (
+          <li class="pt-1.5 md:pt-0 md:ps-2">
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track="whatsapp_click"
+              data-track-label="header"
+              class="btn-whatsapp !min-h-[42px] w-full !px-4 !py-2 !text-sm md:w-auto"
+            >
+              WhatsApp
+            </a>
+          </li>
+        )}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const header = document.querySelector<HTMLElement>('.site-header');
+  const inner = header?.querySelector<HTMLElement>('.header-inner');
+  const menu = header?.querySelector<HTMLElement>('#site-menu');
+
+  if (header && inner && menu) {
+    let lastHeaderWidth = 0;
+    let isWide = false;
+
+    const syncLayout = (force = false) => {
+      const width = header.getBoundingClientRect().width;
+      if (!force && !isWide && width <= lastHeaderWidth) return;
+      lastHeaderWidth = width;
+
+      const wasOpen = (() => {
+        try {
+          return menu.matches(':popover-open');
+        } catch {
+          return false;
+        }
+      })();
+
+      header.classList.add('is-measuring', 'is-wide');
+      menu.removeAttribute('popover');
+
+      const fits = inner.scrollWidth <= inner.clientWidth;
+      isWide = fits;
+
+      if (!fits) {
+        header.classList.remove('is-wide');
+        menu.setAttribute('popover', 'auto');
+        if (wasOpen && typeof menu.showPopover === 'function') {
+          try {
+            menu.showPopover();
+          } catch {
+            // ignore
+          }
+        }
+      }
+
+      requestAnimationFrame(() => header.classList.remove('is-measuring'));
+    };
+
+    syncLayout(true);
+
+    if ('ResizeObserver' in window) {
+      const ro = new ResizeObserver(() => syncLayout(false));
+      ro.observe(header);
+      ro.observe(menu);
+    }
+    window.addEventListener('resize', () => syncLayout(true), { passive: true });
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => syncLayout(true));
+    }
+  }
+</script>

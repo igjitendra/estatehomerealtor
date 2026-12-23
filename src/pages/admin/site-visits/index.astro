@@ -1,0 +1,73 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { formatDate } from '@/lib/format';
+import { getAuthenticatedStaff } from '@/lib/supabase/client';
+
+const session = await getAuthenticatedStaff(Astro.request, Astro.cookies, [
+  'super_admin',
+  'admin',
+  'sales',
+]);
+if (!session) return Astro.redirect('/admin/login/');
+
+const { data } = await session.supabase
+  .from('site_visits')
+  .select('*, lead:leads(full_name, phone), property:properties(title, reference_code)')
+  .order('requested_date', { ascending: true })
+  .limit(100);
+
+const visits = (data ?? []) as Array<{
+  id: string;
+  requested_date: string;
+  requested_time: string;
+  visit_status: string;
+  notes: string | null;
+  lead: { full_name: string; phone: string } | null;
+  property: { title: string; reference_code: string } | null;
+}>;
+---
+
+<AdminLayout title="Site Visits" profile={session.profile}>
+  <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">
+    Site Visit Requests
+  </h1>
+  <p class="mt-1 text-sm text-[var(--color-slate-muted)]">
+    Scheduled property inspection requests submitted from public listing pages.
+  </p>
+
+  <div tabindex="0" role="region" aria-label="Site visits schedule" class="table-wrapper mt-6">
+    <table class="data-table">
+      <caption class="visually-hidden">Site visit requests</caption>
+      <thead>
+        <tr>
+          <th scope="col">Visitor</th>
+          <th scope="col">Property</th>
+          <th scope="col">Requested Date</th>
+          <th scope="col">Time Slot</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {visits.length === 0 ? (
+          <tr><td colspan="5" class="text-center text-sm text-[var(--color-slate-muted)]">No site visit requests yet.</td></tr>
+        ) : (
+          visits.map((v) => (
+            <tr>
+              <th scope="row">
+                {v.lead?.full_name ?? '—'}
+                <span class="block text-xs font-normal text-[var(--color-slate-muted)]">{v.lead?.phone ?? ''}</span>
+              </th>
+              <td data-label="Property">
+                {v.property?.title ?? '—'}
+                <span class="block text-xs text-[var(--color-slate-muted)]">{v.property?.reference_code ?? ''}</span>
+              </td>
+              <td data-label="Date">{formatDate(v.requested_date)}</td>
+              <td data-label="Time">{v.requested_time}</td>
+              <td data-label="Status" class="capitalize">{v.visit_status}</td>
+            </tr>
+          ))
+        )}
+      </tbody>
+    </table>
+  </div>
+</AdminLayout>

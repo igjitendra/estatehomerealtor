@@ -1,0 +1,396 @@
+---
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import LeadForm from '@/components/forms/LeadForm.astro';
+import PropertyCard from '@/components/property/PropertyCard.astro';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import {
+  AVAILABILITY_LABELS,
+  formatArea,
+  formatBhk,
+  formatDate,
+  formatInrPrice,
+  FURNISHING_LABELS,
+  LISTING_TYPE_LABELS,
+  POSSESSION_STATUS_LABELS,
+} from '@/lib/format';
+import { buildPropertyWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integrations/whatsapp';
+import { buildCanonicalUrl, buildPropertyListingJsonLd } from '@/lib/seo/metadata';
+import {
+  fetchPropertyBySlug,
+  fetchSiteConfig,
+  getPublicStorageUrl,
+  searchPublishedProperties,
+} from '@/lib/supabase/queries';
+
+const slug = Astro.params.slug ?? '';
+const property = await fetchPropertyBySlug(slug);
+
+if (!property) {
+  Astro.response.status = 404;
+}
+
+const config = await fetchSiteConfig();
+const localityName = property?.locality?.name ?? 'Central Mumbai';
+const localitySlug = property?.locality?.slug ?? '';
+const canonicalUrl = property
+  ? buildCanonicalUrl(config.siteUrl, `/property/${property.slug}/`)
+  : null;
+
+const sortedImages = property
+  ? [...(property.property_images ?? [])].sort((a, b) => {
+      if (a.is_featured !== b.is_featured) return a.is_featured ? -1 : 1;
+      return a.display_order - b.display_order;
+    })
+  : [];
+
+const resolvedImages = sortedImages
+  .map((img) => ({
+    ...img,
+    url: getPublicStorageUrl('property-images', img.storage_path),
+  }))
+  .filter((img): img is typeof img & { url: string } => Boolean(img.url));
+
+const relatedResult = property
+  ? await searchPublishedProperties({
+      locality: localitySlug || undefined,
+      page: 1,
+      pageSize: 4,
+    })
+  : { items: [] };
+const relatedProps = relatedResult.items.filter((p) => p.id !== property?.id).slice(0, 3);
+
+const waMessage =
+  property && canonicalUrl
+    ? buildPropertyWhatsAppMessage({
+        title: property.title,
+        url: canonicalUrl,
+        locality: localityName,
+        referenceCode: property.reference_code,
+      })
+    : undefined;
+const waUrl = waMessage ? buildWhatsAppUrl(config.whatsappNumber, waMessage) : null;
+
+const breadcrumbs = property
+  ? [
+      { name: 'Home', path: '/' },
+      ...(localitySlug
+        ? [{ name: localityName, path: `/properties-in-${localitySlug}/` }]
+        : [{ name: 'Buy', path: '/buy/' }]),
+      { name: property.title, path: `/property/${property.slug}/` },
+    ]
+  : [{ name: 'Home', path: '/' }];
+---
+
+{property ? (
+  <PublicLayout
+    meta={{
+      title: property.seo_title || `${property.title} | ${localityName}`,
+      description:
+        property.seo_description ||
+        `${formatBhk(property.bedrooms, property.property_category)} ${LISTING_TYPE_LABELS[property.listing_type]} property in ${localityName}, Central Mumbai. View carpet area, status, and request a site visit.`,
+      canonicalPath: `/property/${property.slug}/`,
+      canonicalUrl: property.canonical_url,
+      robotsIndex: property.robots_index && !property.is_demo,
+      ogImage: resolvedImages[0]?.url ?? null,
+    }}
+    breadcrumbs={breadcrumbs}
+    jsonLd={[buildPropertyListingJsonLd(config, property)]}
+    whatsappMessage={waMessage}
+  >
+    <div class="container-site py-10 sm:py-14">
+      <Breadcrumbs items={breadcrumbs} />
+
+      <div class="grid gap-10 lg:grid-cols-12">
+        <!-- Main Listing Content -->
+        <article class="space-y-8 lg:col-span-7">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider">
+              <span class="rounded bg-[var(--color-navy-900)] px-2.5 py-1 text-white">
+                {LISTING_TYPE_LABELS[property.listing_type]}
+              </span>
+              <span class="rounded bg-[var(--color-sand)] px-2.5 py-1 text-[var(--color-navy-900)]">
+                {AVAILABILITY_LABELS[property.availability_status]}
+              </span>
+              <span class="text-[var(--color-slate-muted)]">Ref: {property.reference_code}</span>
+            </div>
+            <h1 class="mt-3 font-display text-3xl font-semibold text-[var(--color-navy-900)] sm:text-4xl">
+              {property.title}
+            </h1>
+            <p class="mt-2 text-sm text-[var(--color-slate-muted)]">
+              {localityName}, Central Mumbai
+              {property.address_public && property.address ? ` · ${property.address}` : ''}
+            </p>
+            <p class="mt-4 text-3xl font-bold tabular-nums text-[var(--color-navy-900)]">
+              {formatInrPrice(property.price, property.price_visibility)}
+            </p>
+          </div>
+
+          <!-- Gallery with native <dialog> lightbox -->
+          <div class="space-y-3">
+            {resolvedImages.length > 0 ? (
+              <>
+                <button
+                  type="button"
+                  data-open-lightbox={resolvedImages[0]!.url}
+                  data-open-lightbox-alt={resolvedImages[0]!.alt_text}
+                  class="block aspect-[16/10] w-full overflow-hidden rounded-md border border-[var(--color-sand-border)] bg-[var(--color-navy-900)] p-0"
+                  aria-label="Open full-size property image"
+                >
+                  <img
+                    src={resolvedImages[0]!.url}
+                    alt={resolvedImages[0]!.alt_text}
+                    width="960"
+                    height="600"
+                    fetchpriority="high"
+                    class="h-full w-full object-cover"
+                  />
+                </button>
+                {resolvedImages.length > 1 && (
+                  <div class="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+                    {resolvedImages.slice(1).map((img) => (
+                      <button
+                        type="button"
+                        data-open-lightbox={img.url}
+                        data-open-lightbox-alt={img.alt_text}
+                        class="block aspect-[4/3] overflow-hidden rounded border border-[var(--color-sand-border)] p-0"
+                      >
+                        <img
+                          src={img.url}
+                          alt={img.alt_text}
+                          width="320"
+                          height="240"
+                          loading="lazy"
+                          class="h-full w-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div class="property-photo-fallback flex aspect-[16/9] w-full flex-col items-center justify-center rounded-md border border-[var(--color-sand-border)] p-8 text-center text-[#e7e4dc]">
+                <p class="font-display text-xl text-[#d6b984]">{localityName}</p>
+                <p class="mt-2 max-w-md text-sm text-[#c9c5bb]">
+                  Genuine property photographs will appear here once approved and uploaded by our
+                  administrator. Request a site visit or verified media via enquiry.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <!-- Key Specifications -->
+          <section class="rounded-md border border-[var(--color-sand-border)] bg-white p-6">
+            <h2 class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+              Property Specifications
+            </h2>
+            <dl class="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:grid-cols-3">
+              <div><dt class="text-xs text-[var(--color-slate-muted)]">Category</dt><dd class="font-semibold capitalize">{property.property_category}</dd></div>
+              <div><dt class="text-xs text-[var(--color-slate-muted)]">Configuration</dt><dd class="font-semibold">{formatBhk(property.bedrooms, property.property_category)}</dd></div>
+              <div><dt class="text-xs text-[var(--color-slate-muted)]">Carpet Area</dt><dd class="font-semibold tabular-nums">{formatArea(property.carpet_area)}</dd></div>
+              {property.built_up_area && (
+                <div><dt class="text-xs text-[var(--color-slate-muted)]">Built-up Area</dt><dd class="font-semibold tabular-nums">{formatArea(property.built_up_area)}</dd></div>
+              )}
+              {property.bathrooms !== null && (
+                <div><dt class="text-xs text-[var(--color-slate-muted)]">Bathrooms</dt><dd class="font-semibold">{property.bathrooms}</dd></div>
+              )}
+              {property.balconies !== null && (
+                <div><dt class="text-xs text-[var(--color-slate-muted)]">Balconies</dt><dd class="font-semibold">{property.balconies}</dd></div>
+              )}
+              {property.floor_number !== null && (
+                <div>
+                  <dt class="text-xs text-[var(--color-slate-muted)]">Floor</dt>
+                  <dd class="font-semibold">
+                    {property.floor_number}{property.total_floors ? ` of ${property.total_floors}` : ''}
+                  </dd>
+                </div>
+              )}
+              {property.parking && (
+                <div><dt class="text-xs text-[var(--color-slate-muted)]">Parking</dt><dd class="font-semibold">{property.parking}</dd></div>
+              )}
+              {property.furnishing_status && (
+                <div><dt class="text-xs text-[var(--color-slate-muted)]">Furnishing</dt><dd class="font-semibold">{FURNISHING_LABELS[property.furnishing_status]}</dd></div>
+              )}
+              {property.possession_status && (
+                <div><dt class="text-xs text-[var(--color-slate-muted)]">Possession</dt><dd class="font-semibold">{POSSESSION_STATUS_LABELS[property.possession_status]}</dd></div>
+              )}
+              {property.possession_date && (
+                <div><dt class="text-xs text-[var(--color-slate-muted)]">Target Possession Date</dt><dd class="font-semibold">{formatDate(property.possession_date)}</dd></div>
+              )}
+              {property.builder && (
+                <div><dt class="text-xs text-[var(--color-slate-muted)]">Builder</dt><dd class="font-semibold">{property.builder.name}</dd></div>
+              )}
+              {property.rera_verified && property.rera_number && (
+                <div class="col-span-2 sm:col-span-3">
+                  <dt class="text-xs text-[var(--color-slate-muted)]">Verified MahaRERA Registration</dt>
+                  <dd class="font-semibold text-[var(--color-status-ok)]">{property.rera_number}</dd>
+                </div>
+              )}
+            </dl>
+          </section>
+
+          {property.description && (
+            <section>
+              <h2 class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+                About this Property
+              </h2>
+              <p class="mt-3 whitespace-pre-line text-base leading-relaxed text-[var(--color-charcoal)]">
+                {property.description}
+              </p>
+            </section>
+          )}
+
+          {property.property_amenities && property.property_amenities.length > 0 && (
+            <section>
+              <h2 class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+                Amenities
+              </h2>
+              <ul class="mt-4 grid grid-cols-2 gap-2.5 text-sm sm:grid-cols-3">
+                {property.property_amenities.map((a) => (
+                  <li class="rounded border border-[var(--color-sand-border)] bg-white px-3.5 py-2.5 font-medium">
+                    {a.amenity_name}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {property.connectivity_details && (
+            <section>
+              <h2 class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+                Connectivity Details
+              </h2>
+              <p class="mt-3 whitespace-pre-line text-base leading-relaxed text-[var(--color-charcoal)]">
+                {property.connectivity_details}
+              </p>
+            </section>
+          )}
+
+          <p class="text-xs text-[var(--color-slate-muted)]">
+            Last updated: {formatDate(property.updated_at)}. All measurements, pricing, availability,
+            and MahaRERA details must be independently verified before executing any agreement.
+          </p>
+        </article>
+
+        <!-- Conversion Sidebar -->
+        <aside class="space-y-6 lg:col-span-5">
+          <div class="rounded-md border border-[var(--color-sand-border)] bg-[var(--color-sand)] p-5">
+            <h2 class="font-display text-xl font-semibold text-[var(--color-navy-900)]">
+              Direct Enquiry
+            </h2>
+            <p class="mt-1.5 text-sm text-[var(--color-slate-muted)]">
+              Reference <strong class="text-[var(--color-navy-900)]">{property.reference_code}</strong> when calling or messaging.
+            </p>
+            <div class="mt-4 flex flex-col gap-2.5">
+              {waUrl && (
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-track="whatsapp_click"
+                  data-track-label="property_detail"
+                  class="btn-primary !bg-[#1a5f42] !border-[#1a5f42] hover:!bg-[#144c34]"
+                >
+                  WhatsApp for This Property
+                </a>
+              )}
+              {config.phone && (
+                <a
+                  href={`tel:${config.phone.replace(/\s+/g, '')}`}
+                  data-track="phone_click"
+                  data-track-label="property_detail"
+                  class="btn-outline"
+                >
+                  Call {config.phone}
+                </a>
+              )}
+            </div>
+          </div>
+
+          <LeadForm
+            formId={`site-visit-${property.reference_code}`}
+            leadType="site_visit"
+            heading="Schedule a Site Visit"
+            subheading="Choose a preferred date and time slot. Our team will confirm access with the seller or developer."
+            propertyId={property.id}
+            propertyTitle={property.title}
+            submitLabel="Request Site Visit"
+            turnstileSiteKey={config.turnstileSiteKey}
+          />
+        </aside>
+      </div>
+
+      {relatedProps.length > 0 && (
+        <section class="mt-16 border-t border-[var(--color-sand-border)] pt-12">
+          <h2 class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+            Related Properties in {localityName}
+          </h2>
+          <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {relatedProps.map((prop) => (
+              <PropertyCard property={prop} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+
+    <!-- Native Modal Lightbox -->
+    <dialog id="image-lightbox" closedby="any" aria-label="Full size property image">
+      <div class="relative bg-[var(--color-navy-950)] p-2">
+        <button
+          type="button"
+          command="close"
+          commandfor="image-lightbox"
+          class="absolute right-4 top-4 rounded bg-white/95 px-3 py-1.5 text-sm font-semibold text-[var(--color-navy-900)]"
+        >
+          Close
+        </button>
+        <img id="lightbox-img" src="" alt="" class="max-h-[82dvh] w-full object-contain" />
+      </div>
+    </dialog>
+
+    <script>
+      const dialog = document.getElementById('image-lightbox') as HTMLDialogElement | null;
+      const img = document.getElementById('lightbox-img') as HTMLImageElement | null;
+      if (dialog && img) {
+        for (const trigger of document.querySelectorAll<HTMLButtonElement>('[data-open-lightbox]')) {
+          trigger.addEventListener('click', () => {
+            img.src = trigger.dataset.openLightbox ?? '';
+            img.alt = trigger.dataset.openLightboxAlt ?? '';
+            dialog.showModal();
+          });
+        }
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+          dialog.addEventListener('click', (e) => {
+            const r = dialog.getBoundingClientRect();
+            if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+              dialog.close();
+            }
+          });
+        }
+      }
+    </script>
+  </PublicLayout>
+) : (
+  <PublicLayout
+    meta={{
+      title: 'Property Not Found',
+      description: 'The requested property listing is no longer available.',
+      robotsIndex: false,
+      robotsFollow: true,
+    }}
+  >
+    <div class="container-site py-20 text-center">
+      <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">
+        Property listing not found
+      </h1>
+      <p class="mx-auto mt-3 max-w-lg text-sm text-[var(--color-slate-muted)]">
+        This listing may have been sold, archived, or not yet published. Explore active Central Mumbai
+        listings or share your requirement with us.
+      </p>
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
+        <a href="/buy/" class="btn-primary">Browse Active Listings</a>
+        <a href="/property-requirement/" class="btn-outline">Share Requirement</a>
+      </div>
+    </div>
+  </PublicLayout>
+)}

@@ -1,0 +1,108 @@
+---
+import type { BusinessConfig } from '@/config/site';
+
+interface Props {
+  config: BusinessConfig;
+}
+
+const { config } = Astro.props;
+const hasTracking = Boolean(config.ga4Id || config.gtmId || config.metaPixelId);
+---
+
+{hasTracking && (
+  <div
+    id="consent-banner"
+    hidden
+    role="region"
+    aria-label="Cookie and analytics preferences"
+    class="fixed inset-x-4 bottom-20 z-50 mx-auto max-w-2xl rounded-md border border-[var(--color-sand-border)] bg-white p-4 shadow-xl md:bottom-5"
+  >
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-sm text-[var(--color-charcoal)]">
+        We use optional analytics cookies to understand property searches and improve this website.
+        Read our <a href="/privacy-policy/" class="underline underline-offset-2">Privacy Policy</a>.
+      </p>
+      <div class="flex shrink-0 gap-2">
+        <button type="button" id="consent-decline" class="btn-outline !min-h-[40px] !px-3.5 !py-1.5 !text-xs">
+          Essential only
+        </button>
+        <button type="button" id="consent-accept" class="btn-primary !min-h-[40px] !px-3.5 !py-1.5 !text-xs">
+          Accept analytics
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+
+<script
+  is:inline
+  define:vars={{
+    ga4Id: config.ga4Id,
+    gtmId: config.gtmId,
+    metaPixelId: config.metaPixelId,
+  }}
+>
+  (function () {
+    if (!ga4Id && !gtmId && !metaPixelId) return;
+    var KEY = 'cm_analytics_consent';
+    var banner = document.getElementById('consent-banner');
+    var acceptBtn = document.getElementById('consent-accept');
+    var declineBtn = document.getElementById('consent-decline');
+
+    function loadTrackers() {
+      if (ga4Id && !window.__cmGaLoaded) {
+        window.__cmGaLoaded = true;
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', ga4Id, { anonymize_ip: true });
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ga4Id);
+        document.head.appendChild(s);
+      }
+      if (gtmId && !window.__cmGtmLoaded) {
+        window.__cmGtmLoaded = true;
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+        var gs = document.createElement('script');
+        gs.async = true;
+        gs.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(gtmId);
+        document.head.appendChild(gs);
+      }
+      if (metaPixelId && !window.__cmPixelLoaded) {
+        window.__cmPixelLoaded = true;
+        !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+        n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+        n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+        t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+        document,'script','https://connect.facebook.net/en_US/fbevents.js');
+        window.fbq('init', metaPixelId);
+        window.fbq('track', 'PageView');
+      }
+    }
+
+    var state = null;
+    try { state = localStorage.getItem(KEY); } catch (e) {}
+
+    if (state === 'granted') {
+      loadTrackers();
+    } else if (!state && banner) {
+      banner.hidden = false;
+    }
+
+    if (acceptBtn) {
+      acceptBtn.addEventListener('click', function () {
+        try { localStorage.setItem(KEY, 'granted'); } catch (e) {}
+        if (banner) banner.hidden = true;
+        loadTrackers();
+      });
+    }
+    if (declineBtn) {
+      declineBtn.addEventListener('click', function () {
+        try { localStorage.setItem(KEY, 'denied'); } catch (e) {}
+        if (banner) banner.hidden = true;
+      });
+    }
+  })();
+</script>

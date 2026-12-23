@@ -1,0 +1,136 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { formatInrPrice, PROJECT_STATUS_LABELS } from '@/lib/format';
+import { getAuthenticatedStaff } from '@/lib/supabase/client';
+import type { BuilderProject, Locality } from '@/types/database';
+
+const session = await getAuthenticatedStaff(Astro.request, Astro.cookies, [
+  'super_admin',
+  'admin',
+  'content_editor',
+]);
+if (!session) return Astro.redirect('/admin/login/');
+
+const [projRes, locsRes] = await Promise.all([
+  session.supabase
+    .from('builder_projects')
+    .select('*, builder:builders(name), locality:localities(name)')
+    .order('updated_at', { ascending: false }),
+  session.supabase.from('localities').select('id, name, slug').order('display_order'),
+]);
+
+const projects = (projRes.data ?? []) as unknown as BuilderProject[];
+const localities = (locsRes.data ?? []) as Array<Pick<Locality, 'id' | 'name' | 'slug'>>;
+---
+
+<AdminLayout title="Builder Projects" profile={session.profile}>
+  <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">
+    Builder Project Management
+  </h1>
+  <p class="mt-1 text-sm text-[var(--color-slate-muted)]">
+    Enter verified project information and MahaRERA registration numbers only. Do not mark partner authorization without evidence.
+  </p>
+
+  <section class="mt-8 rounded-md border border-[var(--color-sand-border)] bg-white p-6">
+    <h2 class="font-display text-xl font-semibold text-[var(--color-navy-900)]">Add Builder Project</h2>
+    <form id="create-project-form" class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <input name="builder_name" type="text" required placeholder="Builder Name *" aria-label="Builder Name" />
+      <input name="project_name" type="text" required placeholder="Project Name *" aria-label="Project Name" />
+      <select name="locality_id" required aria-label="Locality">
+        <option value="">Locality *</option>
+        {localities.map((l) => <option value={l.id}>{l.name}</option>)}
+      </select>
+      <select name="project_type" aria-label="Project Type">
+        <option value="residential">Residential</option>
+        <option value="commercial">Commercial</option>
+        <option value="mixed_use">Mixed Use</option>
+      </select>
+      <select name="project_status" aria-label="Project Status">
+        <option value="new_launch">New Launch</option>
+        <option value="under_construction">Under Construction</option>
+        <option value="ready_to_move">Ready to Move</option>
+      </select>
+      <input name="configurations" type="text" placeholder="e.g. 2 & 3 BHK" aria-label="Configurations" />
+      <input name="starting_price" type="number" min="100000" placeholder="Starting Price (INR)" aria-label="Starting Price" />
+      <input name="rera_number" type="text" placeholder="MahaRERA Reg. No." aria-label="MahaRERA Number" />
+      <select name="publication_status" aria-label="Publication Status">
+        <option value="draft">Draft</option>
+        <option value="published">Published</option>
+      </select>
+      <label class="flex items-center gap-2 text-xs font-medium">
+        <input name="rera_verified" type="checkbox" /> MahaRERA Verified
+      </label>
+      <input name="official_website_url" type="url" placeholder="Official project URL (optional)" aria-label="Official URL" class="sm:col-span-2" />
+      <textarea name="description" rows="2" placeholder="Verified project summary..." aria-label="Description" class="sm:col-span-2 lg:col-span-3"></textarea>
+      <div class="flex items-center gap-3 sm:col-span-2 lg:col-span-3">
+        <button type="submit" class="btn-primary">Save Project</button>
+        <p id="proj-status" role="status" aria-live="polite" class="text-sm font-medium"></p>
+      </div>
+    </form>
+  </section>
+
+  <section class="mt-8">
+    <h2 id="proj-table-caption" class="mb-4 font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+      Projects ({projects.length})
+    </h2>
+    <div tabindex="0" role="region" aria-labelledby="proj-table-caption" class="table-wrapper">
+      <table class="data-table">
+        <caption class="visually-hidden">Builder projects list</caption>
+        <thead>
+          <tr>
+            <th scope="col">Project</th>
+            <th scope="col">Builder</th>
+            <th scope="col">Locality</th>
+            <th scope="col">Starting Price</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {projects.length === 0 ? (
+            <tr><td colspan="5" class="text-center text-sm text-[var(--color-slate-muted)]">No projects added yet.</td></tr>
+          ) : (
+            projects.map((p) => (
+              <tr>
+                <th scope="row">{p.project_name}</th>
+                <td data-label="Builder">{p.builder?.name ?? '—'}</td>
+                <td data-label="Locality">{p.locality?.name ?? '—'}</td>
+                <td data-label="Starting Price">{p.starting_price ? formatInrPrice(p.starting_price, 'starting_from') : 'Contact for Price'}</td>
+                <td data-label="Status">{PROJECT_STATUS_LABELS[p.project_status]} · {p.publication_status}</td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    const form = document.getElementById('create-project-form') as HTMLFormElement | null;
+    const status = document.getElementById('proj-status');
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const res = await fetch('/api/admin/projects/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          builder_name: fd.get('builder_name'),
+          project_name: fd.get('project_name'),
+          locality_id: fd.get('locality_id'),
+          project_type: fd.get('project_type'),
+          project_status: fd.get('project_status'),
+          configurations: fd.get('configurations') || undefined,
+          starting_price: fd.get('starting_price') || undefined,
+          rera_number: fd.get('rera_number') || undefined,
+          rera_verified: fd.get('rera_verified') === 'on',
+          official_website_url: fd.get('official_website_url') || '',
+          description: fd.get('description') || '',
+          publication_status: fd.get('publication_status'),
+        }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (status) status.textContent = json.ok ? 'Project saved. Refreshing...' : (json.error ?? 'Error');
+      if (json.ok) setTimeout(() => location.reload(), 600);
+    });
+  </script>
+</AdminLayout>

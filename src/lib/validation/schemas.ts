@@ -1,0 +1,308 @@
+import { z } from 'zod';
+
+// Shared primitives
+const optionalTrimmed = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined));
+
+const optionalNumber = (min = 0, max = 1_000_000_000_000) =>
+  z.preprocess(
+    (val) => {
+      if (val === '' || val === null || val === undefined) return undefined;
+      const n = Number(val);
+      return Number.isFinite(n) ? n : val;
+    },
+    z.number().min(min).max(max).optional(),
+  );
+
+const phoneSchema = z
+  .string()
+  .trim()
+  .min(7, 'Please enter a valid phone number.')
+  .max(24, 'Phone number is too long.')
+  .regex(/^[+\d][\d\s\-()]{6,23}$/, 'Enter digits with optional country code (e.g. +91 98200 00000).');
+
+const optionalEmail = z
+  .string()
+  .trim()
+  .max(160)
+  .optional()
+  .refine((v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), 'Please enter a valid email address.')
+  .transform((v) => (v && v.length > 0 ? v : undefined));
+
+const slugSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(100)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers, and hyphens only.');
+
+const consentSchema = z.preprocess(
+  (v) => v === true || v === 'true' || v === 'on' || v === '1',
+  z.literal(true, {
+    error: 'Please confirm your consent so our team can respond to your enquiry.',
+  }),
+);
+
+// UTM / attribution fields
+const utmFields = {
+  source: optionalTrimmed(80),
+  campaign: optionalTrimmed(120),
+  utm_source: optionalTrimmed(120),
+  utm_medium: optionalTrimmed(120),
+  utm_campaign: optionalTrimmed(160),
+  utm_content: optionalTrimmed(160),
+  utm_term: optionalTrimmed(160),
+  website: optionalTrimmed(200), // Honeypot — must stay empty
+  turnstile_token: optionalTrimmed(2048),
+};
+
+// --- Public Lead Forms ---
+export const buyerEnquirySchema = z.object({
+  lead_type: z.enum(['buyer', 'requirement', 'general', 'builder']).default('buyer'),
+  full_name: z.string().trim().min(2, 'Please enter your full name.').max(120),
+  phone: phoneSchema,
+  email: optionalEmail,
+  preferred_locality: optionalTrimmed(100),
+  budget_min: optionalNumber(0, 5_000_000_000),
+  budget_max: optionalNumber(0, 5_000_000_000),
+  property_type: optionalTrimmed(80),
+  bhk: optionalTrimmed(40),
+  property_id: z.string().uuid().optional().or(z.literal('').transform(() => undefined)),
+  message: optionalTrimmed(2000),
+  consent: consentSchema,
+  ...utmFields,
+});
+
+export const sellerEnquirySchema = z.object({
+  lead_type: z.literal('seller').default('seller'),
+  full_name: z.string().trim().min(2, 'Please enter your full name.').max(120),
+  phone: phoneSchema,
+  email: z.string().trim().email('Please enter a valid email address.').max(160),
+  preferred_locality: z.string().trim().min(2, 'Please select or enter the property locality.').max(100),
+  property_type: z.string().trim().min(2, 'Please select a property type.').max(80),
+  bhk: optionalTrimmed(40),
+  expected_selling_price: optionalNumber(100_000, 10_000_000_000),
+  message: optionalTrimmed(2000),
+  consent: consentSchema,
+  ...utmFields,
+});
+
+export const nriEnquirySchema = z.object({
+  lead_type: z.literal('nri').default('nri'),
+  full_name: z.string().trim().min(2, 'Please enter your full name.').max(120),
+  country_of_residence: z.string().trim().min(2, 'Please enter your country of residence.').max(100),
+  phone: phoneSchema,
+  email: z.string().trim().email('Please enter a valid email address.').max(160),
+  preferred_locality: optionalTrimmed(100),
+  budget_min: optionalNumber(0, 5_000_000_000),
+  budget_max: optionalNumber(0, 5_000_000_000),
+  property_type: optionalTrimmed(80),
+  bhk: optionalTrimmed(40),
+  purchase_purpose: optionalTrimmed(100),
+  message: optionalTrimmed(2000),
+  consent: consentSchema,
+  ...utmFields,
+});
+
+export const siteVisitSchema = z.object({
+  lead_type: z.literal('site_visit').default('site_visit'),
+  full_name: z.string().trim().min(2, 'Please enter your full name.').max(120),
+  phone: phoneSchema,
+  email: optionalEmail,
+  property_id: z.string().uuid('Please select a valid property.'),
+  requested_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Please choose a valid date.'),
+  requested_time: z.string().trim().min(2, 'Please choose a preferred time slot.').max(40),
+  message: optionalTrimmed(1000),
+  consent: consentSchema,
+  ...utmFields,
+});
+
+// --- Property Search Query Params ---
+export const propertySearchSchema = z.object({
+  locality: optionalTrimmed(80),
+  category: z.enum(['residential', 'commercial']).optional(),
+  listing_type: z
+    .enum(['builder_project', 'new_launch', 'resale', 'under_construction', 'ready_to_move'])
+    .optional(),
+  min_price: optionalNumber(0, 5_000_000_000),
+  max_price: optionalNumber(0, 5_000_000_000),
+  bedrooms: optionalNumber(0, 20),
+  min_area: optionalNumber(0, 100_000),
+  max_area: optionalNumber(0, 100_000),
+  possession: z.enum(['ready_to_move', 'under_construction', 'new_launch']).optional(),
+  furnishing: z.enum(['unfurnished', 'semi_furnished', 'fully_furnished']).optional(),
+  sort: z.enum(['latest', 'price_asc', 'price_desc', 'area_desc']).default('latest'),
+  page: z.preprocess((v) => {
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 1 && n <= 500 ? n : 1;
+  }, z.number().int().min(1).max(500).default(1)),
+});
+
+// --- Admin Management Schemas ---
+export const propertyUpsertSchema = z
+  .object({
+    title: z.string().trim().min(5, 'Title must be at least 5 characters.').max(180),
+    slug: slugSchema.optional(),
+    description: z.string().trim().max(10000).default(''),
+    property_category: z.enum(['residential', 'commercial']),
+    listing_type: z.enum([
+      'builder_project',
+      'new_launch',
+      'resale',
+      'under_construction',
+      'ready_to_move',
+    ]),
+    locality_id: z.string().uuid('Please choose a valid locality.'),
+    address: optionalTrimmed(300),
+    address_public: z.boolean().default(false),
+    price: optionalNumber(100_000, 10_000_000_000),
+    price_visibility: z
+      .enum(['exact', 'starting_from', 'contact_for_price'])
+      .default('contact_for_price'),
+    bedrooms: optionalNumber(0, 20),
+    bathrooms: optionalNumber(0, 20),
+    balconies: optionalNumber(0, 10),
+    carpet_area: optionalNumber(50, 100_000),
+    built_up_area: optionalNumber(50, 150_000),
+    floor_number: optionalNumber(-3, 150),
+    total_floors: optionalNumber(1, 150),
+    parking: optionalTrimmed(80),
+    furnishing_status: z
+      .enum(['unfurnished', 'semi_furnished', 'fully_furnished'])
+      .optional(),
+    possession_status: z
+      .enum(['ready_to_move', 'under_construction', 'new_launch'])
+      .optional(),
+    construction_status: optionalTrimmed(120),
+    possession_date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    builder_id: z.string().uuid().optional().or(z.literal('').transform(() => undefined)),
+    rera_number: optionalTrimmed(80),
+    rera_verified: z.boolean().default(false),
+    connectivity_details: optionalTrimmed(2000),
+    featured: z.boolean().default(false),
+    availability_status: z
+      .enum(['available', 'under_offer', 'sold', 'unavailable'])
+      .default('available'),
+    publication_status: z.enum(['draft', 'published', 'archived']).default('draft'),
+    seo_title: optionalTrimmed(120),
+    seo_description: optionalTrimmed(260),
+    canonical_url: z.string().trim().url().optional().or(z.literal('').transform(() => undefined)),
+    robots_index: z.boolean().default(true),
+    amenities: z.array(z.string().trim().min(2).max(80)).max(40).optional(),
+    // Private seller fields stored in property_private_details
+    seller_name: optionalTrimmed(120),
+    seller_phone: optionalTrimmed(40),
+    seller_email: optionalEmail,
+    internal_notes: optionalTrimmed(2000),
+  })
+  .refine(
+    (data) => data.price_visibility === 'contact_for_price' || typeof data.price === 'number',
+    {
+      message: 'Price is required when visibility is not set to "Contact for Price".',
+      path: ['price'],
+    },
+  );
+
+export const leadUpdateSchema = z.object({
+  lead_status: z
+    .enum([
+      'new',
+      'contacted',
+      'qualified',
+      'site_visit_scheduled',
+      'negotiation',
+      'closed_won',
+      'closed_lost',
+      'spam',
+    ])
+    .optional(),
+  assigned_to: z.string().uuid().nullable().optional(),
+  follow_up_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
+  internal_notes: z.string().trim().max(4000).nullable().optional(),
+  note_to_log: optionalTrimmed(1000),
+});
+
+export const blogUpsertSchema = z.object({
+  title: z.string().trim().min(5).max(180),
+  slug: slugSchema.optional(),
+  excerpt: z.string().trim().max(500).default(''),
+  content: z.string().trim().min(20, 'Article content must be at least 20 characters.').max(100_000),
+  featured_image: optionalTrimmed(500),
+  featured_image_alt: optionalTrimmed(240),
+  author_name: optionalTrimmed(120),
+  category: z.string().trim().min(2).max(100),
+  tags: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+  seo_title: optionalTrimmed(120),
+  seo_description: optionalTrimmed(260),
+  canonical_url: z.string().trim().url().optional().or(z.literal('').transform(() => undefined)),
+  robots_index: z.boolean().default(true),
+  publication_status: z.enum(['draft', 'scheduled', 'published', 'archived']).default('draft'),
+  published_at: optionalTrimmed(60),
+});
+
+export const localityUpdateSchema = z.object({
+  description: z.string().trim().max(600),
+  overview: z.string().trim().max(4000),
+  connectivity_content: z.string().trim().max(4000),
+  lifestyle_content: z.string().trim().max(4000),
+  buyer_considerations: z.string().trim().max(4000),
+  price_band_note: optionalTrimmed(300),
+  seo_title: optionalTrimmed(120),
+  seo_description: optionalTrimmed(260),
+  publication_status: z.enum(['draft', 'published', 'archived']),
+});
+
+export const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+]);
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+export function validateImageFile(file: { type: string; size: number; name: string }): string | null {
+  if (!ALLOWED_IMAGE_MIME_TYPES.has(file.type)) {
+    return 'Only JPEG, PNG, WebP, or AVIF images are allowed.';
+  }
+  if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
+    return 'Image file size must be between 1 byte and 5 MB.';
+  }
+  return null;
+}
+
+export function parseSearchParams(urlParams: URLSearchParams) {
+  const raw: Record<string, string | undefined> = {};
+  for (const key of [
+    'locality',
+    'category',
+    'listing_type',
+    'min_price',
+    'max_price',
+    'bedrooms',
+    'min_area',
+    'max_area',
+    'possession',
+    'furnishing',
+    'sort',
+    'page',
+  ]) {
+    const val = urlParams.get(key)?.trim();
+    if (val) raw[key] = val;
+  }
+  return propertySearchSchema.safeParse(raw);
+}

@@ -1,0 +1,42 @@
+---
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import LeadForm from '@/components/forms/LeadForm.astro';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import { fetchSiteConfig } from '@/lib/supabase/queries';
+
+const config = await fetchSiteConfig();
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Submit Property Requirement', path: '/property-requirement/' },
+];
+---
+
+<PublicLayout
+  meta={{
+    title: 'Submit Your Central Mumbai Property Requirement',
+    description:
+      'Share your preferred locality, configuration, and budget for Central Mumbai residential or commercial properties.',
+    canonicalPath: '/property-requirement/',
+  }}
+  breadcrumbs={breadcrumbs}
+>
+  <div class="container-site max-w-3xl py-12 sm:py-16">
+    <Breadcrumbs items={breadcrumbs} />
+    <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)] sm:text-4xl">
+      Submit Your Property Requirement
+    </h1>
+    <p class="mt-3 text-base text-[var(--color-slate-muted)]">
+      Looking for a specific configuration, floor preference, or ready possession timeline in Central
+      Mumbai? Share your criteria and our team will reach out with verified matches.
+    </p>
+    <div class="mt-8">
+      <LeadForm
+        formId="requirement-form"
+        leadType="requirement"
+        heading="Buyer Requirement Brief"
+        submitLabel="Submit Requirement"
+        turnstileSiteKey={config.turnstileSiteKey}
+      />
+    </div>
+  </div>
+</PublicLayout>

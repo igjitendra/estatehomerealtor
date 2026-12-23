@@ -1,0 +1,111 @@
+---
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import { buildGeneralWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integrations/whatsapp';
+import { fetchSiteConfig } from '@/lib/supabase/queries';
+
+const config = await fetchSiteConfig();
+const waUrl = buildWhatsAppUrl(config.whatsappNumber, buildGeneralWhatsAppMessage());
+const telHref = config.phone ? `tel:${config.phone.replace(/\s+/g, '')}` : null;
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'About Us', path: '/about/' },
+];
+---
+
+<PublicLayout
+  meta={{
+    title: `About ${config.siteName} | Led by ${config.ownerName}`,
+    description:
+      'Estate Home Realtor is led by Vikash Kushwaha, offering focused property consultancy across Parel, Lower Parel, Wadala, Sewri, Byculla, Matunga, Dadar, and Sion.',
+    canonicalPath: '/about/',
+  }}
+  breadcrumbs={breadcrumbs}
+>
+  <section class="relative overflow-hidden bg-[var(--color-navy-950)] py-14 text-white sm:py-20">
+    <div class="container-site max-w-4xl">
+      <p class="text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-gold-400)]">
+        About {config.siteName}
+      </p>
+      <h1 class="mt-3 font-display text-3xl font-semibold text-white sm:text-5xl">
+        Direct, transparent property advisory for Central Mumbai.
+      </h1>
+      <p class="mt-4 max-w-2xl text-base leading-relaxed text-[#d9d4c9] sm:text-lg">
+        Founded and led by <strong class="font-semibold text-white">{config.ownerName}</strong>,
+        focused on ₹1 Crore – ₹3 Crore+ residential, resale, and commercial transactions.
+      </p>
+    </div>
+  </section>
+
+  <div class="container-site py-12 sm:py-16">
+    <Breadcrumbs items={breadcrumbs} />
+    <div class="grid gap-10 lg:grid-cols-12">
+      <div class="space-y-6 text-base leading-relaxed text-[var(--color-charcoal)] lg:col-span-7">
+        <p>
+          {config.siteName} works exclusively within Central Mumbai’s eight core neighbourhoods:
+          Parel, Lower Parel, Wadala, Sewri, Byculla, Matunga, Dadar, and Sion. Staying focused on
+          this belt allows us to prioritize verified micro-market details over inflated multi-city
+          catalogues.
+        </p>
+        <p>
+          Every client works directly with <strong class="font-semibold text-[var(--color-navy-900)]">{config.ownerName}</strong>{' '}
+          and our small advisory desk across buyer shortlisting, site visits, confidential resale
+          coordination, and NRI consultations.
+        </p>
+
+        <h2 class="pt-4 font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+          Operating Principles
+        </h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="rounded-xl border border-[var(--color-sand-border)] bg-white p-5">
+            <h3 class="font-sans text-sm font-bold text-[var(--color-navy-900)]">Zero Fabrication</h3>
+            <p class="mt-1.5 text-sm text-[var(--color-slate-muted)]">We never invent prices, testimonials, amenities, or builder authorizations.</p>
+          </div>
+          <div class="rounded-xl border border-[var(--color-sand-border)] bg-white p-5">
+            <h3 class="font-sans text-sm font-bold text-[var(--color-navy-900)]">Seller Privacy</h3>
+            <p class="mt-1.5 text-sm text-[var(--color-slate-muted)]">Owner phone numbers and internal unit records are never published publicly.</p>
+          </div>
+          <div class="rounded-xl border border-[var(--color-sand-border)] bg-white p-5">
+            <h3 class="font-sans text-sm font-bold text-[var(--color-navy-900)]">MahaRERA Honesty</h3>
+            <p class="mt-1.5 text-sm text-[var(--color-slate-muted)]">Applicable registration numbers are published only after verification.</p>
+          </div>
+          <div class="rounded-xl border border-[var(--color-sand-border)] bg-white p-5">
+            <h3 class="font-sans text-sm font-bold text-[var(--color-navy-900)]">Independent Legal Care</h3>
+            <p class="mt-1.5 text-sm text-[var(--color-slate-muted)]">We encourage independent lawyer and CA checks before executing agreements.</p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="space-y-6 lg:col-span-5">
+        <div class="overflow-hidden rounded-xl border border-[var(--color-sand-border)] bg-white">
+          <img
+            src="/images/editorial-interior.webp"
+            alt="Representative modern Mumbai residence interior ambience"
+            width="1100"
+            height="825"
+            loading="lazy"
+            class="aspect-[4/3] w-full object-cover"
+          />
+          <div class="p-6">
+            <p class="eyebrow">Owner Desk</p>
+            <h2 class="mt-1 font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+              {config.ownerName}
+            </h2>
+            <p class="text-sm text-[var(--color-slate-muted)]">Owner, {config.siteName}</p>
+            <div class="mt-5 flex flex-col gap-2.5 text-sm">
+              {telHref && config.phone && (
+                <a href={telHref} class="btn-gold w-full">Call {config.phone}</a>
+              )}
+              {waUrl && (
+                <a href={waUrl} target="_blank" rel="noopener noreferrer" class="btn-whatsapp w-full">WhatsApp Enquiry</a>
+              )}
+              {config.email && (
+                <a href={`mailto:${config.email}`} class="btn-outline w-full break-all !text-xs sm:!text-sm">{config.email}</a>
+              )}
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</PublicLayout>

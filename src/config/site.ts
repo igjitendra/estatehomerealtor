@@ -1,0 +1,186 @@
+/**
+ * Centralized business & site configuration for Estate Home Realtor.
+ * Only user-confirmed details are set as defaults.
+ * Unknown details (office address, MahaRERA ID, Maps embed) stay null until provided.
+ */
+
+export interface BusinessConfig {
+  siteUrl: string;
+  siteName: string;
+  hasConfiguredName: boolean;
+  ownerName: string;
+  tagline: string;
+  phone: string | null;
+  whatsappNumber: string | null;
+  email: string | null;
+  officeAddress: string | null;
+  officeCity: string;
+  officeState: string;
+  officePincode: string | null;
+  googleMapsEmbedUrl: string | null;
+  mahareraAgentId: string | null;
+  businessHours: string | null;
+  ga4Id: string | null;
+  gtmId: string | null;
+  metaPixelId: string | null;
+  googleSiteVerification: string | null;
+  bingSiteVerification: string | null;
+  turnstileSiteKey: string | null;
+  allowDemoData: boolean;
+}
+
+const CONFIRMED_BUSINESS_NAME = 'Estate Home Realtor';
+const CONFIRMED_OWNER_NAME = 'Vikash Kushwaha';
+const CONFIRMED_PHONE = '+91 83819 57745';
+const CONFIRMED_EMAIL = 'ehrestatehomerealtor@gmail.com';
+
+function clean(value: string | undefined | null): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  if (trimmed.includes('PLACEHOLDER') || trimmed.startsWith('[')) return null;
+  return trimmed;
+}
+
+export function getBusinessConfig(
+  overrides?: Partial<{
+    business_name: string | null;
+    tagline: string | null;
+    phone: string | null;
+    whatsapp_number: string | null;
+    email: string | null;
+    office_address: string | null;
+    city: string | null;
+    state: string | null;
+    pincode: string | null;
+    google_maps_embed_url: string | null;
+    maharera_agent_id: string | null;
+    business_hours: string | null;
+  }> | null,
+): BusinessConfig {
+  const env =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? import.meta.env
+      : ({} as Record<string, string | undefined>);
+  const penv =
+    typeof process !== 'undefined' && process.env
+      ? process.env
+      : ({} as Record<string, string | undefined>);
+
+  const rawSiteUrl = clean(env.PUBLIC_SITE_URL ?? penv.PUBLIC_SITE_URL) ?? 'http://localhost:4321';
+  const siteUrl = rawSiteUrl.replace(/\/+$/, '');
+
+  // If caller explicitly passed { business_name: null }, treat as unconfigured (for strict JSON-LD checks/tests)
+  const explicitNullName = overrides !== undefined && overrides !== null && overrides.business_name === null;
+  const configuredName = explicitNullName
+    ? null
+    : clean(overrides?.business_name) ??
+      clean(env.PUBLIC_BUSINESS_NAME ?? penv.PUBLIC_BUSINESS_NAME) ??
+      CONFIRMED_BUSINESS_NAME;
+
+  const allowDemoRaw = (env.PUBLIC_ALLOW_DEMO_DATA ?? penv.PUBLIC_ALLOW_DEMO_DATA ?? '').toLowerCase();
+  const isProd = Boolean(env.PROD) || penv.NODE_ENV === 'production';
+
+  return {
+    siteUrl,
+    siteName: configuredName ?? CONFIRMED_BUSINESS_NAME,
+    hasConfiguredName: Boolean(configuredName),
+    ownerName: CONFIRMED_OWNER_NAME,
+    tagline:
+      clean(overrides?.tagline) ??
+      clean(env.PUBLIC_BUSINESS_TAGLINE ?? penv.PUBLIC_BUSINESS_TAGLINE) ??
+      'Central Mumbai Real Estate Consultancy',
+    phone:
+      clean(overrides?.phone) ??
+      clean(env.PUBLIC_BUSINESS_PHONE ?? penv.PUBLIC_BUSINESS_PHONE) ??
+      CONFIRMED_PHONE,
+    whatsappNumber:
+      clean(overrides?.whatsapp_number) ??
+      clean(env.PUBLIC_WHATSAPP_NUMBER ?? penv.PUBLIC_WHATSAPP_NUMBER) ??
+      CONFIRMED_PHONE,
+    email:
+      clean(overrides?.email) ??
+      clean(env.PUBLIC_BUSINESS_EMAIL ?? penv.PUBLIC_BUSINESS_EMAIL) ??
+      CONFIRMED_EMAIL,
+    officeAddress:
+      clean(overrides?.office_address) ??
+      clean(env.PUBLIC_OFFICE_ADDRESS ?? penv.PUBLIC_OFFICE_ADDRESS),
+    officeCity:
+      clean(overrides?.city) ??
+      clean(env.PUBLIC_OFFICE_CITY ?? penv.PUBLIC_OFFICE_CITY) ??
+      'Mumbai',
+    officeState:
+      clean(overrides?.state) ??
+      clean(env.PUBLIC_OFFICE_STATE ?? penv.PUBLIC_OFFICE_STATE) ??
+      'Maharashtra',
+    officePincode:
+      clean(overrides?.pincode) ?? clean(env.PUBLIC_OFFICE_PINCODE ?? penv.PUBLIC_OFFICE_PINCODE),
+    googleMapsEmbedUrl:
+      clean(overrides?.google_maps_embed_url) ??
+      clean(env.PUBLIC_GOOGLE_MAPS_EMBED_URL ?? penv.PUBLIC_GOOGLE_MAPS_EMBED_URL),
+    mahareraAgentId:
+      clean(overrides?.maharera_agent_id) ??
+      clean(env.PUBLIC_MAHARERA_AGENT_ID ?? penv.PUBLIC_MAHARERA_AGENT_ID),
+    businessHours:
+      clean(overrides?.business_hours) ??
+      clean(env.PUBLIC_BUSINESS_HOURS ?? penv.PUBLIC_BUSINESS_HOURS),
+    ga4Id: clean(env.PUBLIC_GA4_ID ?? penv.PUBLIC_GA4_ID),
+    gtmId: clean(env.PUBLIC_GTM_ID ?? penv.PUBLIC_GTM_ID),
+    metaPixelId: clean(env.PUBLIC_META_PIXEL_ID ?? penv.PUBLIC_META_PIXEL_ID),
+    googleSiteVerification: clean(
+      env.PUBLIC_GOOGLE_SITE_VERIFICATION ?? penv.PUBLIC_GOOGLE_SITE_VERIFICATION,
+    ),
+    bingSiteVerification: clean(
+      env.PUBLIC_BING_SITE_VERIFICATION ?? penv.PUBLIC_BING_SITE_VERIFICATION,
+    ),
+    turnstileSiteKey: clean(env.PUBLIC_TURNSTILE_SITE_KEY ?? penv.PUBLIC_TURNSTILE_SITE_KEY),
+    allowDemoData: !isProd && allowDemoRaw === 'true',
+  };
+}
+
+export const PRIMARY_NAV_ITEMS = [
+  { label: 'Buy', href: '/buy/' },
+  { label: 'New Projects', href: '/new-projects/' },
+  { label: 'Resale', href: '/resale/' },
+  { label: 'Sell', href: '/sell/' },
+  { label: 'NRI Services', href: '/nri-property-services/' },
+  { label: 'Guides', href: '/blog/' },
+] as const;
+
+export const PROPERTY_CATEGORY_NAV = [
+  { label: 'Residential Properties', href: '/residential/' },
+  { label: 'Commercial Properties', href: '/commercial/' },
+  { label: 'Ready-to-Move', href: '/ready-to-move/' },
+  { label: 'Under Construction', href: '/under-construction/' },
+  { label: 'New Builder Projects', href: '/new-projects/' },
+  { label: 'Resale Properties', href: '/resale/' },
+] as const;
+
+export const BUDGET_PRESETS = [
+  { label: '₹1 Cr – ₹1.5 Cr', min: 10000000, max: 15000000 },
+  { label: '₹1.5 Cr – ₹2 Cr', min: 15000000, max: 20000000 },
+  { label: '₹2 Cr – ₹3 Cr', min: 20000000, max: 30000000 },
+  { label: '₹3 Cr – ₹5 Cr', min: 30000000, max: 50000000 },
+  { label: '₹5 Cr+', min: 50000000, max: undefined },
+] as const;
+
+export const BLOG_CATEGORIES = [
+  'Central Mumbai Property Guides',
+  'Locality Guides',
+  'Home Buying Guides',
+  'Resale Property Guides',
+  'New Builder Projects',
+  'Investment Guides',
+  'NRI Property Guides',
+  'Property Selling Guides',
+] as const;
+
+export const LOCALITY_TAGS: Record<string, string> = {
+  parel: 'Mill District · High-Rise',
+  'lower-parel': 'Business Hub · South-Central',
+  wadala: 'Township Belt · East',
+  sewri: 'Waterfront Corridor',
+  byculla: 'Heritage Precinct',
+  matunga: 'Family & Education Hub',
+  dadar: 'Transit & Cultural Junction',
+  sion: 'Northern Gateway',
+};

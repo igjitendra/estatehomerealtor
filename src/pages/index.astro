@@ -1,0 +1,655 @@
+---
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import PropertySearchBar from '@/components/property/PropertySearchBar.astro';
+import PropertyCard from '@/components/property/PropertyCard.astro';
+import LocalityCard from '@/components/locality/LocalityCard.astro';
+import LeadForm from '@/components/forms/LeadForm.astro';
+import {
+  fetchFeaturedProperties,
+  fetchPublishedBlogPosts,
+  fetchPublishedBuilderProjects,
+  fetchPublishedLocalities,
+  fetchSiteConfig,
+  searchPublishedProperties,
+} from '@/lib/supabase/queries';
+import { buildFaqJsonLd } from '@/lib/seo/metadata';
+import { buildGeneralWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integrations/whatsapp';
+import { formatDate, formatInrPrice, PROJECT_STATUS_LABELS } from '@/lib/format';
+
+const config = await fetchSiteConfig();
+const [localities, featuredProps, resaleResult, builderProjects, latestPosts] = await Promise.all([
+  fetchPublishedLocalities(),
+  fetchFeaturedProperties(6),
+  searchPublishedProperties({ listing_type: 'resale', page: 1, pageSize: 3 }),
+  fetchPublishedBuilderProjects(3),
+  fetchPublishedBlogPosts(3),
+]);
+
+const waUrl = buildWhatsAppUrl(
+  config.whatsappNumber,
+  buildGeneralWhatsAppMessage('buying or selling property in Central Mumbai'),
+);
+const telHref = config.phone ? `tel:${config.phone.replace(/\s+/g, '')}` : null;
+
+const homeFaqs = [
+  {
+    question: 'Which areas of Mumbai does Estate Home Realtor cover?',
+    answer:
+      'We focus strictly on Central Mumbai: Parel, Lower Parel, Wadala, Sewri, Byculla, Matunga, Dadar, and Sion. This allows us to provide grounded micro-market guidance instead of spreading thin across all of Mumbai.',
+  },
+  {
+    question: 'What property price range do you primarily handle?',
+    answer:
+      'Our primary focus is ₹1 Crore to ₹3 Crore across residential apartments, resale flats, and builder units, while higher-budget residential and commercial listings are handled when verified inventory is available.',
+  },
+  {
+    question: 'How can I contact the owner directly?',
+    answer: `You can reach ${config.ownerName} directly at ${config.phone ?? 'our phone desk'}, on WhatsApp, or via ${config.email ?? 'our contact form'}.`,
+  },
+  {
+    question: 'Are builder projects marked as verified or authorized channel partner?',
+    answer:
+      'We never claim authorized channel partner status unless verified and explicitly confirmed. MahaRERA registration numbers are displayed only after verification against official records.',
+  },
+  {
+    question: 'Do you assist NRI buyers remotely?',
+    answer:
+      'Yes. We coordinate video walkthrough briefings, shortlist verification, scheduled site visits for family representatives, and communication across time zones. Legal, tax, FEMA, and repatriation advice must come from qualified professionals.',
+  },
+];
+
+const categoryTiles = [
+  {
+    title: 'Residential Homes',
+    desc: '1, 2, 3 & 4+ BHK apartments across established societies and towers.',
+    href: '/residential/',
+    icon: 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1v-9.5z',
+  },
+  {
+    title: 'New Builder Projects',
+    desc: 'Primary launches tracked with verified MahaRERA filing status.',
+    href: '/new-projects/',
+    icon: 'M4 21V8l6-3v16M14 21V4l6 3v14M2 21h20M7 11h1M7 15h1M17 10h1M17 14h1',
+  },
+  {
+    title: 'Resale Properties',
+    desc: 'Inspect finished units, light, and society upkeep before buying.',
+    href: '/resale/',
+    icon: 'M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4',
+  },
+  {
+    title: 'Ready to Move',
+    desc: 'Completed homes available for physical visits and OC review.',
+    href: '/ready-to-move/',
+    icon: 'M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+  },
+  {
+    title: 'Under Construction',
+    desc: 'Compare carpet areas and realistic completion timelines.',
+    href: '/under-construction/',
+    icon: 'M3 21h18M6 21V9l6-5 6 5v12M10 13h4',
+  },
+  {
+    title: 'Commercial Spaces',
+    desc: 'Office suites and retail spaces in Lower Parel, Dadar & Parel.',
+    href: '/commercial/',
+    icon: 'M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 7h1m4 0h1m-6 4h1m4 0h1',
+  },
+];
+
+const buyingSteps = [
+  {
+    step: '01',
+    title: 'Define Locality & Budget',
+    body: 'Share your target Central Mumbai pockets, BHK preference, possession timeline, and total landed budget including stamp duty & registration.',
+  },
+  {
+    step: '02',
+    title: 'Shortlist Verified Options',
+    body: 'Review genuine resale units or builder projects with clear RERA carpet area, building status, and MahaRERA details where applicable.',
+  },
+  {
+    step: '03',
+    title: 'Guided Site Inspections',
+    body: 'Visit shortlisted towers at practical times of day to assess approach roads, daylight, parking access, and society maintenance.',
+  },
+  {
+    step: '04',
+    title: 'Independent Due Diligence',
+    body: 'Engage a qualified property lawyer and CA to examine title chain, OC/CC certificates, society NOCs, and tax obligations before signing.',
+  },
+];
+---
+
+<PublicLayout
+  meta={{
+    title: `${config.siteName} — Central Mumbai Real Estate Consultancy`,
+    description:
+      'Estate Home Realtor offers focused property advisory across Parel, Lower Parel, Wadala, Sewri, Byculla, Matunga, Dadar & Sion. Call +91 83819 57745.',
+    canonicalPath: '/',
+  }}
+  jsonLd={[buildFaqJsonLd(homeFaqs)]}
+>
+  <!-- 1. Editorial Full-Bleed Architectural Hero -->
+  <section class="relative overflow-hidden bg-[var(--color-navy-950)] text-white">
+    <img
+      src="/images/hero-central-mumbai.webp"
+      alt="Modern residential skyline atmosphere in Central Mumbai at dusk (illustrative brand visual)"
+      width="1600"
+      height="900"
+      fetchpriority="high"
+      decoding="sync"
+      class="absolute inset-0 h-full w-full object-cover object-center opacity-80"
+    />
+    <!-- Directional dark navy gradient for crisp WCAG AAA text readability -->
+    <div
+      aria-hidden="true"
+      class="absolute inset-0 bg-gradient-to-r from-[#081322]/95 via-[#0b192c]/82 to-[#0b192c]/45"
+    ></div>
+    <div
+      aria-hidden="true"
+      class="absolute inset-0 bg-gradient-to-t from-[#081322]/90 via-transparent to-[#081322]/30"
+    ></div>
+
+    <div class="container-site relative z-10 py-14 sm:py-20 lg:py-24">
+      <div class="max-w-2xl lg:max-w-3xl">
+        <p class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-[var(--color-gold-400)]">
+          <span class="inline-block h-px w-7 bg-[var(--color-gold-400)]" aria-hidden="true"></span>
+          Central Mumbai · ₹1 Cr – ₹3 Cr+ Advisory
+        </p>
+
+        <h1 class="mt-4 font-display text-[2.25rem] font-semibold leading-[1.09] tracking-tight text-white sm:text-5xl lg:text-[3.75rem]">
+          Find the right home in Central Mumbai, with honest guidance.
+        </h1>
+
+        <p class="mt-5 max-w-xl text-base leading-relaxed text-[#e5e0d5] sm:text-lg">
+          {config.siteName} connects buyers, sellers, and NRIs with verified residential, resale,
+          and commercial options across Parel, Lower Parel, Wadala, Sewri, Byculla, Matunga, Dadar,
+          and Sion.
+        </p>
+
+        <div class="mt-8 flex flex-wrap gap-3">
+          {waUrl && (
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track="whatsapp_click"
+              data-track-label="hero"
+              class="btn-whatsapp"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+              </svg>
+              WhatsApp Enquiry
+            </a>
+          )}
+          {telHref && config.phone && (
+            <a
+              href={telHref}
+              data-track="phone_click"
+              data-track-label="hero"
+              class="btn-gold"
+            >
+              Call {config.phone}
+            </a>
+          )}
+          <a href="/property-requirement/" class="btn-outline-light">
+            Share Requirement
+          </a>
+        </div>
+      </div>
+
+      <!-- Elevated Search Card with Segmented Tabs -->
+      <div class="mt-12 text-[var(--color-charcoal)]">
+        <PropertySearchBar action="/buy/" variant="hero" />
+      </div>
+
+      <p class="mt-3 text-right text-[0.6875rem] text-white/65">
+        Hero visual is illustrative architectural ambience, not a specific property listing.
+      </p>
+    </div>
+  </section>
+
+  <!-- 2. Honest Focus Strip (Zero fake stats) -->
+  <section class="border-b border-[var(--color-sand-border)] bg-white">
+    <div class="container-site grid grid-cols-2 divide-y divide-[var(--color-sand-border)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+      <div class="py-6 pr-4 sm:px-6 sm:text-center">
+        <p class="font-display text-2xl font-semibold text-[var(--color-navy-900)] sm:text-3xl">8</p>
+        <p class="mt-0.5 text-xs font-medium uppercase tracking-wider text-[var(--color-slate-muted)]">Core Localities</p>
+      </div>
+      <div class="py-6 pl-4 sm:px-6 sm:text-center">
+        <p class="font-display text-2xl font-semibold text-[var(--color-navy-900)] sm:text-3xl">₹1–3 Cr+</p>
+        <p class="mt-0.5 text-xs font-medium uppercase tracking-wider text-[var(--color-slate-muted)]">Primary Focus</p>
+      </div>
+      <div class="py-6 pr-4 sm:px-6 sm:text-center">
+        <p class="font-display text-2xl font-semibold text-[var(--color-navy-900)] sm:text-3xl">Direct</p>
+        <p class="mt-0.5 text-xs font-medium uppercase tracking-wider text-[var(--color-slate-muted)]">Owner Desk Access</p>
+      </div>
+      <div class="py-6 pl-4 sm:px-6 sm:text-center">
+        <p class="font-display text-2xl font-semibold text-[var(--color-navy-900)] sm:text-3xl">100%</p>
+        <p class="mt-0.5 text-xs font-medium uppercase tracking-wider text-[var(--color-slate-muted)]">Verification First</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Property Categories Grid -->
+  <section class="container-site py-16 sm:py-20">
+    <div class="max-w-2xl">
+      <p class="eyebrow">Browse by Category</p>
+      <h2 class="mt-2 font-display text-3xl font-semibold text-[var(--color-navy-900)] sm:text-4xl">
+        What are you looking for?
+      </h2>
+    </div>
+    <div class="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {categoryTiles.map((tile) => (
+        <a
+          href={tile.href}
+          class="card-elevated group flex items-start gap-4 p-6 no-underline"
+        >
+          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[var(--color-gold-100)] text-[var(--color-navy-900)] transition-colors group-hover:bg-[var(--color-navy-900)] group-hover:text-[var(--color-gold-400)]">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d={tile.icon} />
+            </svg>
+          </span>
+          <div>
+            <h3 class="font-display text-xl font-semibold text-[var(--color-navy-900)] group-hover:text-[var(--color-gold-600)]">
+              {tile.title}
+            </h3>
+            <p class="mt-1.5 text-sm leading-relaxed text-[var(--color-slate-muted)]">{tile.desc}</p>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- 4. Featured Properties / Direct Advisory Feature -->
+  <section class="border-y border-[var(--color-sand-border)] bg-white py-16 sm:py-20">
+    <div class="container-site">
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-sand-border)] pb-5">
+        <div>
+          <p class="eyebrow">Curated Inventory</p>
+          <h2 class="mt-1.5 font-display text-3xl font-semibold text-[var(--color-navy-900)]">
+            Featured Properties
+          </h2>
+        </div>
+        <a href="/buy/" class="text-sm font-semibold text-[var(--color-navy-900)] underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4">
+          View all properties →
+        </a>
+      </div>
+
+      {featuredProps.length > 0 ? (
+        <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {featuredProps.map((prop, idx) => (
+            <PropertyCard property={prop} priority={idx === 0} />
+          ))}
+        </div>
+      ) : (
+        <div class="mt-10 grid overflow-hidden rounded-xl border border-[var(--color-sand-border)] bg-[var(--color-cream)] lg:grid-cols-12">
+          <div class="relative aspect-[4/3] w-full overflow-hidden lg:col-span-6 lg:aspect-auto">
+            <img
+              src="/images/editorial-interior.webp"
+              alt="Sunlit contemporary apartment living room ambience (illustrative visual, not an active property listing)"
+              width="1100"
+              height="825"
+              loading="lazy"
+              class="h-full w-full object-cover"
+            />
+            <span class="absolute bottom-3 left-3 rounded bg-[var(--color-navy-950)]/80 px-2.5 py-1 text-[0.6875rem] font-medium text-white/90">
+              Illustrative interior ambience
+            </span>
+          </div>
+          <div class="flex flex-col justify-center p-7 sm:p-10 lg:col-span-6">
+            <p class="eyebrow">Zero Fake Listings</p>
+            <h3 class="mt-2 font-display text-2xl font-semibold text-[var(--color-navy-900)] sm:text-3xl">
+              Live verified inventory shared directly on request
+            </h3>
+            <p class="mt-3 text-sm leading-relaxed text-[var(--color-slate-muted)] sm:text-base">
+              Instead of publishing outdated or fabricated listings, {config.siteName} shares
+              currently available Central Mumbai resale flats and builder units after verifying
+              availability directly with owners and developers.
+            </p>
+            <div class="mt-7 flex flex-wrap gap-3">
+              {waUrl && (
+                <a href={waUrl} target="_blank" rel="noopener noreferrer" data-track="whatsapp_click" data-track-label="featured_callout" class="btn-whatsapp">
+                  Get Matching Options
+                </a>
+              )}
+              <a href="/property-requirement/" class="btn-outline">Submit Requirement</a>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <!-- 5. Explore Central Mumbai Localities -->
+  <section class="container-site py-16 sm:py-20">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="max-w-2xl">
+        <p class="eyebrow">Micro-Market Guides</p>
+        <h2 class="mt-2 font-display text-3xl font-semibold text-[var(--color-navy-900)] sm:text-4xl">
+          Explore Central Mumbai Localities
+        </h2>
+        <p class="mt-3 text-base text-[var(--color-slate-muted)]">
+          Dedicated guides covering connectivity checks, lifestyle context, and buyer due diligence across our eight core neighbourhoods.
+        </p>
+      </div>
+    </div>
+    <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {localities.map((loc, idx) => (
+        <LocalityCard locality={loc} index={idx} />
+      ))}
+    </div>
+  </section>
+
+  <!-- 6. Builder Projects & Resale Snapshot -->
+  {(builderProjects.length > 0 || resaleResult.items.length > 0) && (
+    <section class="border-y border-[var(--color-sand-border)] bg-[var(--color-sand)] py-16">
+      <div class="container-site space-y-14">
+        {builderProjects.length > 0 && (
+          <div>
+            <div class="flex flex-wrap items-end justify-between gap-4">
+              <h2 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">New Builder Projects</h2>
+              <a href="/new-projects/" class="text-sm font-semibold underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4">See all →</a>
+            </div>
+            <div class="mt-8 grid gap-6 md:grid-cols-3">
+              {builderProjects.map((proj) => (
+                <article class="card-elevated flex h-full flex-col p-6">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-[var(--color-gold-600)]">{proj.locality?.name ?? 'Central Mumbai'}</span>
+                    <span class="rounded-full bg-[var(--color-sand)] px-2.5 py-0.5 text-[0.6875rem] font-semibold text-[var(--color-navy-900)]">{PROJECT_STATUS_LABELS[proj.project_status]}</span>
+                  </div>
+                  <h3 class="mt-3 font-display text-xl font-semibold text-[var(--color-navy-900)]">{proj.project_name}</h3>
+                  {proj.builder && <p class="mt-1 text-sm text-[var(--color-slate-muted)]">By {proj.builder.name}</p>}
+                  <p class="mt-3 text-base font-bold tabular-nums text-[var(--color-navy-900)]">
+                    {proj.starting_price ? formatInrPrice(proj.starting_price, 'starting_from') : 'Contact for Price'}
+                  </p>
+                  {proj.rera_verified && proj.rera_number && (
+                    <p class="mt-2 text-xs font-medium text-[var(--color-status-ok)]">MahaRERA: {proj.rera_number}</p>
+                  )}
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {resaleResult.items.length > 0 && (
+          <div>
+            <div class="flex flex-wrap items-end justify-between gap-4">
+              <h2 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">Resale Properties</h2>
+              <a href="/resale/" class="text-sm font-semibold underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4">See all →</a>
+            </div>
+            <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {resaleResult.items.map((prop) => (
+                <PropertyCard property={prop} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  )}
+
+  <!-- 7. Owner / Advisory Spotlight & Buying Process -->
+  <section class="border-y border-[var(--color-sand-border)] bg-[var(--color-sand)] py-16 sm:py-20">
+    <div class="container-site">
+      <div class="grid gap-12 lg:grid-cols-12 lg:items-start">
+        <div class="rounded-xl bg-[var(--color-navy-900)] p-7 text-white sm:p-9 lg:col-span-5">
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-gold-400)]">
+            Direct Advisory
+          </p>
+          <h2 class="mt-2 font-display text-3xl font-semibold text-white">
+            Speak directly with {config.ownerName}
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-[#d9d4c9]">
+            {config.siteName} operates as a focused, high-trust consultancy for Central Mumbai.
+            You work directly with the owner — not an anonymous call center.
+          </p>
+          <ul class="mt-6 space-y-3 border-t border-white/15 pt-5 text-sm text-[#e8e3d9]">
+            <li class="flex gap-2.5"><span class="text-[var(--color-gold-400)]" aria-hidden="true">✓</span> Focused strictly on 8 Central Mumbai localities</li>
+            <li class="flex gap-2.5"><span class="text-[var(--color-gold-400)]" aria-hidden="true">✓</span> Confidential handling of owner phone numbers</li>
+            <li class="flex gap-2.5"><span class="text-[var(--color-gold-400)]" aria-hidden="true">✓</span> Honest carpet-area and MahaRERA reminders</li>
+            <li class="flex gap-2.5"><span class="text-[var(--color-gold-400)]" aria-hidden="true">✓</span> Independent lawyer & CA checks encouraged</li>
+          </ul>
+          <div class="mt-7 flex flex-wrap gap-3">
+            {telHref && config.phone && (
+              <a href={telHref} data-track="phone_click" data-track-label="owner_card" class="btn-gold !min-h-[44px] !text-sm">
+                {config.phone}
+              </a>
+            )}
+            <a href="/about/" class="btn-outline-light !min-h-[44px] !text-sm">About Us</a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7">
+          <p class="eyebrow">Step by Step</p>
+          <h2 class="mt-1.5 font-display text-3xl font-semibold text-[var(--color-navy-900)]">
+            How Buying Works
+          </h2>
+          <div class="mt-7 grid gap-5 sm:grid-cols-2">
+            {buyingSteps.map((item) => (
+              <div class="rounded-xl border border-[var(--color-sand-border)] bg-white p-6">
+                <span class="font-display text-3xl font-semibold text-[var(--color-gold-500)]">
+                  {item.step}
+                </span>
+                <h3 class="mt-2 font-sans text-base font-bold text-[var(--color-navy-900)]">
+                  {item.title}
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-[var(--color-slate-muted)]">
+                  {item.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Seller & NRI Photographic Split Banners -->
+  <section class="container-site py-16 sm:py-20">
+    <div class="grid gap-6 lg:grid-cols-2">
+      <!-- Seller Card -->
+      <div class="flex flex-col justify-between rounded-xl border border-[var(--color-sand-border)] bg-white p-8 sm:p-10">
+        <div>
+          <p class="eyebrow">For Property Owners</p>
+          <h2 class="mt-2 font-display text-3xl font-semibold text-[var(--color-navy-900)]">
+            Selling your Central Mumbai property?
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-[var(--color-slate-muted)] sm:text-base">
+            Submit your flat or commercial space confidentially for screened buyer matching and
+            scheduled site visits. Owner contact numbers are never displayed publicly.
+          </p>
+        </div>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="/sell/" class="btn-primary">Sell Your Property</a>
+          {telHref && <a href={telHref} class="btn-outline">Call Owner Desk</a>}
+        </div>
+      </div>
+
+      <!-- NRI Photographic Card -->
+      <div class="relative flex flex-col justify-between overflow-hidden rounded-xl bg-[var(--color-navy-950)] p-8 text-white sm:p-10">
+        <img
+          src="/images/nri-skyline-night.webp"
+          alt="Illuminated coastal skyline view representing NRI property advisory (illustrative visual)"
+          width="1280"
+          height="720"
+          loading="lazy"
+          class="absolute inset-0 h-full w-full object-cover opacity-55"
+        />
+        <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-t from-[#081322]/95 via-[#0b192c]/78 to-[#081322]/55"></div>
+        <div class="relative z-10">
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-gold-400)]">
+            Global Indian Buyers
+          </p>
+          <h2 class="mt-2 font-display text-3xl font-semibold text-white">
+            NRI Property Services
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-[#e5e0d5] sm:text-base">
+            Remote briefings, shortlist verification, and site visit coordination across time zones
+            — while encouraging qualified FEMA, tax, and legal counsel.
+          </p>
+        </div>
+        <div class="relative z-10 mt-8">
+          <a href="/nri-property-services/" class="btn-gold">Explore NRI Services</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. Latest Guides & Articles -->
+  <section class="border-t border-[var(--color-sand-border)] bg-white py-16 sm:py-20">
+    <div class="container-site">
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-sand-border)] pb-5">
+        <div>
+          <p class="eyebrow">Buyer Education</p>
+          <h2 class="mt-1.5 font-display text-3xl font-semibold text-[var(--color-navy-900)]">
+            Property Guides & Checklists
+          </h2>
+        </div>
+        <a href="/blog/" class="text-sm font-semibold text-[var(--color-navy-900)] underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4">
+          All guides & articles →
+        </a>
+      </div>
+
+      <div class="mt-8 grid gap-6 md:grid-cols-3">
+        {latestPosts.length > 0 ? (
+          latestPosts.map((post) => (
+            <article class="card-elevated flex flex-col p-6">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--color-gold-600)]">{post.category}</span>
+              <h3 class="mt-2.5 font-display text-xl font-semibold text-[var(--color-navy-900)]">
+                <a href={`/blog/${post.slug}/`} class="no-underline hover:underline underline-offset-4">{post.title}</a>
+              </h3>
+              <p class="mt-2.5 flex-1 text-sm text-[var(--color-slate-muted)]">{post.excerpt}</p>
+              <p class="mt-4 text-xs text-[var(--color-slate-muted)]">Updated {formatDate(post.updated_at)}</p>
+            </article>
+          ))
+        ) : (
+          <>
+            <article class="card-elevated flex flex-col p-6">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--color-gold-600)]">Home Buying Guide</span>
+              <h3 class="mt-2.5 font-display text-xl font-semibold text-[var(--color-navy-900)]">
+                <a href="/blog/carpet-area-vs-built-up-area/" class="no-underline hover:underline underline-offset-4">
+                  Carpet Area vs Built-up Area Explained
+                </a>
+              </h3>
+              <p class="mt-2.5 flex-1 text-sm leading-relaxed text-[var(--color-slate-muted)]">
+                Understand how RERA carpet area differs from built-up and super built-up figures when comparing Central Mumbai flats.
+              </p>
+            </article>
+            <article class="card-elevated flex flex-col p-6">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--color-gold-600)]">Resale Guide</span>
+              <h3 class="mt-2.5 font-display text-xl font-semibold text-[var(--color-navy-900)]">
+                <a href="/blog/resale-flat-verification-checklist/" class="no-underline hover:underline underline-offset-4">
+                  Things to Verify Before Buying a Resale Flat
+                </a>
+              </h3>
+              <p class="mt-2.5 flex-1 text-sm leading-relaxed text-[var(--color-slate-muted)]">
+                Practical checklist covering OC, chain of title, society NOCs, pending dues, and parking allotments.
+              </p>
+            </article>
+            <article class="card-elevated flex flex-col p-6">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--color-gold-600)]">NRI Guide</span>
+              <h3 class="mt-2.5 font-display text-xl font-semibold text-[var(--color-navy-900)]">
+                <a href="/blog/nri-property-buying-guide-mumbai/" class="no-underline hover:underline underline-offset-4">
+                  How NRIs Can Approach Property Buying in Mumbai
+                </a>
+              </h3>
+              <p class="mt-2.5 flex-1 text-sm leading-relaxed text-[var(--color-slate-muted)]">
+                Key steps, remote inspection coordination, and when to engage qualified legal and tax advisors.
+              </p>
+            </article>
+          </>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. FAQ Accordion -->
+  <section class="border-t border-[var(--color-sand-border)] bg-[var(--color-cream)] py-16">
+    <div class="container-site max-w-4xl">
+      <p class="eyebrow">Common Questions</p>
+      <h2 class="mt-1.5 font-display text-3xl font-semibold text-[var(--color-navy-900)]">
+        Frequently Asked Questions
+      </h2>
+      <div class="mt-8 divide-y divide-[var(--color-sand-border)] rounded-xl border border-[var(--color-sand-border)] bg-white px-6">
+        {homeFaqs.map((faq) => (
+          <details class="group py-5">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-sans text-base font-semibold text-[var(--color-navy-900)]">
+              <span>{faq.question}</span>
+              <span aria-hidden="true" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-sand)] text-lg font-medium text-[var(--color-navy-900)] transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <p class="mt-3 pr-8 text-sm leading-relaxed text-[var(--color-slate-muted)]">
+              {faq.answer}
+            </p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 11. Final Split Contact & Enquiry Section -->
+  <section class="container-site py-16 sm:py-20">
+    <div class="grid gap-8 lg:grid-cols-12">
+      <div class="flex flex-col justify-between rounded-xl bg-[var(--color-navy-950)] p-8 text-white sm:p-10 lg:col-span-5">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-gold-400)]">
+            Direct Desk
+          </p>
+          <h2 class="mt-2 font-display text-3xl font-semibold text-white">
+            Start a conversation with {config.siteName}
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-[#d6d2c8]">
+            Reach out directly for buyer shortlists, site visits, or confidential resale enquiries across Central Mumbai.
+          </p>
+          <dl class="mt-7 space-y-4 border-t border-white/15 pt-6 text-sm">
+            <div>
+              <dt class="text-xs uppercase tracking-wider text-[var(--color-gold-400)]">Owner</dt>
+              <dd class="mt-0.5 font-semibold text-white">{config.ownerName}</dd>
+            </div>
+            {config.phone && telHref && (
+              <div>
+                <dt class="text-xs uppercase tracking-wider text-[var(--color-gold-400)]">Phone / WhatsApp</dt>
+                <dd class="mt-0.5">
+                  <a href={telHref} data-track="phone_click" data-track-label="final_cta" class="text-lg font-semibold text-white no-underline hover:text-[var(--color-gold-400)]">
+                    {config.phone}
+                  </a>
+                </dd>
+              </div>
+            )}
+            {config.email && (
+              <div>
+                <dt class="text-xs uppercase tracking-wider text-[var(--color-gold-400)]">Email</dt>
+                <dd class="mt-0.5">
+                  <a href={`mailto:${config.email}`} data-track="email_click" data-track-label="final_cta" class="break-all font-medium text-[#e5e0d5] underline underline-offset-4 hover:text-white">
+                    {config.email}
+                  </a>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
+
+        <div class="mt-8 flex flex-wrap gap-3">
+          {waUrl && (
+            <a href={waUrl} target="_blank" rel="noopener noreferrer" data-track="whatsapp_click" data-track-label="final_cta" class="btn-whatsapp w-full sm:w-auto">
+              Chat on WhatsApp
+            </a>
+          )}
+        </div>
+      </div>
+
+      <div class="lg:col-span-7">
+        <LeadForm
+          formId="home-buyer-enquiry"
+          leadType="buyer"
+          heading="Request Verified Central Mumbai Options"
+          subheading="Tell us your preferred locality, configuration, and budget range."
+          submitLabel="Send Buyer Enquiry"
+          turnstileSiteKey={config.turnstileSiteKey}
+        />
+      </div>
+    </div>
+  </section>
+</PublicLayout>

@@ -1,0 +1,217 @@
+---
+import { CORE_LOCALITIES } from '@/config/localities';
+import type { PropertySearchFilters } from '@/types/database';
+
+interface Props {
+  action?: string;
+  filters?: PropertySearchFilters;
+  variant?: 'hero' | 'bar';
+  showAdvanced?: boolean;
+}
+
+const {
+  action = '/buy/',
+  filters = {},
+  variant = 'bar',
+  showAdvanced = false,
+} = Astro.props;
+
+const isHero = variant === 'hero';
+---
+
+<search aria-label="Property search">
+  <form
+    action={action}
+    method="GET"
+    data-search-form
+    class={
+      isHero
+        ? 'rounded-xl border border-white/25 bg-white p-5 shadow-[0_24px_70px_rgb(8_19_34_/_0.28)] sm:p-6'
+        : 'rounded-xl border border-[var(--color-sand-border)] bg-white p-5 shadow-xs sm:p-6'
+    }
+  >
+    {isHero && (
+      <div class="no-scrollbar mb-4 flex gap-1.5 overflow-x-auto border-b border-[var(--color-sand-border)] pb-3.5" role="group" aria-label="Quick property mode">
+        <button type="button" class="search-tab" aria-pressed="true" data-mode="all">All Listings</button>
+        <button type="button" class="search-tab" aria-pressed="false" data-mode="new_launch">New Projects</button>
+        <button type="button" class="search-tab" aria-pressed="false" data-mode="resale">Resale Flats</button>
+        <button type="button" class="search-tab" aria-pressed="false" data-mode="ready_to_move">Ready to Move</button>
+        <button type="button" class="search-tab" aria-pressed="false" data-mode="commercial">Commercial</button>
+      </div>
+    )}
+
+    <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+      <div class="flex flex-col gap-1.5">
+        <label for={`${variant}-locality`} class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-navy-900)]">
+          Locality
+        </label>
+        <select id={`${variant}-locality`} name="locality" class="w-full">
+          <option value="">All Central Mumbai</option>
+          {CORE_LOCALITIES.map((loc) => (
+            <option value={loc.slug} selected={filters.locality === loc.slug}>
+              {loc.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for={`${variant}-category`} class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-navy-900)]">
+          Property Type
+        </label>
+        <select id={`${variant}-category`} name="category" class="w-full">
+          <option value="">All Types</option>
+          <option value="residential" selected={filters.category === 'residential'}>Residential</option>
+          <option value="commercial" selected={filters.category === 'commercial'}>Commercial</option>
+        </select>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for={`${variant}-listing_type`} class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-navy-900)]">
+          Listing Type
+        </label>
+        <select id={`${variant}-listing_type`} name="listing_type" class="w-full">
+          <option value="">Any Listing</option>
+          <option value="new_launch" selected={filters.listing_type === 'new_launch'}>New Launch</option>
+          <option value="builder_project" selected={filters.listing_type === 'builder_project'}>Builder Project</option>
+          <option value="resale" selected={filters.listing_type === 'resale'}>Resale</option>
+          <option value="ready_to_move" selected={filters.listing_type === 'ready_to_move'}>Ready to Move</option>
+          <option value="under_construction" selected={filters.listing_type === 'under_construction'}>Under Construction</option>
+        </select>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for={`${variant}-bedrooms`} class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-navy-900)]">
+          Configuration
+        </label>
+        <select id={`${variant}-bedrooms`} name="bedrooms" class="w-full">
+          <option value="">Any BHK</option>
+          <option value="1" selected={filters.bedrooms === 1}>1 BHK</option>
+          <option value="2" selected={filters.bedrooms === 2}>2 BHK</option>
+          <option value="3" selected={filters.bedrooms === 3}>3 BHK</option>
+          <option value="4" selected={filters.bedrooms === 4}>4+ BHK</option>
+        </select>
+      </div>
+
+      <div class="flex flex-col justify-end">
+        <button type="submit" class="btn-primary w-full">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" stroke-linecap="round" />
+          </svg>
+          Search
+        </button>
+      </div>
+    </div>
+
+    {showAdvanced && (
+      <fieldset class="mt-4 border-t border-[var(--color-sand-border)] pt-4">
+        <legend class="px-1 text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-slate-muted)]">
+          Refine Search
+        </legend>
+        <div class="mt-2.5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+          <div class="flex flex-col gap-1">
+            <label for={`${variant}-min_price`} class="text-xs font-medium text-[var(--color-charcoal)]">
+              Min Budget (₹)
+            </label>
+            <select id={`${variant}-min_price`} name="min_price" class="w-full">
+              <option value="">No minimum</option>
+              <option value="10000000" selected={filters.min_price === 10000000}>₹1 Crore</option>
+              <option value="15000000" selected={filters.min_price === 15000000}>₹1.5 Crore</option>
+              <option value="20000000" selected={filters.min_price === 20000000}>₹2 Crore</option>
+              <option value="30000000" selected={filters.min_price === 30000000}>₹3 Crore</option>
+              <option value="50000000" selected={filters.min_price === 50000000}>₹5 Crore</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for={`${variant}-max_price`} class="text-xs font-medium text-[var(--color-charcoal)]">
+              Max Budget (₹)
+            </label>
+            <select id={`${variant}-max_price`} name="max_price" class="w-full">
+              <option value="">No maximum</option>
+              <option value="15000000" selected={filters.max_price === 15000000}>₹1.5 Crore</option>
+              <option value="20000000" selected={filters.max_price === 20000000}>₹2 Crore</option>
+              <option value="30000000" selected={filters.max_price === 30000000}>₹3 Crore</option>
+              <option value="50000000" selected={filters.max_price === 50000000}>₹5 Crore</option>
+              <option value="100000000" selected={filters.max_price === 100000000}>₹10 Crore</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for={`${variant}-min_area`} class="text-xs font-medium text-[var(--color-charcoal)]">
+              Min Carpet Area (sq ft)
+            </label>
+            <input
+              id={`${variant}-min_area`}
+              name="min_area"
+              type="text"
+              inputmode="numeric"
+              value={filters.min_area ?? ''}
+              placeholder="e.g. 650"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for={`${variant}-furnishing`} class="text-xs font-medium text-[var(--color-charcoal)]">
+              Furnishing
+            </label>
+            <select id={`${variant}-furnishing`} name="furnishing" class="w-full">
+              <option value="">Any</option>
+              <option value="unfurnished" selected={filters.furnishing === 'unfurnished'}>Unfurnished</option>
+              <option value="semi_furnished" selected={filters.furnishing === 'semi_furnished'}>Semi-Furnished</option>
+              <option value="fully_furnished" selected={filters.furnishing === 'fully_furnished'}>Fully Furnished</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for={`${variant}-sort`} class="text-xs font-medium text-[var(--color-charcoal)]">
+              Sort By
+            </label>
+            <select id={`${variant}-sort`} name="sort" class="w-full">
+              <option value="latest" selected={filters.sort === 'latest' || !filters.sort}>Latest listings</option>
+              <option value="price_asc" selected={filters.sort === 'price_asc'}>Price: Low to High</option>
+              <option value="price_desc" selected={filters.sort === 'price_desc'}>Price: High to Low</option>
+              <option value="area_desc" selected={filters.sort === 'area_desc'}>Largest Carpet Area</option>
+            </select>
+          </div>
+        </div>
+        <div class="mt-3.5 flex flex-wrap items-center justify-between gap-3">
+          <a href={action} class="text-sm font-semibold text-[var(--color-slate-muted)] underline underline-offset-4 hover:text-[var(--color-navy-900)]">
+            Clear all filters
+          </a>
+          <p class="text-xs text-[var(--color-slate-muted)]">
+            "Contact for Price" listings appear whenever no budget filter is active.
+          </p>
+        </div>
+      </fieldset>
+    )}
+  </form>
+</search>
+
+<script>
+  for (const form of document.querySelectorAll<HTMLFormElement>('form[data-search-form]')) {
+    const tabs = form.querySelectorAll<HTMLButtonElement>('.search-tab');
+    const catSelect = form.querySelector<HTMLSelectElement>('select[name="category"]');
+    const typeSelect = form.querySelector<HTMLSelectElement>('select[name="listing_type"]');
+    if (!tabs.length) continue;
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        for (const t of tabs) t.setAttribute('aria-pressed', 'false');
+        tab.setAttribute('aria-pressed', 'true');
+        const mode = tab.dataset.mode;
+        if (mode === 'commercial') {
+          if (catSelect) catSelect.value = 'commercial';
+          if (typeSelect) typeSelect.value = '';
+        } else if (mode === 'all') {
+          if (catSelect) catSelect.value = '';
+          if (typeSelect) typeSelect.value = '';
+        } else if (mode) {
+          if (catSelect) catSelect.value = 'residential';
+          if (typeSelect) typeSelect.value = mode;
+        }
+      });
+    }
+  }
+</script>

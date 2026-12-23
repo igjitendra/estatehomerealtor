@@ -1,0 +1,95 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getAuthenticatedStaff } from '@/lib/supabase/client';
+import type { SiteSettings } from '@/types/database';
+
+const session = await getAuthenticatedStaff(Astro.request, Astro.cookies, ['super_admin', 'admin']);
+if (!session) return Astro.redirect('/admin/login/');
+
+const { data } = await session.supabase
+  .from('site_settings')
+  .select('*')
+  .eq('id', 1)
+  .maybeSingle<SiteSettings>();
+---
+
+<AdminLayout title="Business Settings" profile={session.profile}>
+  <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">
+    Business & Compliance Settings
+  </h1>
+  <p class="mt-1 text-sm text-[var(--color-slate-muted)]">
+    Enter verified business identity, contact details, office address, and MahaRERA agent registration. Leave unknown fields blank — never enter placeholders.
+  </p>
+
+  <form id="settings-form" class="mt-8 grid gap-4 rounded-md border border-[var(--color-sand-border)] bg-white p-6 sm:grid-cols-2">
+    <div class="flex flex-col gap-1">
+      <label for="s-name" class="text-xs font-semibold uppercase tracking-wider">Agency Name</label>
+      <input id="s-name" name="business_name" value={data?.business_name ?? ''} />
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="s-tagline" class="text-xs font-semibold uppercase tracking-wider">Tagline</label>
+      <input id="s-tagline" name="tagline" value={data?.tagline ?? ''} />
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="s-phone" class="text-xs font-semibold uppercase tracking-wider">Business Phone</label>
+      <input id="s-phone" name="phone" value={data?.phone ?? ''} placeholder="+91 ..." />
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="s-wa" class="text-xs font-semibold uppercase tracking-wider">WhatsApp Number</label>
+      <input id="s-wa" name="whatsapp_number" value={data?.whatsapp_number ?? ''} placeholder="+91 ..." />
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="s-email" class="text-xs font-semibold uppercase tracking-wider">Business Email</label>
+      <input id="s-email" name="email" type="email" value={data?.email ?? ''} />
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="s-rera" class="text-xs font-semibold uppercase tracking-wider">MahaRERA Agent ID (verified)</label>
+      <input id="s-rera" name="maharera_agent_id" value={data?.maharera_agent_id ?? ''} />
+    </div>
+    <div class="flex flex-col gap-1 sm:col-span-2">
+      <label for="s-addr" class="text-xs font-semibold uppercase tracking-wider">Verified Office Address</label>
+      <input id="s-addr" name="office_address" value={data?.office_address ?? ''} />
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="s-pin" class="text-xs font-semibold uppercase tracking-wider">PIN Code</label>
+      <input id="s-pin" name="pincode" value={data?.pincode ?? ''} />
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="s-hours" class="text-xs font-semibold uppercase tracking-wider">Business Hours</label>
+      <input id="s-hours" name="business_hours" value={data?.business_hours ?? ''} placeholder="e.g. Mon–Sat, 10:00 AM – 7:00 PM IST" />
+    </div>
+    <div class="flex flex-col gap-1 sm:col-span-2">
+      <label for="s-map" class="text-xs font-semibold uppercase tracking-wider">Google Maps Embed URL (approved location only)</label>
+      <input id="s-map" name="google_maps_embed_url" type="url" value={data?.google_maps_embed_url ?? ''} />
+    </div>
+    <div class="flex flex-col gap-1 sm:col-span-2">
+      <label for="s-disc" class="text-xs font-semibold uppercase tracking-wider">Brokerage Disclosure</label>
+      <textarea id="s-disc" name="brokerage_disclosure" rows="3">{data?.brokerage_disclosure ?? ''}</textarea>
+    </div>
+    <div class="flex items-center gap-3 sm:col-span-2">
+      <button type="submit" class="btn-primary">Save Settings</button>
+      <span id="settings-status" role="status" aria-live="polite" class="text-sm font-medium"></span>
+    </div>
+  </form>
+
+  <script>
+    const form = document.getElementById('settings-form') as HTMLFormElement | null;
+    const status = document.getElementById('settings-status');
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const body: Record<string, string> = {};
+      for (const [k, v] of fd.entries()) body[k] = String(v);
+      const res = await fetch('/api/admin/settings/', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (status) {
+        status.textContent = json.ok ? 'Settings saved.' : (json.error ?? 'Save failed.');
+        status.className = json.ok ? 'text-sm font-medium text-[#1f5f46]' : 'text-sm font-medium text-[#962b2b]';
+      }
+    });
+  </script>
+</AdminLayout>

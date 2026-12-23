@@ -1,0 +1,68 @@
+---
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import PropertyResultsGrid from '@/components/property/PropertyResultsGrid.astro';
+import PropertySearchBar from '@/components/property/PropertySearchBar.astro';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import { searchPublishedProperties } from '@/lib/supabase/queries';
+import { parseSearchParams } from '@/lib/validation/schemas';
+import type { PropertySearchFilters } from '@/types/database';
+
+interface Props {
+  title: string;
+  description: string;
+  heading: string;
+  intro: string;
+  basePath: string;
+  lockedFilters?: Partial<PropertySearchFilters>;
+  emptyHeading?: string;
+}
+
+const { title, description, heading, intro, basePath, lockedFilters = {}, emptyHeading } = Astro.props;
+
+const parsed = parseSearchParams(Astro.url.searchParams);
+const userFilters: PropertySearchFilters = parsed.success ? parsed.data : { page: 1, sort: 'latest' };
+const mergedFilters: PropertySearchFilters = {
+  ...userFilters,
+  ...lockedFilters,
+};
+
+const result = await searchPublishedProperties(mergedFilters);
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: heading, path: basePath },
+];
+---
+
+<PublicLayout
+  meta={{
+    title,
+    description,
+    canonicalPath: basePath,
+    robotsIndex: Astro.url.searchParams.toString().length === 0,
+  }}
+  breadcrumbs={breadcrumbs}
+>
+  <div class="border-b border-[var(--color-sand-border)] bg-[var(--color-sand)] py-12 sm:py-16">
+    <div class="container-site">
+      <Breadcrumbs items={breadcrumbs} />
+      <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)] sm:text-4xl lg:text-5xl">
+        {heading}
+      </h1>
+      <p class="mt-4 max-w-2xl text-base leading-relaxed text-[var(--color-slate-muted)]">
+        {intro}
+      </p>
+      <div class="mt-8">
+        <PropertySearchBar action={basePath} filters={mergedFilters} variant="bar" showAdvanced={true} />
+      </div>
+    </div>
+  </div>
+
+  <div class="container-site py-12 sm:py-16">
+    <PropertyResultsGrid
+      result={result}
+      basePath={basePath}
+      currentSearchParams={Astro.url.searchParams}
+      emptyHeading={emptyHeading}
+    />
+  </div>
+</PublicLayout>

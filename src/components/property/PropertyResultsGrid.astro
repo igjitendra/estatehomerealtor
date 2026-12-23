@@ -1,0 +1,103 @@
+---
+import PropertyCard from '@/components/property/PropertyCard.astro';
+import type { SearchPropertiesResult } from '@/lib/supabase/queries';
+
+interface Props {
+  result: SearchPropertiesResult;
+  basePath: string;
+  currentSearchParams: URLSearchParams;
+  emptyHeading?: string;
+  emptyBody?: string;
+}
+
+const {
+  result,
+  basePath,
+  currentSearchParams,
+  emptyHeading = 'No verified listings currently match these filters',
+  emptyBody = 'Our inventory is updated strictly after verification. Share your budget and locality requirement and our team will contact you with matching options.',
+} = Astro.props;
+
+function pageHref(page: number): string {
+  const params = new URLSearchParams(currentSearchParams);
+  if (page <= 1) params.delete('page');
+  else params.set('page', String(page));
+  const qs = params.toString();
+  return qs ? `${basePath}?${qs}` : basePath;
+}
+---
+
+<section aria-live="polite" class="space-y-6">
+  {result.error ? (
+    <div role="alert" class="rounded-md border border-[#e3b7b7] bg-[#fdf6f6] p-6 text-[#7d2020]">
+      <h2 class="font-display text-xl font-semibold">Unable to load property listings</h2>
+      <p class="mt-2 text-sm">{result.error}</p>
+      <a href="/property-requirement/" class="btn-outline mt-4">Share your requirement instead</a>
+    </div>
+  ) : result.items.length === 0 ? (
+    <div class="rounded-md border border-[var(--color-sand-border)] bg-white p-8 text-center sm:p-12">
+      <h2 class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+        {emptyHeading}
+      </h2>
+      <p class="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[var(--color-slate-muted)]">
+        {emptyBody}
+      </p>
+      {!result.isConfigured && (
+        <p class="mx-auto mt-3 max-w-xl rounded bg-[var(--color-sand)] px-4 py-2 text-xs text-[var(--color-charcoal)]">
+          Database status: Connect Supabase environment variables and publish verified properties via the Admin Dashboard to display live listings.
+        </p>
+      )}
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
+        <a href="/property-requirement/" class="btn-primary">Submit Property Requirement</a>
+        <a href="/sell/" class="btn-outline">List a Property for Sale</a>
+      </div>
+    </div>
+  ) : (
+    <>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--color-slate-muted)]">
+        <p>
+          Showing <strong class="font-semibold text-[var(--color-navy-900)]">{result.items.length}</strong> of{' '}
+          <strong class="font-semibold text-[var(--color-navy-900)]">{result.total}</strong> verified{' '}
+          {result.total === 1 ? 'listing' : 'listings'}
+        </p>
+        {result.totalPages > 1 && (
+          <p>Page {result.page} of {result.totalPages}</p>
+        )}
+      </div>
+
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {result.items.map((property, idx) => (
+          <PropertyCard property={property} priority={idx < 3 && result.page === 1} />
+        ))}
+      </div>
+
+      {result.totalPages > 1 && (
+        <nav aria-label="Pagination" class="flex flex-wrap items-center justify-center gap-2 pt-4">
+          {result.page > 1 && (
+            <a href={pageHref(result.page - 1)} class="btn-outline !min-h-[42px] !px-4 !text-sm">
+              ← Previous
+            </a>
+          )}
+          {Array.from({ length: Math.min(result.totalPages, 7) }, (_, i) => i + 1).map((p) => (
+            <a
+              href={pageHref(p)}
+              aria-current={p === result.page ? 'page' : undefined}
+              class={
+                p === result.page
+                  ? 'btn-primary !min-h-[42px] !min-w-[42px] !px-3 !text-sm'
+                  : 'btn-outline !min-h-[42px] !min-w-[42px] !px-3 !text-sm'
+              }
+            >
+              {p}
+            </a>
+          ))}
+          {result.page < result.totalPages && (
+            <a href={pageHref(result.page + 1)} class="btn-outline !min-h-[42px] !px-4 !text-sm">
+              Next →
+            </a>
+          )}
+        </nav>
+      )}
+    </>
+  )}
+</section>
