@@ -72,6 +72,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       rera_number: d.rera_number ?? null,
       rera_verified: d.rera_verified,
       connectivity_details: d.connectivity_details ?? null,
+      video_url: d.video_url ?? null,
       featured: d.featured,
       availability_status: d.availability_status,
       publication_status: d.publication_status,

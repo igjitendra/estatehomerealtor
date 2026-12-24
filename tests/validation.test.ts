@@ -141,4 +141,80 @@ describe('Property search & upload validation', () => {
       expect(rejected.success, `Expected video_url rejection for: ${badUrl}`).toBe(false);
     }
   });
+
+  it('accepts full edit payload and rejects invalid floor_number or built_up_area bounds', () => {
+    const validEdit = propertyUpsertSchema.safeParse({
+      title: '2 BHK Corner Residence in Wadala East',
+      property_category: 'residential',
+      listing_type: 'resale',
+      locality_id: '11111111-1111-4111-8111-111111111111',
+      price_visibility: 'exact',
+      price: 24500000,
+      availability_status: 'under_offer',
+      address: 'Bhakti Park, Wadala East',
+      address_public: true,
+      bedrooms: 2,
+      bathrooms: 2,
+      balconies: 1,
+      carpet_area: 680,
+      built_up_area: 840,
+      floor_number: 12,
+      total_floors: 24,
+      parking: '1 Covered Stilt',
+      video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    });
+    expect(validEdit.success).toBe(true);
+    if (validEdit.success) {
+      expect(validEdit.data.availability_status).toBe('under_offer');
+      expect(validEdit.data.address_public).toBe(true);
+      expect(validEdit.data.bathrooms).toBe(2);
+      expect(validEdit.data.balconies).toBe(1);
+      expect(validEdit.data.built_up_area).toBe(840);
+      expect(validEdit.data.floor_number).toBe(12);
+      expect(validEdit.data.total_floors).toBe(24);
+      expect(validEdit.data.parking).toBe('1 Covered Stilt');
+      expect(validEdit.data.video_url).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    }
+
+    const equalBounds = propertyUpsertSchema.safeParse({
+      title: '2 BHK Equal Bounds Listing in Matunga',
+      property_category: 'residential',
+      listing_type: 'ready_to_move',
+      locality_id: '11111111-1111-4111-8111-111111111111',
+      price_visibility: 'contact_for_price',
+      carpet_area: 700,
+      built_up_area: 700,
+      floor_number: 10,
+      total_floors: 10,
+    });
+    expect(equalBounds.success).toBe(true);
+
+    const floorTooHigh = propertyUpsertSchema.safeParse({
+      title: 'Invalid Floor Listing in Dadar',
+      property_category: 'residential',
+      listing_type: 'resale',
+      locality_id: '11111111-1111-4111-8111-111111111111',
+      price_visibility: 'contact_for_price',
+      floor_number: 25,
+      total_floors: 24,
+    });
+    expect(floorTooHigh.success).toBe(false);
+    if (!floorTooHigh.success) {
+      expect(floorTooHigh.error.issues[0]?.path).toEqual(['floor_number']);
+    }
+
+    const builtUpTooSmall = propertyUpsertSchema.safeParse({
+      title: 'Invalid Area Listing in Parel',
+      property_category: 'residential',
+      listing_type: 'resale',
+      locality_id: '11111111-1111-4111-8111-111111111111',
+      price_visibility: 'contact_for_price',
+      carpet_area: 800,
+      built_up_area: 700,
+    });
+    expect(builtUpTooSmall.success).toBe(false);
+    if (!builtUpTooSmall.success) {
+      expect(builtUpTooSmall.error.issues[0]?.path).toEqual(['built_up_area']);
+    }
+  });
 });

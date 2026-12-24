@@ -223,6 +223,26 @@ export const propertyUpsertSchema = z
       message: 'Price is required when visibility is not set to "Contact for Price".',
       path: ['price'],
     },
+  )
+  .refine(
+    (data) =>
+      typeof data.floor_number !== 'number' ||
+      typeof data.total_floors !== 'number' ||
+      data.floor_number <= data.total_floors,
+    {
+      message: 'Floor number cannot exceed total floors.',
+      path: ['floor_number'],
+    },
+  )
+  .refine(
+    (data) =>
+      typeof data.built_up_area !== 'number' ||
+      typeof data.carpet_area !== 'number' ||
+      data.built_up_area >= data.carpet_area,
+    {
+      message: 'Built-up area must be greater than or equal to carpet area.',
+      path: ['built_up_area'],
+    },
   );
 
 export const leadUpdateSchema = z.object({
