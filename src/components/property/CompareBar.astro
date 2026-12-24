@@ -1,0 +1,162 @@
+---
+// Floating shortlist / compare status bar with global [data-compare-toggle] event delegation.
+---
+
+<div
+  data-compare-bar
+  hidden
+  role="region"
+  aria-label="Property comparison shortlist"
+  class="fixed bottom-[76px] right-4 z-35 flex flex-col items-end gap-2 md:bottom-5 md:right-6"
+>
+  <p
+    data-compare-toast
+    hidden
+    role="status"
+    aria-live="polite"
+    class="rounded-md border border-[var(--color-gold-500)] bg-[var(--color-navy-950)] px-3.5 py-2 text-xs font-medium text-white shadow-lg"
+  >
+    Maximum 4 properties can be compared at once.
+  </p>
+
+  <div class="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--color-gold-500)]/60 bg-[var(--color-navy-950)] p-2 pl-4 text-white shadow-[0_14px_36px_rgb(8_19_34_/_0.28)]">
+    <span data-compare-count class="text-sm font-semibold tabular-nums text-[var(--color-gold-400)]">
+      Compare (0/4)
+    </span>
+    <a
+      href="/compare/"
+      class="btn-gold !min-h-[48px] !px-4 !py-2 !text-xs whitespace-nowrap"
+    >
+      Compare Now
+    </a>
+    <button
+      type="button"
+      data-compare-clear
+      class="inline-flex min-h-[48px] cursor-pointer items-center justify-center rounded-md border border-white/25 bg-transparent px-3 py-2 text-xs font-semibold text-[#e7e4dc] transition-colors hover:border-white hover:bg-white/10 hover:text-white"
+    >
+      Clear
+    </button>
+  </div>
+</div>
+
+<script>
+  import {
+    MAX_SHORTLIST_ITEMS,
+    parseShortlistJson,
+    readShortlistStorage,
+    SHORTLIST_CHANGED_EVENT,
+    SHORTLIST_STORAGE_KEY,
+    type ShortlistItem,
+    toggleShortlist,
+    writeShortlistStorage,
+  } from '@/lib/compare';
+
+  function parseToggleCandidate(raw: string | undefined): ShortlistItem | null {
+    if (!raw) return null;
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      const validated = parseShortlistJson(JSON.stringify([parsed]));
+      return validated[0] ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  let toastTimer: number | undefined;
+
+  function showLimitToast() {
+    const toast = document.querySelector<HTMLElement>('[data-compare-toast]');
+    if (!toast) return;
+    toast.hidden = false;
+    if (toastTimer !== undefined) {
+      window.clearTimeout(toastTimer);
+    }
+    toastTimer = window.setTimeout(() => {
+      toast.hidden = true;
+    }, 3500);
+  }
+
+  function hideLimitToast() {
+    const toast = document.querySelector<HTMLElement>('[data-compare-toast]');
+    if (!toast) return;
+    toast.hidden = true;
+    if (toastTimer !== undefined) {
+      window.clearTimeout(toastTimer);
+      toastTimer = undefined;
+    }
+  }
+
+  function syncCompareUi(items?: ShortlistItem[]) {
+    const activeItems = items ?? readShortlistStorage();
+    const activeIds = new Set(activeItems.map((item) => item.id));
+
+    for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-compare-toggle]')) {
+      const itemId =
+        btn.dataset.compareId || parseToggleCandidate(btn.dataset.compareItem)?.id || '';
+      const isSaved = Boolean(itemId && activeIds.has(itemId));
+      btn.setAttribute('aria-pressed', isSaved ? 'true' : 'false');
+
+      const labelEl = btn.querySelector<HTMLElement>('[data-compare-label]');
+      if (labelEl) {
+        labelEl.textContent = isSaved ? 'Saved' : 'Save';
+      } else {
+        btn.textContent = isSaved ? 'Saved' : 'Save';
+      }
+    }
+
+    const bar = document.querySelector<HTMLElement>('[data-compare-bar]');
+    if (!bar) return;
+    bar.hidden = activeItems.length === 0;
+
+    const countEl = bar.querySelector<HTMLElement>('[data-compare-count]');
+    if (countEl) {
+      countEl.textContent = `Compare (${activeItems.length}/${MAX_SHORTLIST_ITEMS})`;
+    }
+  }
+
+  if (document.documentElement.dataset.cmCompareBound !== 'true') {
+    document.documentElement.dataset.cmCompareBound = 'true';
+
+    document.addEventListener('click', (event) => {
+      const target = event.target as Element | null;
+      if (!target) return;
+
+      const clearBtn = target.closest<HTMLButtonElement>('[data-compare-clear]');
+      if (clearBtn) {
+        hideLimitToast();
+        writeShortlistStorage([]);
+        return;
+      }
+
+      const toggleBtn = target.closest<HTMLButtonElement>('[data-compare-toggle]');
+      if (!toggleBtn) return;
+
+      const candidate = parseToggleCandidate(toggleBtn.dataset.compareItem);
+      if (!candidate) return;
+
+      const current = readShortlistStorage();
+      const result = toggleShortlist(current, candidate);
+      if (result.limitReached) {
+        showLimitToast();
+        syncCompareUi(current);
+        return;
+      }
+
+      hideLimitToast();
+      writeShortlistStorage(result.items);
+    });
+
+    window.addEventListener(SHORTLIST_CHANGED_EVENT, (event) => {
+      const detail = (event as CustomEvent<{ items?: ShortlistItem[] }>).detail;
+      syncCompareUi(Array.isArray(detail?.items) ? detail.items : undefined);
+    });
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === SHORTLIST_STORAGE_KEY) {
+        syncCompareUi(readShortlistStorage());
+      }
+    });
+  }
+
+  syncCompareUi();
+</script>

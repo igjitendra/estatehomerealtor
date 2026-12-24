@@ -1,10 +1,13 @@
 ---
+import type { ShortlistItem } from '@/lib/compare';
 import {
   AVAILABILITY_LABELS,
   formatArea,
   formatBhk,
   formatInrPrice,
+  FURNISHING_LABELS,
   LISTING_TYPE_LABELS,
+  POSSESSION_STATUS_LABELS,
 } from '@/lib/format';
 import { getPublicStorageUrl } from '@/lib/supabase/queries';
 import type { Property } from '@/types/database';
@@ -26,6 +29,34 @@ const localityName = property.locality?.name ?? 'Central Mumbai';
 const priceLabel = formatInrPrice(property.price, property.price_visibility);
 const bhkLabel = formatBhk(property.bedrooms, property.property_category);
 const href = `/property/${property.slug}/`;
+const possessionLabel = property.possession_status
+  ? POSSESSION_STATUS_LABELS[property.possession_status]
+  : LISTING_TYPE_LABELS[property.listing_type];
+const furnishingLabel = property.furnishing_status
+  ? FURNISHING_LABELS[property.furnishing_status]
+  : 'Not specified';
+
+// Expose only public non-sensitive fields (sanitizePublicProperty already guards rera_number/address)
+const shortlistItem: ShortlistItem = {
+  id: property.id,
+  slug: property.slug,
+  referenceCode: property.reference_code,
+  title: property.title,
+  locality: localityName,
+  listingTypeLabel: LISTING_TYPE_LABELS[property.listing_type],
+  price: property.price_visibility === 'contact_for_price' ? null : property.price,
+  priceVisibility: property.price_visibility,
+  carpetArea: property.carpet_area,
+  bedrooms: property.bedrooms,
+  propertyCategory: property.property_category,
+  possessionLabel,
+  furnishingLabel,
+  parking: property.parking,
+  reraVerified: property.rera_verified,
+  reraNumber: property.rera_verified ? property.rera_number : null,
+  imageUrl,
+  url: href,
+};
 ---
 
 <article class="group flex h-full flex-col overflow-hidden rounded-md border border-[var(--color-sand-border)] bg-white transition-shadow hover:shadow-md">
@@ -96,14 +127,27 @@ const href = `/property/${property.slug}/`;
       </div>
     </dl>
 
-    <div class="mt-auto pt-4">
+    <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
       <a
         href={href}
-        class="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--color-navy-900)] underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4 hover:text-[var(--color-gold-600)]"
+        class="inline-flex min-h-[48px] items-center gap-1.5 text-sm font-semibold text-[var(--color-navy-900)] underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4 hover:text-[var(--color-gold-600)]"
       >
         View property details
         <span aria-hidden="true">→</span>
       </a>
+      <button
+        type="button"
+        data-compare-toggle
+        data-compare-id={property.id}
+        data-compare-item={JSON.stringify(shortlistItem)}
+        aria-pressed="false"
+        class="inline-flex min-h-[48px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--color-sand-border)] bg-[var(--color-cream)] px-3.5 py-2 text-xs font-semibold text-[var(--color-navy-900)] transition-colors hover:border-[var(--color-navy-900)] hover:bg-[var(--color-sand)] aria-[pressed=true]:border-[var(--color-navy-900)] aria-[pressed=true]:bg-[var(--color-navy-900)] aria-[pressed=true]:text-white"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" stroke-linejoin="round" />
+        </svg>
+        <span data-compare-label>Save</span>
+      </button>
     </div>
   </div>
 </article>

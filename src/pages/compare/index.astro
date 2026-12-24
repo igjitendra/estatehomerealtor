@@ -1,0 +1,400 @@
+---
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import { fetchSiteConfig } from '@/lib/supabase/queries';
+
+const config = await fetchSiteConfig();
+
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Compare Properties', path: '/compare/' },
+];
+---
+
+<PublicLayout
+  meta={{
+    title: `Compare Shortlisted Properties | ${config.siteName}`,
+    description:
+      'Compare up to 4 shortlisted Central Mumbai properties side by side by price, carpet-area rate (₹/sq ft), configuration, possession, furnishing, parking, and MahaRERA status.',
+    canonicalPath: '/compare/',
+    robotsIndex: true,
+    robotsFollow: true,
+  }}
+  breadcrumbs={breadcrumbs}
+>
+  <section class="relative overflow-hidden bg-[var(--color-navy-950)] py-14 text-white sm:py-18">
+    <div class="container-site max-w-4xl">
+      <p class="text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-gold-400)]">
+        Buyer Shortlist Tool
+      </p>
+      <h1 class="mt-3 font-display text-3xl font-semibold text-white sm:text-5xl">
+        Compare Shortlisted Properties
+      </h1>
+      <p class="mt-4 max-w-2xl text-base leading-relaxed text-[#d9d4c9] sm:text-lg">
+        Save up to four Central Mumbai residences or commercial listings while browsing to evaluate
+        pricing, carpet-area rates, possession timelines, and MahaRERA verification side by side.
+      </p>
+    </div>
+  </section>
+
+  <div
+    class="container-site py-10 sm:py-14"
+    data-compare-page
+    data-whatsapp-number={config.whatsappNumber ?? ''}
+  >
+    <Breadcrumbs items={breadcrumbs} />
+
+    <!-- Empty State -->
+    <section
+      data-compare-empty
+      aria-labelledby="compare-empty-heading"
+      class="rounded-xl border border-[var(--color-sand-border)] bg-white p-8 text-center shadow-xs sm:p-12"
+    >
+      <div class="mx-auto max-w-lg">
+        <p class="eyebrow">No Properties Saved Yet</p>
+        <h2
+          id="compare-empty-heading"
+          class="mt-2 font-display text-2xl font-semibold text-[var(--color-navy-900)] sm:text-3xl"
+        >
+          Your property shortlist is empty
+        </h2>
+        <p class="mt-3 text-sm leading-relaxed text-[var(--color-slate-muted)] sm:text-base">
+          Tap <strong>Save</strong> on any property card while exploring Central Mumbai localities
+          to compare up to four options side by side. Your shortlist stays saved in this browser.
+        </p>
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <a href="/buy/" class="btn-primary">Browse Properties</a>
+          <a href="/calculators/" class="btn-outline">EMI &amp; Cost Calculator</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Shortlist Comparison -->
+    <section data-compare-active hidden aria-labelledby="compare-table-heading" class="space-y-6">
+      <div class="flex flex-col gap-4 rounded-xl border border-[var(--color-sand-border)] bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2
+            id="compare-table-heading"
+            class="font-display text-xl font-semibold text-[var(--color-navy-900)]"
+          >
+            Side-by-Side Comparison
+          </h2>
+          <p data-compare-summary class="mt-1 text-sm text-[var(--color-slate-muted)]">
+            Comparing 0 of 4 shortlisted properties.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a
+            data-compare-whatsapp
+            hidden
+            target="_blank"
+            rel="noopener noreferrer"
+            data-track="whatsapp_click"
+            data-track-label="compare_shortlist"
+            class="btn-whatsapp"
+          >
+            Send Shortlist on WhatsApp
+          </a>
+          <a href="/buy/" data-compare-add-more class="btn-outline">
+            Add More Listings
+          </a>
+          <button type="button" data-compare-clear-all class="btn-outline">
+            Clear All
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile summary cards for quick navigation & removal when table thead hides below 640px -->
+      <div data-compare-mobile-cards class="grid gap-3 sm:hidden"></div>
+
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead data-compare-thead></thead>
+          <tbody data-compare-tbody></tbody>
+        </table>
+      </div>
+
+      <p class="text-xs leading-relaxed text-[var(--color-slate-muted)]">
+        Shortlist items are stored locally in your browser. Carpet-area rate (₹/sq ft) is
+        indicative based on listed carpet area and public pricing; verify exact agreement terms,
+        floor rise, and MahaRERA details before booking.
+      </p>
+    </section>
+  </div>
+</PublicLayout>
+
+<script>
+  import {
+    buildShortlistWhatsAppMessage,
+    computeCarpetPricePerSqft,
+    MAX_SHORTLIST_ITEMS,
+    readShortlistStorage,
+    removeFromShortlist,
+    SHORTLIST_CHANGED_EVENT,
+    SHORTLIST_STORAGE_KEY,
+    type ShortlistItem,
+    writeShortlistStorage,
+  } from '@/lib/compare';
+  import { formatArea, formatBhk, formatInrPrice } from '@/lib/format';
+  import { buildWhatsAppUrl } from '@/lib/integrations/whatsapp';
+
+  function getSafePropertyUrl(rawUrl: string): string | null {
+    const trimmed = rawUrl.trim();
+    if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return null;
+    return trimmed;
+  }
+
+  function getSafeImageUrl(rawUrl: string | null): string | null {
+    if (!rawUrl) return null;
+    const trimmed = rawUrl.trim();
+    if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+    if (trimmed.startsWith('https://')) return trimmed;
+    return null;
+  }
+
+  function createRemoveButton(item: ShortlistItem): HTMLButtonElement {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className =
+      'inline-flex min-h-[48px] cursor-pointer items-center justify-center rounded-md border border-[var(--color-sand-border)] bg-[var(--color-cream)] px-3 py-2 text-xs font-semibold text-[#962b2b] transition-colors hover:border-[#962b2b] hover:bg-[#fdf6f6]';
+    btn.textContent = 'Remove';
+    btn.setAttribute('aria-label', `Remove ${item.title} from shortlist`);
+    btn.addEventListener('click', () => {
+      const updated = removeFromShortlist(readShortlistStorage(), item.id);
+      writeShortlistStorage(updated);
+    });
+    return btn;
+  }
+
+  function createPropertyLink(item: ShortlistItem, className: string): HTMLElement {
+    const safeUrl = getSafePropertyUrl(item.url);
+    if (safeUrl) {
+      const link = document.createElement('a');
+      link.href = safeUrl;
+      link.className = className;
+      link.textContent = item.title;
+      return link;
+    }
+    const span = document.createElement('span');
+    span.className = className;
+    span.textContent = item.title;
+    return span;
+  }
+
+  function renderComparisonPage(items?: ShortlistItem[]) {
+    const root = document.querySelector<HTMLElement>('[data-compare-page]');
+    if (!root) return;
+
+    const emptySection = root.querySelector<HTMLElement>('[data-compare-empty]');
+    const activeSection = root.querySelector<HTMLElement>('[data-compare-active]');
+    const summaryEl = root.querySelector<HTMLElement>('[data-compare-summary]');
+    const whatsappLink = root.querySelector<HTMLAnchorElement>('[data-compare-whatsapp]');
+    const addMoreLink = root.querySelector<HTMLAnchorElement>('[data-compare-add-more]');
+    const mobileCards = root.querySelector<HTMLElement>('[data-compare-mobile-cards]');
+    const thead = root.querySelector<HTMLTableSectionElement>('[data-compare-thead]');
+    const tbody = root.querySelector<HTMLTableSectionElement>('[data-compare-tbody]');
+
+    const activeItems = items ?? readShortlistStorage();
+
+    if (activeItems.length === 0) {
+      if (emptySection) emptySection.hidden = false;
+      if (activeSection) activeSection.hidden = true;
+      return;
+    }
+
+    if (emptySection) emptySection.hidden = true;
+    if (activeSection) activeSection.hidden = false;
+
+    if (summaryEl) {
+      summaryEl.textContent = `Comparing ${activeItems.length} of ${MAX_SHORTLIST_ITEMS} shortlisted properties.`;
+    }
+
+    if (addMoreLink) {
+      addMoreLink.hidden = activeItems.length >= MAX_SHORTLIST_ITEMS;
+    }
+
+    if (whatsappLink) {
+      const rawPhone = root.dataset.whatsappNumber ?? '';
+      const message = buildShortlistWhatsAppMessage(activeItems);
+      const waUrl = buildWhatsAppUrl(rawPhone, message);
+      if (waUrl) {
+        whatsappLink.href = waUrl;
+        whatsappLink.hidden = false;
+      } else {
+        whatsappLink.removeAttribute('href');
+        whatsappLink.hidden = true;
+      }
+    }
+
+    if (mobileCards) {
+      mobileCards.replaceChildren();
+      for (const item of activeItems) {
+        const card = document.createElement('div');
+        card.className =
+          'flex items-center justify-between gap-3 rounded-lg border border-[var(--color-sand-border)] bg-white p-3.5';
+
+        const metaWrap = document.createElement('div');
+        metaWrap.className = 'min-w-0 flex-1';
+
+        const locEl = document.createElement('p');
+        locEl.className =
+          'text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--color-gold-600)]';
+        locEl.textContent = item.locality;
+
+        const titleEl = createPropertyLink(
+          item,
+          'mt-0.5 block truncate font-display text-base font-semibold text-[var(--color-navy-900)] underline underline-offset-4',
+        );
+
+        metaWrap.append(locEl, titleEl);
+        card.append(metaWrap, createRemoveButton(item));
+        mobileCards.append(card);
+      }
+    }
+
+    if (thead && tbody) {
+      thead.replaceChildren();
+      tbody.replaceChildren();
+
+      const headerRow = document.createElement('tr');
+      const featureTh = document.createElement('th');
+      featureTh.scope = 'col';
+      featureTh.className = 'min-w-[160px] align-bottom';
+      featureTh.textContent = 'Property Feature';
+      headerRow.append(featureTh);
+
+      for (const item of activeItems) {
+        const th = document.createElement('th');
+        th.scope = 'col';
+        th.className = 'min-w-[210px] normal-case tracking-normal align-top';
+
+        const stack = document.createElement('div');
+        stack.className = 'flex flex-col gap-2.5';
+
+        const safeImage = getSafeImageUrl(item.imageUrl);
+        if (safeImage) {
+          const img = document.createElement('img');
+          img.src = safeImage;
+          img.alt = item.title;
+          img.width = 320;
+          img.height = 200;
+          img.loading = 'lazy';
+          img.className = 'aspect-[16/10] w-full rounded object-cover';
+          stack.append(img);
+        } else {
+          const placeholder = document.createElement('div');
+          placeholder.className =
+            'property-photo-fallback flex aspect-[16/10] w-full items-center justify-center rounded px-3 text-center text-xs font-medium text-[#d6b984]';
+          placeholder.textContent = item.locality;
+          stack.append(placeholder);
+        }
+
+        const loc = document.createElement('span');
+        loc.className = 'text-[0.6875rem] font-bold uppercase tracking-wider text-[var(--color-gold-600)]';
+        loc.textContent = item.locality;
+        stack.append(loc);
+
+        const titleEl = createPropertyLink(
+          item,
+          'font-display text-base font-semibold leading-snug text-[var(--color-navy-900)] underline decoration-[var(--color-gold-500)] underline-offset-4 hover:text-[var(--color-gold-600)]',
+        );
+        stack.append(titleEl);
+
+        stack.append(createRemoveButton(item));
+        th.append(stack);
+        headerRow.append(th);
+      }
+
+      thead.append(headerRow);
+
+      const rows: Array<{ label: string; getValue: (item: ShortlistItem) => string }> = [
+        {
+          label: 'Price',
+          getValue: (item) => formatInrPrice(item.price, item.priceVisibility),
+        },
+        {
+          label: 'Carpet-Area Rate',
+          getValue: (item) => {
+            const rate = computeCarpetPricePerSqft(item.price, item.priceVisibility, item.carpetArea);
+            return rate !== null ? `₹${rate.toLocaleString('en-IN')}/sq ft` : '—';
+          },
+        },
+        {
+          label: 'Carpet Area',
+          getValue: (item) => formatArea(item.carpetArea),
+        },
+        {
+          label: 'BHK / Configuration',
+          getValue: (item) => formatBhk(item.bedrooms, item.propertyCategory),
+        },
+        {
+          label: 'Possession',
+          getValue: (item) => item.possessionLabel || '—',
+        },
+        {
+          label: 'Furnishing',
+          getValue: (item) => item.furnishingLabel || '—',
+        },
+        {
+          label: 'Parking',
+          getValue: (item) => item.parking?.trim() || 'Not specified',
+        },
+        {
+          label: 'MahaRERA Status',
+          getValue: (item) => {
+            if (!item.reraVerified) return 'Verification pending / Exempt';
+            return item.reraNumber ? `Verified (${item.reraNumber})` : 'MahaRERA Verified';
+          },
+        },
+        {
+          label: 'Reference Code',
+          getValue: (item) => item.referenceCode,
+        },
+      ];
+
+      for (const rowDef of rows) {
+        const tr = document.createElement('tr');
+        const rowHeader = document.createElement('th');
+        rowHeader.scope = 'row';
+        rowHeader.className = 'font-semibold text-[var(--color-navy-900)]';
+        rowHeader.textContent = rowDef.label;
+        tr.append(rowHeader);
+
+        for (const item of activeItems) {
+          const td = document.createElement('td');
+          td.dataset.label = item.title;
+          td.className = 'tabular-nums text-[var(--color-charcoal)]';
+          td.textContent = rowDef.getValue(item);
+          tr.append(td);
+        }
+
+        tbody.append(tr);
+      }
+    }
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-compare-page]');
+  if (root && root.dataset.bound !== 'true') {
+    root.dataset.bound = 'true';
+
+    const clearAllBtn = root.querySelector<HTMLButtonElement>('[data-compare-clear-all]');
+    if (clearAllBtn) {
+      clearAllBtn.addEventListener('click', () => {
+        writeShortlistStorage([]);
+      });
+    }
+
+    window.addEventListener(SHORTLIST_CHANGED_EVENT, (event) => {
+      const detail = (event as CustomEvent<{ items?: ShortlistItem[] }>).detail;
+      renderComparisonPage(Array.isArray(detail?.items) ? detail.items : undefined);
+    });
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === SHORTLIST_STORAGE_KEY) {
+        renderComparisonPage(readShortlistStorage());
+      }
+    });
+  }
+
+  renderComparisonPage();
+</script>
