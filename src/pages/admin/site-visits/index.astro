@@ -2,6 +2,7 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { formatDate } from '@/lib/format';
 import { getAuthenticatedStaff } from '@/lib/supabase/client';
+import type { VisitStatus } from '@/types/database';
 
 const session = await getAuthenticatedStaff(Astro.request, Astro.cookies, [
   'super_admin',
@@ -20,11 +21,22 @@ const visits = (data ?? []) as Array<{
   id: string;
   requested_date: string;
   requested_time: string;
-  visit_status: string;
+  visit_status: VisitStatus;
   notes: string | null;
   lead: { full_name: string; phone: string } | null;
   property: { title: string; reference_code: string } | null;
 }>;
+
+const VISIT_STATUS_LABELS: Record<VisitStatus, string> = {
+  requested: 'Requested',
+  confirmed: 'Confirmed',
+  rescheduled: 'Rescheduled',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+  no_show: 'No Show',
+};
+
+const visitStatuses = Object.keys(VISIT_STATUS_LABELS) as VisitStatus[];
 ---
 
 <AdminLayout title="Site Visits" profile={session.profile}>
@@ -32,42 +44,122 @@ const visits = (data ?? []) as Array<{
     Site Visit Requests
   </h1>
   <p class="mt-1 text-sm text-[var(--color-slate-muted)]">
-    Scheduled property inspection requests submitted from public listing pages.
+    Scheduled property inspection requests submitted from public listing pages. Updating visit status logs activity without changing the linked lead pipeline stage.
   </p>
 
-  <div tabindex="0" role="region" aria-label="Site visits schedule" class="table-wrapper mt-6">
-    <table class="data-table">
-      <caption class="visually-hidden">Site visit requests</caption>
-      <thead>
-        <tr>
-          <th scope="col">Visitor</th>
-          <th scope="col">Property</th>
-          <th scope="col">Requested Date</th>
-          <th scope="col">Time Slot</th>
-          <th scope="col">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {visits.length === 0 ? (
-          <tr><td colspan="5" class="text-center text-sm text-[var(--color-slate-muted)]">No site visit requests yet.</td></tr>
-        ) : (
-          visits.map((v) => (
-            <tr>
-              <th scope="row">
-                {v.lead?.full_name ?? '—'}
-                <span class="block text-xs font-normal text-[var(--color-slate-muted)]">{v.lead?.phone ?? ''}</span>
-              </th>
-              <td data-label="Property">
-                {v.property?.title ?? '—'}
-                <span class="block text-xs text-[var(--color-slate-muted)]">{v.property?.reference_code ?? ''}</span>
-              </td>
-              <td data-label="Date">{formatDate(v.requested_date)}</td>
-              <td data-label="Time">{v.requested_time}</td>
-              <td data-label="Status" class="capitalize">{v.visit_status}</td>
-            </tr>
-          ))
-        )}
-      </tbody>
-    </table>
-  </div>
+  <section class="mt-6">
+    <div tabindex="0" role="region" aria-label="Site visits schedule" class="table-wrapper">
+      <table class="data-table">
+        <caption class="visually-hidden">Site visit requests</caption>
+        <thead>
+          <tr>
+            <th scope="col">Visitor</th>
+            <th scope="col">Property</th>
+            <th scope="col">Requested Date</th>
+            <th scope="col">Time Slot</th>
+            <th scope="col">Status &amp; Notes</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {visits.length === 0 ? (
+            <tr><td colspan="6" class="text-center text-sm text-[var(--color-slate-muted)]">No site visit requests yet.</td></tr>
+          ) : (
+            visits.map((v) => {
+              const visitorLabel = v.lead?.full_name ?? 'visitor';
+              return (
+                <tr data-visit-row={v.id}>
+                  <th scope="row">
+                    {v.lead?.full_name ?? '—'}
+                    <span class="block text-xs font-normal text-[var(--color-slate-muted)]">{v.lead?.phone ?? ''}</span>
+                  </th>
+                  <td data-label="Property">
+                    {v.property?.title ?? '—'}
+                    <span class="block text-xs text-[var(--color-slate-muted)]">{v.property?.reference_code ?? ''}</span>
+                  </td>
+                  <td data-label="Date">{formatDate(v.requested_date)}</td>
+                  <td data-label="Time">{v.requested_time}</td>
+                  <td data-label="Status & Notes">
+                    <select
+                      data-visit-status-select
+                      aria-label={`Visit status for ${visitorLabel}`}
+                      class="min-h-12 w-full text-xs"
+                    >
+                      {visitStatuses.map((s) => (
+                        <option value={s} selected={v.visit_status === s}>{VISIT_STATUS_LABELS[s]}</option>
+                      ))}
+                    </select>
+                    <input
+                      data-visit-notes
+                      type="text"
+                      maxlength="1000"
+                      value={v.notes ?? ''}
+                      placeholder="Visit notes (optional)"
+                      aria-label={`Notes for ${visitorLabel} site visit`}
+                      class="mt-1.5 block min-h-12 w-full min-w-[200px] text-xs"
+                    />
+                  </td>
+                  <td data-label="Action">
+                    <button
+                      type="button"
+                      data-save-visit={v.id}
+                      class="btn-outline min-h-12 px-3 text-xs"
+                    >
+                      Save
+                    </button>
+                  </td>
+                </tr>
+              );
+            })
+          )}
+        </tbody>
+      </table>
+    </div>
+    <p id="visit-update-status" role="status" aria-live="polite" class="mt-3 text-sm font-medium"></p>
+  </section>
+
+  <script>
+    const statusMsg = document.getElementById('visit-update-status');
+
+    function setVisitStatus(message: string, kind: 'ok' | 'error' | 'neutral') {
+      if (!statusMsg) return;
+      statusMsg.textContent = message;
+      if (kind === 'ok') statusMsg.className = 'mt-3 text-sm font-medium text-[#1f5f46]';
+      else if (kind === 'error') statusMsg.className = 'mt-3 text-sm font-medium text-[#962b2b]';
+      else statusMsg.className = 'mt-3 text-sm font-medium text-[var(--color-slate-muted)]';
+    }
+
+    for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-save-visit]')) {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.saveVisit;
+        const row = btn.closest('tr');
+        const sel = row?.querySelector<HTMLSelectElement>('[data-visit-status-select]');
+        const notesInput = row?.querySelector<HTMLInputElement>('[data-visit-notes]');
+        if (!id || !sel) return;
+
+        btn.disabled = true;
+        setVisitStatus('Saving site visit update...', 'neutral');
+        try {
+          const res = await fetch(`/api/admin/site-visits/${encodeURIComponent(id)}/`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              visit_status: sel.value,
+              notes: notesInput ? notesInput.value : undefined,
+            }),
+          });
+          const json = (await res.json()) as { ok?: boolean; error?: string };
+          if (!res.ok || !json.ok) {
+            setVisitStatus(json.error ?? 'Failed to update site visit.', 'error');
+            return;
+          }
+          setVisitStatus('Site visit updated and logged.', 'ok');
+        } catch {
+          setVisitStatus('Network error while updating site visit.', 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+  </script>
 </AdminLayout>

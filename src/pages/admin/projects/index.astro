@@ -2,7 +2,7 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { formatInrPrice, PROJECT_STATUS_LABELS } from '@/lib/format';
 import { getAuthenticatedStaff } from '@/lib/supabase/client';
-import type { BuilderProject, Locality } from '@/types/database';
+import type { Builder, BuilderProject, Locality } from '@/types/database';
 
 const session = await getAuthenticatedStaff(Astro.request, Astro.cookies, [
   'super_admin',
@@ -11,16 +11,20 @@ const session = await getAuthenticatedStaff(Astro.request, Astro.cookies, [
 ]);
 if (!session) return Astro.redirect('/admin/login/');
 
-const [projRes, locsRes] = await Promise.all([
+const isAdmin = session.profile.role === 'super_admin' || session.profile.role === 'admin';
+
+const [projRes, locsRes, buildersRes] = await Promise.all([
   session.supabase
     .from('builder_projects')
-    .select('*, builder:builders(name), locality:localities(name)')
+    .select('*, builder:builders(id, name), locality:localities(id, name)')
     .order('updated_at', { ascending: false }),
   session.supabase.from('localities').select('id, name, slug').order('display_order'),
+  session.supabase.from('builders').select('id, name').order('name', { ascending: true }),
 ]);
 
 const projects = (projRes.data ?? []) as unknown as BuilderProject[];
 const localities = (locsRes.data ?? []) as Array<Pick<Locality, 'id' | 'name' | 'slug'>>;
+const builders = (buildersRes.data ?? []) as Array<Pick<Builder, 'id' | 'name'>>;
 ---
 
 <AdminLayout title="Builder Projects" profile={session.profile}>
@@ -31,39 +35,72 @@ const localities = (locsRes.data ?? []) as Array<Pick<Locality, 'id' | 'name' | 
     Enter verified project information and MahaRERA registration numbers only. Do not mark partner authorization without evidence.
   </p>
 
-  <section class="mt-8 rounded-md border border-[var(--color-sand-border)] bg-white p-6">
-    <h2 class="font-display text-xl font-semibold text-[var(--color-navy-900)]">Add Builder Project</h2>
-    <form id="create-project-form" class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <input name="builder_name" type="text" required placeholder="Builder Name *" aria-label="Builder Name" />
-      <input name="project_name" type="text" required placeholder="Project Name *" aria-label="Project Name" />
-      <select name="locality_id" required aria-label="Locality">
+  <section
+    id="project-editor-section"
+    data-is-admin={isAdmin ? 'true' : 'false'}
+    class="mt-8 rounded-md border border-[var(--color-sand-border)] bg-white p-6"
+  >
+    <h2 id="proj-form-heading" class="font-display text-xl font-semibold text-[var(--color-navy-900)]">
+      Add Builder Project
+    </h2>
+    <form id="create-project-form" aria-labelledby="proj-form-heading" class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <input id="proj-editing-id" name="editing_project_id" type="hidden" value="" />
+      <select
+        id="proj-builder-id"
+        name="builder_id"
+        required={!isAdmin}
+        aria-label="Existing builder"
+        class="min-h-12"
+      >
+        <option value="">
+          {isAdmin ? 'Select existing builder (or add new)' : 'Select builder *'}
+        </option>
+        {builders.map((b) => <option value={b.id}>{b.name}</option>)}
+      </select>
+      {isAdmin && (
+        <input
+          id="proj-builder-name"
+          name="builder_name"
+          type="text"
+          maxlength="140"
+          placeholder="Or add new builder name"
+          aria-label="New builder name"
+          class="min-h-12"
+        />
+      )}
+      <input name="project_name" type="text" required minlength="2" maxlength="160" placeholder="Project Name *" aria-label="Project Name" class="min-h-12" />
+      <select name="locality_id" required aria-label="Locality" class="min-h-12">
         <option value="">Locality *</option>
         {localities.map((l) => <option value={l.id}>{l.name}</option>)}
       </select>
-      <select name="project_type" aria-label="Project Type">
+      <select name="project_type" aria-label="Project Type" class="min-h-12">
         <option value="residential">Residential</option>
         <option value="commercial">Commercial</option>
         <option value="mixed_use">Mixed Use</option>
       </select>
-      <select name="project_status" aria-label="Project Status">
+      <select name="project_status" aria-label="Project Status" class="min-h-12">
         <option value="new_launch">New Launch</option>
         <option value="under_construction">Under Construction</option>
         <option value="ready_to_move">Ready to Move</option>
+        <option value="completed">Completed</option>
       </select>
-      <input name="configurations" type="text" placeholder="e.g. 2 & 3 BHK" aria-label="Configurations" />
-      <input name="starting_price" type="number" min="100000" placeholder="Starting Price (INR)" aria-label="Starting Price" />
-      <input name="rera_number" type="text" placeholder="MahaRERA Reg. No." aria-label="MahaRERA Number" />
-      <select name="publication_status" aria-label="Publication Status">
+      <input name="configurations" type="text" maxlength="160" placeholder="e.g. 2 & 3 BHK" aria-label="Configurations" class="min-h-12" />
+      <input name="starting_price" type="number" min="1" step="1" placeholder="Starting Price (INR)" aria-label="Starting Price" class="min-h-12" />
+      <input name="possession_date" type="date" aria-label="Possession date" class="min-h-12" />
+      <input name="rera_number" type="text" maxlength="80" placeholder="MahaRERA Reg. No." aria-label="MahaRERA Number" class="min-h-12" />
+      <select name="publication_status" aria-label="Publication Status" class="min-h-12">
         <option value="draft">Draft</option>
         <option value="published">Published</option>
+        <option value="archived">Archived</option>
       </select>
-      <label class="flex items-center gap-2 text-xs font-medium">
+      <label class="flex min-h-12 items-center gap-2 text-xs font-medium">
         <input name="rera_verified" type="checkbox" /> MahaRERA Verified
       </label>
-      <input name="official_website_url" type="url" placeholder="Official project URL (optional)" aria-label="Official URL" class="sm:col-span-2" />
-      <textarea name="description" rows="2" placeholder="Verified project summary..." aria-label="Description" class="sm:col-span-2 lg:col-span-3"></textarea>
-      <div class="flex items-center gap-3 sm:col-span-2 lg:col-span-3">
-        <button type="submit" class="btn-primary">Save Project</button>
+      <input name="official_website_url" type="url" placeholder="Official project URL (optional)" aria-label="Official URL" class="min-h-12 sm:col-span-2 lg:col-span-3" />
+      <textarea name="description" rows="2" maxlength="4000" placeholder="Verified project summary..." aria-label="Description" class="sm:col-span-2 lg:col-span-3"></textarea>
+      <div class="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-3">
+        <button id="proj-submit-btn" type="submit" class="btn-primary min-h-12">Save Project</button>
+        <button id="proj-cancel-btn" type="button" class="btn-outline hidden min-h-12">Cancel Edit</button>
         <p id="proj-status" role="status" aria-live="polite" class="text-sm font-medium"></p>
       </div>
     </form>
@@ -83,11 +120,12 @@ const localities = (locsRes.data ?? []) as Array<Pick<Locality, 'id' | 'name' | 
             <th scope="col">Locality</th>
             <th scope="col">Starting Price</th>
             <th scope="col">Status</th>
+            <th scope="col">Actions</th>
           </tr>
         </thead>
         <tbody>
           {projects.length === 0 ? (
-            <tr><td colspan="5" class="text-center text-sm text-[var(--color-slate-muted)]">No projects added yet.</td></tr>
+            <tr><td colspan="6" class="text-center text-sm text-[var(--color-slate-muted)]">No projects added yet.</td></tr>
           ) : (
             projects.map((p) => (
               <tr>
@@ -96,41 +134,230 @@ const localities = (locsRes.data ?? []) as Array<Pick<Locality, 'id' | 'name' | 
                 <td data-label="Locality">{p.locality?.name ?? '—'}</td>
                 <td data-label="Starting Price">{p.starting_price ? formatInrPrice(p.starting_price, 'starting_from') : 'Contact for Price'}</td>
                 <td data-label="Status">{PROJECT_STATUS_LABELS[p.project_status]} · {p.publication_status}</td>
+                <td data-label="Actions" class="whitespace-nowrap">
+                  <button
+                    type="button"
+                    data-edit-project={p.id}
+                    class="mr-2 inline-flex min-h-12 items-center px-2 text-xs font-semibold text-[var(--color-navy-900)] underline"
+                  >
+                    Edit
+                  </button>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      data-archive-project={p.id}
+                      class="inline-flex min-h-12 items-center px-2 text-xs font-semibold text-[#962b2b] underline"
+                    >
+                      Archive
+                    </button>
+                  )}
+                </td>
               </tr>
             ))
           )}
         </tbody>
       </table>
     </div>
+    <p id="proj-action-status" role="status" aria-live="polite" class="mt-3 text-sm font-medium"></p>
   </section>
 
   <script>
+    interface AdminProjectRecord {
+      id: string;
+      builder_id: string;
+      locality_id: string;
+      project_name: string;
+      project_type: string;
+      project_status: string;
+      rera_number: string | null;
+      rera_verified: boolean;
+      configurations: string | null;
+      starting_price: number | null;
+      possession_date: string | null;
+      official_website_url: string | null;
+      description: string;
+      publication_status: string;
+    }
+
+    const editorSection = document.getElementById('project-editor-section');
+    const isAdmin = editorSection?.dataset.isAdmin === 'true';
     const form = document.getElementById('create-project-form') as HTMLFormElement | null;
+    const editingIdInput = document.getElementById('proj-editing-id') as HTMLInputElement | null;
+    const formHeading = document.getElementById('proj-form-heading');
+    const submitBtn = document.getElementById('proj-submit-btn') as HTMLButtonElement | null;
+    const cancelBtn = document.getElementById('proj-cancel-btn') as HTMLButtonElement | null;
     const status = document.getElementById('proj-status');
+    const actionStatus = document.getElementById('proj-action-status');
+
+    function setStatus(el: Element | null, message: string, kind: 'ok' | 'error' | 'neutral') {
+      if (!el) return;
+      el.textContent = message;
+      if (kind === 'ok') el.className = 'text-sm font-medium text-[#1f5f46]';
+      else if (kind === 'error') el.className = 'text-sm font-medium text-[#962b2b]';
+      else el.className = 'text-sm font-medium text-[var(--color-slate-muted)]';
+    }
+
+    function setField(name: string, value: string | number | null | undefined) {
+      if (!form) return;
+      const el = form.elements.namedItem(name);
+      if (
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLSelectElement ||
+        el instanceof HTMLTextAreaElement
+      ) {
+        el.value = value === null || value === undefined ? '' : String(value);
+      }
+    }
+
+    function setCheckbox(name: string, checked: boolean) {
+      if (!form) return;
+      const el = form.elements.namedItem(name);
+      if (el instanceof HTMLInputElement && el.type === 'checkbox') {
+        el.checked = checked;
+      }
+    }
+
+    function exitEditMode() {
+      form?.reset();
+      if (editingIdInput) editingIdInput.value = '';
+      if (formHeading) formHeading.textContent = 'Add Builder Project';
+      if (submitBtn) submitBtn.textContent = 'Save Project';
+      cancelBtn?.classList.add('hidden');
+      setStatus(status, '', 'neutral');
+    }
+
+    cancelBtn?.addEventListener('click', exitEditMode);
+
+    async function enterEditMode(id: string) {
+      setStatus(status, 'Loading project details...', 'neutral');
+      try {
+        const res = await fetch(`/api/admin/projects/${encodeURIComponent(id)}/`);
+        const json = (await res.json()) as {
+          ok?: boolean;
+          error?: string;
+          project?: AdminProjectRecord;
+        };
+        if (!res.ok || !json.ok || !json.project) {
+          setStatus(status, json.error ?? 'Could not load project.', 'error');
+          return;
+        }
+        const p = json.project;
+        if (editingIdInput) editingIdInput.value = p.id;
+        if (formHeading) formHeading.textContent = 'Edit Builder Project';
+        if (submitBtn) submitBtn.textContent = 'Update Project';
+        cancelBtn?.classList.remove('hidden');
+
+        setField('builder_id', p.builder_id);
+        if (isAdmin) setField('builder_name', '');
+        setField('project_name', p.project_name);
+        setField('locality_id', p.locality_id);
+        setField('project_type', p.project_type);
+        setField('project_status', p.project_status);
+        setField('configurations', p.configurations);
+        setField('starting_price', p.starting_price);
+        setField('possession_date', p.possession_date);
+        setField('rera_number', p.rera_number);
+        setCheckbox('rera_verified', Boolean(p.rera_verified));
+        setField('official_website_url', p.official_website_url);
+        setField('description', p.description);
+        setField('publication_status', p.publication_status);
+
+        setStatus(status, `Editing ${p.project_name}. Update fields and save changes.`, 'neutral');
+        editorSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const nameInput = form?.elements.namedItem('project_name');
+        if (nameInput instanceof HTMLInputElement) nameInput.focus();
+      } catch {
+        setStatus(status, 'Network error while loading project.', 'error');
+      }
+    }
+
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(form);
-      const res = await fetch('/api/admin/projects/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          builder_name: fd.get('builder_name'),
-          project_name: fd.get('project_name'),
-          locality_id: fd.get('locality_id'),
-          project_type: fd.get('project_type'),
-          project_status: fd.get('project_status'),
-          configurations: fd.get('configurations') || undefined,
-          starting_price: fd.get('starting_price') || undefined,
-          rera_number: fd.get('rera_number') || undefined,
-          rera_verified: fd.get('rera_verified') === 'on',
-          official_website_url: fd.get('official_website_url') || '',
-          description: fd.get('description') || '',
-          publication_status: fd.get('publication_status'),
-        }),
-      });
-      const json = (await res.json()) as { ok?: boolean; error?: string };
-      if (status) status.textContent = json.ok ? 'Project saved. Refreshing...' : (json.error ?? 'Error');
-      if (json.ok) setTimeout(() => location.reload(), 600);
+      const editingId = String(fd.get('editing_project_id') ?? '').trim();
+      const builderId = String(fd.get('builder_id') ?? '').trim();
+      const builderName = isAdmin ? String(fd.get('builder_name') ?? '').trim() : '';
+
+      const payload: Record<string, unknown> = {
+        project_name: fd.get('project_name'),
+        locality_id: fd.get('locality_id'),
+        project_type: fd.get('project_type'),
+        project_status: fd.get('project_status'),
+        configurations: String(fd.get('configurations') ?? '').trim() || undefined,
+        starting_price: fd.get('starting_price') || undefined,
+        possession_date: String(fd.get('possession_date') ?? '').trim() || undefined,
+        rera_number: String(fd.get('rera_number') ?? '').trim() || undefined,
+        rera_verified: fd.get('rera_verified') === 'on',
+        official_website_url: String(fd.get('official_website_url') ?? '').trim() || undefined,
+        description: fd.get('description') || '',
+        publication_status: fd.get('publication_status'),
+      };
+
+      if (isAdmin && builderName) {
+        payload.builder_name = builderName;
+      } else {
+        payload.builder_id = builderId;
+      }
+
+      if (submitBtn) submitBtn.disabled = true;
+      setStatus(status, editingId ? 'Updating project...' : 'Saving project...', 'neutral');
+      try {
+        const targetUrl = editingId
+          ? `/api/admin/projects/${encodeURIComponent(editingId)}/`
+          : '/api/admin/projects/';
+        const res = await fetch(targetUrl, {
+          method: editingId ? 'PATCH' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = (await res.json()) as { ok?: boolean; error?: string };
+        if (!res.ok || !json.ok) {
+          setStatus(status, json.error ?? 'Error saving project.', 'error');
+          return;
+        }
+        setStatus(
+          status,
+          editingId ? 'Project updated. Refreshing...' : 'Project saved. Refreshing...',
+          'ok',
+        );
+        setTimeout(() => window.location.reload(), 600);
+      } catch {
+        setStatus(status, 'Network error while saving project.', 'error');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
     });
+
+    for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-edit-project]')) {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.editProject;
+        if (id) void enterEditMode(id);
+      });
+    }
+
+    for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-archive-project]')) {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.archiveProject;
+        if (!id || !window.confirm('Archive this builder project?')) return;
+        btn.disabled = true;
+        setStatus(actionStatus, 'Archiving project...', 'neutral');
+        try {
+          const res = await fetch(`/api/admin/projects/${encodeURIComponent(id)}/`, {
+            method: 'DELETE',
+          });
+          const json = (await res.json()) as { ok?: boolean; error?: string };
+          if (!res.ok || !json.ok) {
+            setStatus(actionStatus, json.error ?? 'Could not archive project.', 'error');
+            return;
+          }
+          setStatus(actionStatus, 'Project archived. Refreshing...', 'ok');
+          setTimeout(() => window.location.reload(), 400);
+        } catch {
+          setStatus(actionStatus, 'Network error while archiving project.', 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
   </script>
 </AdminLayout>

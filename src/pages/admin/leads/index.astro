@@ -2,7 +2,7 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { formatDate, formatInrPrice, LEAD_STATUS_LABELS, LEAD_TYPE_LABELS } from '@/lib/format';
 import { getAuthenticatedStaff } from '@/lib/supabase/client';
-import type { Lead, LeadStatus, LeadType } from '@/types/database';
+import type { ActivityLog, Lead, LeadStatus, LeadType, Profile } from '@/types/database';
 
 const session = await getAuthenticatedStaff(Astro.request, Astro.cookies, [
   'super_admin',
@@ -10,6 +10,8 @@ const session = await getAuthenticatedStaff(Astro.request, Astro.cookies, [
   'sales',
 ]);
 if (!session) return Astro.redirect('/admin/login/');
+
+const isAdmin = session.profile.role === 'super_admin' || session.profile.role === 'admin';
 
 const url = Astro.url;
 const q = url.searchParams.get('q')?.trim() ?? '';
@@ -28,8 +30,40 @@ if (filterStatus) query = query.eq('lead_status', filterStatus);
 if (filterLocality) query = query.ilike('preferred_locality', `%${filterLocality}%`);
 if (q) query = query.or(`full_name.ilike.%${q}%,phone.ilike.%${q}%,email.ilike.%${q}%`);
 
-const { data } = await query;
-const leads = (data ?? []) as Lead[];
+const [leadsRes, profilesRes] = await Promise.all([
+  query,
+  isAdmin
+    ? session.supabase
+        .from('profiles')
+        .select('id, full_name, role')
+        .order('full_name', { ascending: true })
+    : Promise.resolve({ data: [] }),
+]);
+
+const leads = (leadsRes.data ?? []) as Lead[];
+const staffProfiles = isAdmin
+  ? ((profilesRes.data ?? []) as Array<Pick<Profile, 'id' | 'full_name' | 'role'>>)
+  : [];
+
+const leadIds = leads.map((l) => l.id);
+const logsRes =
+  leadIds.length > 0
+    ? await session.supabase
+        .from('activity_logs')
+        .select('id, lead_id, user_id, activity_type, description, created_at')
+        .in('lead_id', leadIds)
+        .order('created_at', { ascending: false })
+        .limit(200)
+    : { data: [] };
+
+const logsByLead = new Map<string, ActivityLog[]>();
+for (const log of (logsRes.data ?? []) as ActivityLog[]) {
+  if (!log.lead_id) continue;
+  const existing = logsByLead.get(log.lead_id) ?? [];
+  existing.push(log);
+  logsByLead.set(log.lead_id, existing);
+}
+
 const leadTypes = Object.keys(LEAD_TYPE_LABELS) as LeadType[];
 const leadStatuses = Object.keys(LEAD_STATUS_LABELS) as LeadStatus[];
 ---
@@ -41,27 +75,27 @@ const leadStatuses = Object.keys(LEAD_STATUS_LABELS) as LeadStatus[];
         Lead Management
       </h1>
       <p class="mt-1 text-sm text-[var(--color-slate-muted)]">
-        Search, filter, update follow-up status, review UTM attribution, and export CSV safely.
+        Search, filter, update follow-up status, manage internal notes, review activity history, and export CSV safely.
       </p>
     </div>
-    <a href="/api/admin/leads/export/" class="btn-outline !min-h-[42px] !text-sm">
+    <a href="/api/admin/leads/export/" class="btn-outline min-h-12 text-sm">
       Export CSV
     </a>
   </div>
 
   <search aria-label="Filter leads" class="mt-6">
     <form method="GET" action="/admin/leads/" class="grid gap-3 rounded-md border border-[var(--color-sand-border)] bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
-      <input type="search" name="q" value={q} placeholder="Search name, phone, email" aria-label="Search leads" />
-      <select name="type" aria-label="Lead type">
+      <input type="search" name="q" value={q} placeholder="Search name, phone, email" aria-label="Search leads" class="min-h-12" />
+      <select name="type" aria-label="Lead type" class="min-h-12">
         <option value="">All types</option>
         {leadTypes.map((t) => <option value={t} selected={filterType === t}>{LEAD_TYPE_LABELS[t]}</option>)}
       </select>
-      <select name="status" aria-label="Lead status">
+      <select name="status" aria-label="Lead status" class="min-h-12">
         <option value="">All statuses</option>
         {leadStatuses.map((s) => <option value={s} selected={filterStatus === s}>{LEAD_STATUS_LABELS[s]}</option>)}
       </select>
-      <input type="text" name="locality" value={filterLocality} placeholder="Locality filter" aria-label="Locality filter" />
-      <button type="submit" class="btn-primary">Apply</button>
+      <input type="text" name="locality" value={filterLocality} placeholder="Locality filter" aria-label="Locality filter" class="min-h-12" />
+      <button type="submit" class="btn-primary min-h-12">Apply</button>
     </form>
   </search>
 
@@ -73,58 +107,105 @@ const leadStatuses = Object.keys(LEAD_STATUS_LABELS) as LeadStatus[];
           <tr>
             <th scope="col">Contact</th>
             <th scope="col">Type / Source</th>
-            <th scope="col">Locality & Budget</th>
-            <th scope="col">Status & Follow-up</th>
+            <th scope="col">Locality &amp; Budget</th>
+            <th scope="col">Status &amp; Follow-up</th>
+            <th scope="col">Notes &amp; Activity</th>
             <th scope="col">Action</th>
           </tr>
         </thead>
         <tbody>
           {leads.length === 0 ? (
-            <tr><td colspan="5" class="text-center text-sm text-[var(--color-slate-muted)]">No matching leads found.</td></tr>
+            <tr><td colspan="6" class="text-center text-sm text-[var(--color-slate-muted)]">No matching leads found.</td></tr>
           ) : (
-            leads.map((l) => (
-              <tr data-lead-row={l.id}>
-                <th scope="row">
-                  <span class="block font-semibold text-[var(--color-navy-900)]">{l.full_name}</span>
-                  <span class="block text-xs font-normal text-[var(--color-charcoal)]">{l.phone}</span>
-                  {l.email && <span class="block text-xs font-normal text-[var(--color-slate-muted)]">{l.email}</span>}
-                  <span class="block text-[0.6875rem] font-normal text-[var(--color-slate-muted)]">{formatDate(l.created_at)}</span>
-                </th>
-                <td data-label="Type">
-                  <span class="font-medium">{LEAD_TYPE_LABELS[l.lead_type]}</span>
-                  <span class="block text-xs text-[var(--color-slate-muted)]">
-                    {l.utm_source ? `UTM: ${l.utm_source}` : l.source}
-                    {l.utm_campaign ? ` / ${l.utm_campaign}` : ''}
-                  </span>
-                </td>
-                <td data-label="Requirement">
-                  <span>{l.preferred_locality ?? '—'}</span>
-                  <span class="block text-xs text-[var(--color-slate-muted)]">
-                    {l.bhk ?? ''} {l.budget_max ? `· up to ${formatInrPrice(l.budget_max)}` : ''}
-                    {l.expected_selling_price ? `· Ask ${formatInrPrice(l.expected_selling_price)}` : ''}
-                  </span>
-                </td>
-                <td data-label="Status">
-                  <select data-lead-status-select class="!min-h-[38px] !py-1 !text-xs" aria-label={`Status for ${l.full_name}`}>
-                    {leadStatuses.map((s) => (
-                      <option value={s} selected={l.lead_status === s}>{LEAD_STATUS_LABELS[s]}</option>
-                    ))}
-                  </select>
-                  <input
-                    data-lead-followup
-                    type="date"
-                    value={l.follow_up_date ?? ''}
-                    aria-label={`Follow-up date for ${l.full_name}`}
-                    class="mt-1.5 block !min-h-[38px] w-full !py-1 !text-xs"
-                  />
-                </td>
-                <td data-label="Save">
-                  <button type="button" data-save-lead={l.id} class="btn-outline !min-h-[38px] !px-3 !py-1 !text-xs">
-                    Save
-                  </button>
-                </td>
-              </tr>
-            ))
+            leads.map((l) => {
+              const leadLogs = logsByLead.get(l.id) ?? [];
+              return (
+                <tr data-lead-row={l.id}>
+                  <th scope="row">
+                    <span class="block font-semibold text-[var(--color-navy-900)]">{l.full_name}</span>
+                    <span class="block text-xs font-normal text-[var(--color-charcoal)]">{l.phone}</span>
+                    {l.email && <span class="block text-xs font-normal text-[var(--color-slate-muted)]">{l.email}</span>}
+                    <span class="block text-[0.6875rem] font-normal text-[var(--color-slate-muted)]">{formatDate(l.created_at)}</span>
+                  </th>
+                  <td data-label="Type">
+                    <span class="font-medium">{LEAD_TYPE_LABELS[l.lead_type]}</span>
+                    <span class="block text-xs text-[var(--color-slate-muted)]">
+                      {l.utm_source ? `UTM: ${l.utm_source}` : l.source}
+                      {l.utm_campaign ? ` / ${l.utm_campaign}` : ''}
+                    </span>
+                  </td>
+                  <td data-label="Requirement">
+                    <span>{l.preferred_locality ?? '—'}</span>
+                    <span class="block text-xs text-[var(--color-slate-muted)]">
+                      {l.bhk ?? ''} {l.budget_max ? `· up to ${formatInrPrice(l.budget_max)}` : ''}
+                      {l.expected_selling_price ? `· Ask ${formatInrPrice(l.expected_selling_price)}` : ''}
+                    </span>
+                  </td>
+                  <td data-label="Status">
+                    <select data-lead-status-select class="min-h-12 w-full text-xs" aria-label={`Status for ${l.full_name}`}>
+                      {leadStatuses.map((s) => (
+                        <option value={s} selected={l.lead_status === s}>{LEAD_STATUS_LABELS[s]}</option>
+                      ))}
+                    </select>
+                    <input
+                      data-lead-followup
+                      type="date"
+                      value={l.follow_up_date ?? ''}
+                      aria-label={`Follow-up date for ${l.full_name}`}
+                      class="mt-1.5 block min-h-12 w-full text-xs"
+                    />
+                    {isAdmin && (
+                      <select
+                        data-lead-assigned
+                        aria-label={`Assign ${l.full_name} to staff member`}
+                        class="mt-1.5 block min-h-12 w-full text-xs"
+                      >
+                        <option value="">Unassigned</option>
+                        {staffProfiles.map((member) => (
+                          <option value={member.id} selected={l.assigned_to === member.id}>
+                            {member.full_name} ({member.role})
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </td>
+                  <td data-label="Notes & Activity">
+                    <textarea
+                      data-lead-notes
+                      rows="2"
+                      maxlength="4000"
+                      placeholder="Internal notes..."
+                      aria-label={`Internal notes for ${l.full_name}`}
+                      class="min-h-12 w-full min-w-[180px] text-xs"
+                    >{l.internal_notes ?? ''}</textarea>
+                    <details class="mt-1 text-xs">
+                      <summary class="inline-flex min-h-12 cursor-pointer items-center font-medium text-[var(--color-navy-900)] underline">
+                        Activity ({leadLogs.length})
+                      </summary>
+                      {leadLogs.length === 0 ? (
+                        <p class="pb-1 text-[var(--color-slate-muted)]">No activity logged yet.</p>
+                      ) : (
+                        <ul class="max-w-[260px] space-y-1.5 pb-2 text-[var(--color-charcoal)]">
+                          {leadLogs.map((log) => (
+                            <li class="border-l-2 border-[var(--color-sand-border)] pl-2">
+                              <span class="block text-[0.6875rem] font-semibold text-[var(--color-navy-900)]">
+                                {formatDate(log.created_at)} · {log.activity_type}
+                              </span>
+                              <span class="block">{log.description}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </details>
+                  </td>
+                  <td data-label="Save">
+                    <button type="button" data-save-lead={l.id} class="btn-outline min-h-12 px-3 text-xs">
+                      Save
+                    </button>
+                  </td>
+                </tr>
+              );
+            })
           )}
         </tbody>
       </table>
@@ -134,24 +215,52 @@ const leadStatuses = Object.keys(LEAD_STATUS_LABELS) as LeadStatus[];
 
   <script>
     const statusMsg = document.getElementById('lead-update-status');
+
+    function setLeadStatus(message: string, kind: 'ok' | 'error' | 'neutral') {
+      if (!statusMsg) return;
+      statusMsg.textContent = message;
+      if (kind === 'ok') statusMsg.className = 'mt-3 text-sm font-medium text-[#1f5f46]';
+      else if (kind === 'error') statusMsg.className = 'mt-3 text-sm font-medium text-[#962b2b]';
+      else statusMsg.className = 'mt-3 text-sm font-medium text-[var(--color-slate-muted)]';
+    }
+
     for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-save-lead]')) {
       btn.addEventListener('click', async () => {
         const id = btn.dataset.saveLead;
         const row = btn.closest('tr');
         const sel = row?.querySelector<HTMLSelectElement>('[data-lead-status-select]');
         const fu = row?.querySelector<HTMLInputElement>('[data-lead-followup]');
+        const notes = row?.querySelector<HTMLTextAreaElement>('[data-lead-notes]');
+        const assigned = row?.querySelector<HTMLSelectElement>('[data-lead-assigned]');
         if (!id || !sel) return;
-        const res = await fetch(`/api/admin/leads/${id}/`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            lead_status: sel.value,
-            follow_up_date: fu?.value || null,
-          }),
-        });
-        if (statusMsg) {
-          statusMsg.textContent = res.ok ? 'Lead updated.' : 'Failed to update lead.';
-          statusMsg.className = res.ok ? 'mt-3 text-sm font-medium text-[#1f5f46]' : 'mt-3 text-sm font-medium text-[#962b2b]';
+
+        const payload: Record<string, unknown> = {
+          lead_status: sel.value,
+          follow_up_date: fu?.value || null,
+          internal_notes: notes ? (notes.value.trim() || null) : undefined,
+        };
+        if (assigned) {
+          payload.assigned_to = assigned.value || null;
+        }
+
+        btn.disabled = true;
+        setLeadStatus('Saving lead...', 'neutral');
+        try {
+          const res = await fetch(`/api/admin/leads/${encodeURIComponent(id)}/`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const json = (await res.json()) as { ok?: boolean; error?: string };
+          if (!res.ok || !json.ok) {
+            setLeadStatus(json.error ?? 'Failed to update lead.', 'error');
+            return;
+          }
+          setLeadStatus('Lead updated.', 'ok');
+        } catch {
+          setLeadStatus('Network error while updating lead.', 'error');
+        } finally {
+          btn.disabled = false;
         }
       });
     }

@@ -337,6 +337,84 @@ export const leadUpdateSchema = z.object({
   note_to_log: optionalTrimmed(1000),
 });
 
+export const siteVisitUpdateSchema = z.object({
+  visit_status: z.enum([
+    'requested',
+    'confirmed',
+    'rescheduled',
+    'completed',
+    'cancelled',
+    'no_show',
+  ]),
+  notes: z
+    .string()
+    .trim()
+    .max(1000)
+    .nullable()
+    .optional()
+    .transform((v) => {
+      if (v === undefined) return undefined;
+      if (v === null || v.length === 0) return null;
+      return v;
+    }),
+});
+
+export const projectUpsertSchema = z
+  .object({
+    builder_id: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z.string().uuid('Please choose a valid builder.').optional(),
+    ),
+    builder_name: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z
+        .string()
+        .trim()
+        .min(2, 'Builder name must be at least 2 characters.')
+        .max(140)
+        .optional(),
+    ),
+    project_name: z.string().trim().min(2, 'Project name must be at least 2 characters.').max(160),
+    locality_id: z.string().uuid('Please choose a valid locality.'),
+    project_type: z.enum(['residential', 'commercial', 'mixed_use']).default('residential'),
+    project_status: z
+      .enum(['new_launch', 'under_construction', 'ready_to_move', 'completed'])
+      .default('new_launch'),
+    rera_number: optionalTrimmed(80),
+    rera_verified: z.boolean().default(false),
+    configurations: optionalTrimmed(160),
+    starting_price: z.preprocess(
+      (val) => {
+        if (val === '' || val === null || val === undefined) return undefined;
+        const n = Number(val);
+        return Number.isFinite(n) ? n : val;
+      },
+      z.number().positive('Starting price must be greater than zero.').max(10_000_000_000).optional(),
+    ),
+    possession_date: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Please enter a valid date (YYYY-MM-DD).').optional(),
+    ),
+    official_website_url: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z
+        .string()
+        .trim()
+        .url('Please enter a valid official website URL.')
+        .refine(
+          (v) => /^https?:\/\//i.test(v),
+          'Official website URL must start with http:// or https://.',
+        )
+        .optional(),
+    ),
+    description: z.string().trim().max(4000).default(''),
+    publication_status: z.enum(['draft', 'published', 'archived']).default('draft'),
+  })
+  .refine((data) => Boolean(data.builder_id || data.builder_name), {
+    message: 'Select an existing builder or enter a new builder name.',
+    path: ['builder_id'],
+  });
+
 export const blogUpsertSchema = z.object({
   title: z.string().trim().min(5).max(180),
   slug: slugSchema.optional(),

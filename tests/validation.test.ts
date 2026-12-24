@@ -4,9 +4,11 @@ import {
   buyerEnquirySchema,
   nriEnquirySchema,
   parseSearchParams,
+  projectUpsertSchema,
   propertyUpsertSchema,
   sellerEnquirySchema,
   siteVisitSchema,
+  siteVisitUpdateSchema,
   validateImageFile,
 } from '@/lib/validation/schemas';
 
@@ -374,5 +376,131 @@ describe('buildPropertyPatchUpdate', () => {
       buildPropertyPatchUpdate(draftBody, draftParsed.data, { published_at: existingTs }, nowIso)
         .published_at,
     ).toBeNull();
+  });
+});
+
+describe('Admin site visit & builder project schemas', () => {
+  it('validates siteVisitUpdateSchema statuses and notes normalization', () => {
+    for (const status of [
+      'requested',
+      'confirmed',
+      'rescheduled',
+      'completed',
+      'cancelled',
+      'no_show',
+    ] as const) {
+      const ok = siteVisitUpdateSchema.safeParse({
+        visit_status: status,
+        notes: 'Confirmed over call with buyer',
+      });
+      expect(ok.success, `Expected valid status: ${status}`).toBe(true);
+      if (ok.success) {
+        expect(ok.data.visit_status).toBe(status);
+        expect(ok.data.notes).toBe('Confirmed over call with buyer');
+      }
+    }
+
+    const blankNotes = siteVisitUpdateSchema.safeParse({
+      visit_status: 'confirmed',
+      notes: '   ',
+    });
+    expect(blankNotes.success).toBe(true);
+    if (blankNotes.success) {
+      expect(blankNotes.data.notes).toBeNull();
+    }
+
+    const nullNotes = siteVisitUpdateSchema.safeParse({
+      visit_status: 'cancelled',
+      notes: null,
+    });
+    expect(nullNotes.success).toBe(true);
+    if (nullNotes.success) {
+      expect(nullNotes.data.notes).toBeNull();
+    }
+
+    const omittedNotes = siteVisitUpdateSchema.safeParse({
+      visit_status: 'rescheduled',
+    });
+    expect(omittedNotes.success).toBe(true);
+    if (omittedNotes.success) {
+      expect(omittedNotes.data.notes).toBeUndefined();
+    }
+
+    const badStatus = siteVisitUpdateSchema.safeParse({
+      visit_status: 'visited',
+    });
+    expect(badStatus.success).toBe(false);
+
+    const tooLongNotes = siteVisitUpdateSchema.safeParse({
+      visit_status: 'confirmed',
+      notes: 'a'.repeat(1001),
+    });
+    expect(tooLongNotes.success).toBe(false);
+  });
+
+  it('validates projectUpsertSchema builder_id/builder_name requirement and locality_id UUID', () => {
+    const localityId = '22222222-2222-4222-8222-222222222222';
+    const builderId = '33333333-3333-4333-8333-333333333333';
+
+    const withBuilderId = projectUpsertSchema.safeParse({
+      builder_id: builderId,
+      builder_name: '',
+      project_name: 'Horizon Towers',
+      locality_id: localityId,
+      project_type: 'residential',
+      project_status: 'new_launch',
+      starting_price: '28000000',
+      possession_date: '2028-12-31',
+      official_website_url: 'https://example.com/horizon',
+      publication_status: 'draft',
+    });
+    expect(withBuilderId.success).toBe(true);
+    if (withBuilderId.success) {
+      expect(withBuilderId.data.builder_id).toBe(builderId);
+      expect(withBuilderId.data.builder_name).toBeUndefined();
+      expect(withBuilderId.data.starting_price).toBe(28000000);
+    }
+
+    const withBuilderName = projectUpsertSchema.safeParse({
+      builder_id: '',
+      builder_name: 'Meridian Developers',
+      project_name: 'Meridian Crest',
+      locality_id: localityId,
+    });
+    expect(withBuilderName.success).toBe(true);
+    if (withBuilderName.success) {
+      expect(withBuilderName.data.builder_id).toBeUndefined();
+      expect(withBuilderName.data.builder_name).toBe('Meridian Developers');
+    }
+
+    const missingBuilder = projectUpsertSchema.safeParse({
+      builder_id: '',
+      builder_name: '   ',
+      project_name: 'No Builder Project',
+      locality_id: localityId,
+    });
+    expect(missingBuilder.success).toBe(false);
+
+    const badBuilderUuid = projectUpsertSchema.safeParse({
+      builder_id: 'not-a-uuid',
+      project_name: 'Bad Builder ID',
+      locality_id: localityId,
+    });
+    expect(badBuilderUuid.success).toBe(false);
+
+    const badLocalityUuid = projectUpsertSchema.safeParse({
+      builder_id: builderId,
+      project_name: 'Bad Locality ID',
+      locality_id: 'wadala',
+    });
+    expect(badLocalityUuid.success).toBe(false);
+
+    const badUrlProtocol = projectUpsertSchema.safeParse({
+      builder_id: builderId,
+      project_name: 'Bad URL Project',
+      locality_id: localityId,
+      official_website_url: 'javascript:alert(1)',
+    });
+    expect(badUrlProtocol.success).toBe(false);
   });
 });
