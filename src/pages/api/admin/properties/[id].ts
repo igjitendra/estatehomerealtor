@@ -3,7 +3,11 @@ import { z } from 'zod';
 import { dispatchN8nWebhook } from '@/lib/integrations/n8n';
 import { getAuthenticatedStaff } from '@/lib/supabase/client';
 import { getPublicStorageUrl } from '@/lib/supabase/queries';
-import { buildPropertyPatchUpdate, propertyUpsertSchema } from '@/lib/validation/schemas';
+import {
+  buildPropertyPatchUpdate,
+  normalizeAmenities,
+  propertyUpsertSchema,
+} from '@/lib/validation/schemas';
 import type { PropertyAmenity, PropertyImage, PropertyPrivateDetails } from '@/types/database';
 
 const uuidSchema = z.string().uuid();
@@ -198,23 +202,49 @@ export const PATCH: APIRoute = async ({ params, request, cookies }) => {
   }
 
   if (d.amenities) {
-    await session.supabase.from('property_amenities').delete().eq('property_id', id);
-    if (d.amenities.length > 0) {
-      await session.supabase.from('property_amenities').insert(
-        d.amenities.map((amenity_name) => ({ property_id: id, amenity_name })),
-      );
+    const normalizedAmenities = normalizeAmenities(d.amenities);
+    const { error: deleteAmenitiesError } = await session.supabase
+      .from('property_amenities')
+      .delete()
+      .eq('property_id', id);
+    if (deleteAmenitiesError) {
+      return new Response(JSON.stringify({ ok: false, error: deleteAmenitiesError.message }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    if (normalizedAmenities.length > 0) {
+      const { error: insertAmenitiesError } = await session.supabase
+        .from('property_amenities')
+        .insert(
+          normalizedAmenities.map((amenity_name) => ({ property_id: id, amenity_name })),
+        );
+      if (insertAmenitiesError) {
+        return new Response(JSON.stringify({ ok: false, error: insertAmenitiesError.message }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
     }
   }
 
   if (session.profile.role === 'super_admin' || session.profile.role === 'admin') {
-    await session.supabase.from('property_private_details').upsert({
-      property_id: id,
-      seller_name: d.seller_name ?? null,
-      seller_phone: d.seller_phone ?? null,
-      seller_email: d.seller_email ?? null,
-      internal_notes: d.internal_notes ?? null,
-      updated_by: session.userId,
-    });
+    const { error: privateDetailsError } = await session.supabase
+      .from('property_private_details')
+      .upsert({
+        property_id: id,
+        seller_name: d.seller_name ?? null,
+        seller_phone: d.seller_phone ?? null,
+        seller_email: d.seller_email ?? null,
+        internal_notes: d.internal_notes ?? null,
+        updated_by: session.userId,
+      });
+    if (privateDetailsError) {
+      return new Response(JSON.stringify({ ok: false, error: privateDetailsError.message }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
   }
 
   if (updated.publication_status === 'published') {

@@ -4,8 +4,10 @@ import LeadForm from '@/components/forms/LeadForm.astro';
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import { buildGeneralWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integrations/whatsapp';
 import { fetchSiteConfig } from '@/lib/supabase/queries';
+import { buildProjectEnquiryPrefill } from '@/lib/validation/schemas';
 
 const config = await fetchSiteConfig();
+const projectPrefill = buildProjectEnquiryPrefill(Astro.url.searchParams.get('project'));
 const waUrl = buildWhatsAppUrl(config.whatsappNumber, buildGeneralWhatsAppMessage());
 const telHref = config.phone ? `tel:${config.phone.replace(/\s+/g, '')}` : null;
 const breadcrumbs = [
@@ -116,6 +118,8 @@ const breadcrumbs = [
           heading="Send a Message"
           subheading="Submit your question or property requirement and our team will respond shortly."
           submitLabel="Send Enquiry"
+          contextLabel={projectPrefill.contextLabel}
+          defaultMessage={projectPrefill.defaultMessage}
           turnstileSiteKey={config.turnstileSiteKey}
         />
       </div>

@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { dispatchN8nWebhook } from '@/lib/integrations/n8n';
 import { slugify } from '@/lib/format';
 import { getAuthenticatedStaff } from '@/lib/supabase/client';
-import { propertyUpsertSchema } from '@/lib/validation/schemas';
+import { normalizeAmenities, propertyUpsertSchema } from '@/lib/validation/schemas';
 
 export const POST: APIRoute = async ({ request, cookies }) => {
   const session = await getAuthenticatedStaff(request, cookies, [
@@ -93,10 +93,19 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     );
   }
 
-  if (d.amenities && d.amenities.length > 0) {
-    await session.supabase.from('property_amenities').insert(
-      d.amenities.map((amenity_name) => ({ property_id: created.id, amenity_name })),
-    );
+  const normalizedAmenities = normalizeAmenities(d.amenities);
+  if (normalizedAmenities.length > 0) {
+    const { error: insertAmenitiesError } = await session.supabase
+      .from('property_amenities')
+      .insert(
+        normalizedAmenities.map((amenity_name) => ({ property_id: created.id, amenity_name })),
+      );
+    if (insertAmenitiesError) {
+      return new Response(JSON.stringify({ ok: false, error: insertAmenitiesError.message }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
   }
 
   // Save confidential seller fields only when admin
@@ -104,14 +113,22 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     (session.profile.role === 'super_admin' || session.profile.role === 'admin') &&
     (d.seller_name || d.seller_phone || d.seller_email || d.internal_notes)
   ) {
-    await session.supabase.from('property_private_details').upsert({
-      property_id: created.id,
-      seller_name: d.seller_name ?? null,
-      seller_phone: d.seller_phone ?? null,
-      seller_email: d.seller_email ?? null,
-      internal_notes: d.internal_notes ?? null,
-      updated_by: session.userId,
-    });
+    const { error: privateDetailsError } = await session.supabase
+      .from('property_private_details')
+      .upsert({
+        property_id: created.id,
+        seller_name: d.seller_name ?? null,
+        seller_phone: d.seller_phone ?? null,
+        seller_email: d.seller_email ?? null,
+        internal_notes: d.internal_notes ?? null,
+        updated_by: session.userId,
+      });
+    if (privateDetailsError) {
+      return new Response(JSON.stringify({ ok: false, error: privateDetailsError.message }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
   }
 
   if (created.publication_status === 'published') {

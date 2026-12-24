@@ -1,20 +1,36 @@
 ---
 import { CORE_LOCALITIES } from '@/config/localities';
-import type { PropertySearchFilters } from '@/types/database';
+import { LISTING_TYPE_LABELS } from '@/lib/format';
+import type { ListingType, PropertySearchFilters } from '@/types/database';
 
 interface Props {
   action?: string;
   filters?: PropertySearchFilters;
   variant?: 'hero' | 'bar';
   showAdvanced?: boolean;
+  allowedListingTypes?: ListingType[];
 }
+
+const ALL_LISTING_TYPE_OPTIONS: ListingType[] = [
+  'new_launch',
+  'builder_project',
+  'resale',
+  'ready_to_move',
+  'under_construction',
+];
 
 const {
   action = '/buy/',
   filters = {},
   variant = 'bar',
   showAdvanced = false,
+  allowedListingTypes,
 } = Astro.props;
+
+const listingTypeOptions =
+  allowedListingTypes && allowedListingTypes.length > 0
+    ? ALL_LISTING_TYPE_OPTIONS.filter((t) => allowedListingTypes.includes(t))
+    : ALL_LISTING_TYPE_OPTIONS;
 
 const isHero = variant === 'hero';
 ---
@@ -72,11 +88,11 @@ const isHero = variant === 'hero';
         </label>
         <select id={`${variant}-listing_type`} name="listing_type" class="w-full">
           <option value="">Any Listing</option>
-          <option value="new_launch" selected={filters.listing_type === 'new_launch'}>New Launch</option>
-          <option value="builder_project" selected={filters.listing_type === 'builder_project'}>Builder Project</option>
-          <option value="resale" selected={filters.listing_type === 'resale'}>Resale</option>
-          <option value="ready_to_move" selected={filters.listing_type === 'ready_to_move'}>Ready to Move</option>
-          <option value="under_construction" selected={filters.listing_type === 'under_construction'}>Under Construction</option>
+          {listingTypeOptions.map((typeOption) => (
+            <option value={typeOption} selected={filters.listing_type === typeOption}>
+              {LISTING_TYPE_LABELS[typeOption]}
+            </option>
+          ))}
         </select>
       </div>
 

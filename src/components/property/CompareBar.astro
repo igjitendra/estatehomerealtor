@@ -91,10 +91,18 @@
     const activeIds = new Set(activeItems.map((item) => item.id));
 
     for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-compare-toggle]')) {
-      const itemId =
-        btn.dataset.compareId || parseToggleCandidate(btn.dataset.compareItem)?.id || '';
+      const candidate =
+        !btn.dataset.compareId || !btn.dataset.compareTitle
+          ? parseToggleCandidate(btn.dataset.compareItem)
+          : null;
+      const itemId = btn.dataset.compareId || candidate?.id || '';
+      const title = btn.dataset.compareTitle || candidate?.title || 'property';
       const isSaved = Boolean(itemId && activeIds.has(itemId));
       btn.setAttribute('aria-pressed', isSaved ? 'true' : 'false');
+      btn.setAttribute(
+        'aria-label',
+        isSaved ? `Remove ${title} from shortlist` : `Save ${title} to shortlist`,
+      );
 
       const labelEl = btn.querySelector<HTMLElement>('[data-compare-label]');
       if (labelEl) {

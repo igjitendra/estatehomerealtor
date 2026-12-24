@@ -101,7 +101,7 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
               type="number"
               inputmode="numeric"
               min="0"
-              step="100000"
+              step="any"
               value={defaultPrice}
               class="w-full tabular-nums"
             />
@@ -150,7 +150,7 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
               inputmode="decimal"
               min="0"
               max="100"
-              step="0.5"
+              step="any"
               value={defaultDownPaymentPct}
               class="w-full tabular-nums"
             />
@@ -190,7 +190,7 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
             inputmode="decimal"
             min="0"
             max="30"
-            step="0.05"
+            step="any"
             value={defaultInterestRatePct}
             class="w-full tabular-nums"
           />
@@ -221,10 +221,10 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
             id={`${uid}-tenure`}
             data-calc-input="tenureYears"
             type="number"
-            inputmode="numeric"
+            inputmode="decimal"
             min="1"
             max="40"
-            step="1"
+            step="any"
             value={defaultTenureYears}
             class="w-full tabular-nums"
           />
@@ -280,7 +280,7 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
               inputmode="decimal"
               min="0"
               max="20"
-              step="0.1"
+              step="any"
               value={defaultStampDutyPct}
               class="w-full tabular-nums"
             />
@@ -323,7 +323,7 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
               inputmode="decimal"
               min="0"
               max="28"
-              step="0.5"
+              step="any"
               value={defaultGstPct}
               disabled={!initialUnderConstruction}
               class="w-full tabular-nums disabled:cursor-not-allowed disabled:bg-[var(--color-sand)] disabled:text-[var(--color-slate-muted)]"
@@ -346,7 +346,7 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
             type="number"
             inputmode="numeric"
             min="0"
-            step="10000"
+            step="any"
             value={defaultOtherCharges}
             class="w-full tabular-nums"
           />
@@ -630,7 +630,10 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
       setOut('monthlyEmi', formatExact(emi.monthlyEmi));
       setOut('loanCompact', formatInrPrice(emi.principalInr));
       setOut('rateDisplay', `${ratePct}%`);
-      setOut('tenureDisplay', `${Math.round(tenureYears)}`);
+      setOut(
+        'tenureDisplay',
+        Number.isInteger(tenureYears) ? String(tenureYears) : tenureYears.toFixed(1),
+      );
       setOut('loanAmount', formatExact(emi.principalInr));
       setOut('totalInterest', formatExact(emi.totalInterest));
       setOut('totalInterestCompact', formatInrPrice(emi.totalInterest));

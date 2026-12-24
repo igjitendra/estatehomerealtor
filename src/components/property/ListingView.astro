@@ -4,7 +4,7 @@ import PropertyResultsGrid from '@/components/property/PropertyResultsGrid.astro
 import PropertySearchBar from '@/components/property/PropertySearchBar.astro';
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import { searchPublishedProperties } from '@/lib/supabase/queries';
-import { parseSearchParams } from '@/lib/validation/schemas';
+import { mergeLockedPropertyFilters, parseSearchParams } from '@/lib/validation/schemas';
 import type { PropertySearchFilters } from '@/types/database';
 
 interface Props {
@@ -21,10 +21,10 @@ const { title, description, heading, intro, basePath, lockedFilters = {}, emptyH
 
 const parsed = parseSearchParams(Astro.url.searchParams);
 const userFilters: PropertySearchFilters = parsed.success ? parsed.data : { page: 1, sort: 'latest' };
-const mergedFilters: PropertySearchFilters = {
-  ...userFilters,
-  ...lockedFilters,
-};
+const mergedFilters: PropertySearchFilters = mergeLockedPropertyFilters(
+  userFilters,
+  lockedFilters,
+);
 
 const result = await searchPublishedProperties(mergedFilters);
 const breadcrumbs = [
@@ -52,7 +52,13 @@ const breadcrumbs = [
         {intro}
       </p>
       <div class="mt-8">
-        <PropertySearchBar action={basePath} filters={mergedFilters} variant="bar" showAdvanced={true} />
+        <PropertySearchBar
+          action={basePath}
+          filters={mergedFilters}
+          variant="bar"
+          showAdvanced={true}
+          allowedListingTypes={lockedFilters.listing_types}
+        />
       </div>
     </div>
   </div>

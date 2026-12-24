@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildLeadUpdateFields,
+  buildProjectEnquiryPrefill,
   buildPropertyPatchUpdate,
   buyerEnquirySchema,
+  didLeadStatusChange,
   leadUpdateSchema,
+  mergeLockedPropertyFilters,
+  normalizeAmenities,
   nriEnquirySchema,
   parseSearchParams,
   projectUpsertSchema,
   propertyUpsertSchema,
   resolveBlogPublishedAt,
+  resolveLeadSideEffects,
   sellerEnquirySchema,
   siteVisitSchema,
   siteVisitUpdateSchema,
@@ -581,5 +586,203 @@ describe('buildLeadUpdateFields', () => {
       follow_up_date: null,
       internal_notes: null,
     });
+  });
+});
+
+describe('buildProjectEnquiryPrefill', () => {
+  it('returns empty prefill when project parameter is blank or missing', () => {
+    expect(buildProjectEnquiryPrefill(undefined)).toEqual({
+      projectName: '',
+      contextLabel: undefined,
+      defaultMessage: '',
+    });
+    expect(buildProjectEnquiryPrefill('   ')).toEqual({
+      projectName: '',
+      contextLabel: undefined,
+      defaultMessage: '',
+    });
+  });
+
+  it('trims, bounds to 160 chars, and builds builder project context and message', () => {
+    expect(buildProjectEnquiryPrefill('  Lodha Parkside  ')).toEqual({
+      projectName: 'Lodha Parkside',
+      contextLabel: 'Builder Project: Lodha Parkside',
+      defaultMessage:
+        'I would like verified details, floor plans, and availability for Lodha Parkside.',
+    });
+
+    const overlong = 'A'.repeat(200);
+    const bounded = buildProjectEnquiryPrefill(overlong);
+    expect(bounded.projectName).toHaveLength(160);
+    expect(bounded.contextLabel).toBe(`Builder Project: ${'A'.repeat(160)}`);
+    expect(bounded.defaultMessage).toContain('A'.repeat(160));
+  });
+});
+
+describe('normalizeAmenities', () => {
+  it('returns empty array for undefined or blank inputs', () => {
+    expect(normalizeAmenities(undefined)).toEqual([]);
+    expect(normalizeAmenities([])).toEqual([]);
+    expect(normalizeAmenities(['', '   '])).toEqual([]);
+  });
+
+  it('trims whitespace, removes blanks, and deduplicates preserving first casing', () => {
+    expect(
+      normalizeAmenities([
+        '  Gym  ',
+        'Lift',
+        'gym',
+        'Gym',
+        '   ',
+        'Swimming Pool',
+        'lift ',
+        'SWIMMING POOL',
+      ]),
+    ).toEqual(['Gym', 'Lift', 'Swimming Pool']);
+  });
+});
+
+describe('didLeadStatusChange & resolveLeadSideEffects', () => {
+  const existingLead = {
+    lead_status: 'new' as const,
+    follow_up_date: '2026-12-28',
+    assigned_to: '44444444-4444-4444-8444-444444444444',
+    internal_notes: 'Initial note',
+  };
+
+  it('detects genuine lead status changes only when requested status differs from existing', () => {
+    expect(didLeadStatusChange(undefined, 'new')).toBe(false);
+    expect(didLeadStatusChange('new', 'new')).toBe(false);
+    expect(didLeadStatusChange('contacted', 'new')).toBe(true);
+  });
+
+  it('skips status_change log and webhook when saving unchanged status without other changes', () => {
+    const parsed = leadUpdateSchema.parse({
+      lead_status: 'new',
+      follow_up_date: '2026-12-28',
+      assigned_to: '44444444-4444-4444-8444-444444444444',
+      internal_notes: 'Initial note',
+    });
+
+    expect(resolveLeadSideEffects(parsed, existingLead)).toEqual({
+      statusChanged: false,
+      shouldDispatchStatusWebhook: false,
+      activityLog: null,
+    });
+  });
+
+  it('logs note without webhook when only internal_notes or note_to_log changes', () => {
+    const notesOnly = leadUpdateSchema.parse({
+      lead_status: 'new',
+      follow_up_date: '2026-12-28',
+      assigned_to: '44444444-4444-4444-8444-444444444444',
+      internal_notes: 'Updated buyer budget preference',
+    });
+    const notesResult = resolveLeadSideEffects(notesOnly, existingLead);
+    expect(notesResult.statusChanged).toBe(false);
+    expect(notesResult.shouldDispatchStatusWebhook).toBe(false);
+    expect(notesResult.activityLog?.activity_type).toBe('note');
+    expect(notesResult.activityLog?.description).toBeTruthy();
+
+    const explicitNote = leadUpdateSchema.parse({
+      lead_status: 'new',
+      note_to_log: 'Left voicemail with buyer',
+    });
+    expect(resolveLeadSideEffects(explicitNote, existingLead)).toEqual({
+      statusChanged: false,
+      shouldDispatchStatusWebhook: false,
+      activityLog: {
+        activity_type: 'note',
+        description: 'Left voicemail with buyer',
+      },
+    });
+  });
+
+  it('treats empty internal_notes string as null when existing internal_notes is null', () => {
+    const clearNoOp = leadUpdateSchema.parse({
+      lead_status: 'new',
+      internal_notes: '',
+    });
+    expect(
+      resolveLeadSideEffects(clearNoOp, {
+        ...existingLead,
+        internal_notes: null,
+      }),
+    ).toEqual({
+      statusChanged: false,
+      shouldDispatchStatusWebhook: false,
+      activityLog: null,
+    });
+  });
+
+  it('logs update without webhook when follow_up_date or assigned_to changes without status change', () => {
+    const followUpChanged = leadUpdateSchema.parse({
+      lead_status: 'new',
+      follow_up_date: '2026-12-30',
+      assigned_to: '55555555-5555-4555-8555-555555555555',
+      internal_notes: 'Initial note',
+    });
+    const result = resolveLeadSideEffects(followUpChanged, existingLead);
+    expect(result.statusChanged).toBe(false);
+    expect(result.shouldDispatchStatusWebhook).toBe(false);
+    expect(result.activityLog?.activity_type).toBe('update');
+    expect(result.activityLog?.description).toBeTruthy();
+  });
+
+  it('logs status_change and fires webhook when lead_status genuinely changes', () => {
+    const changed = leadUpdateSchema.parse({
+      lead_status: 'qualified',
+      internal_notes: 'Initial note',
+    });
+    expect(resolveLeadSideEffects(changed, existingLead)).toEqual({
+      statusChanged: true,
+      shouldDispatchStatusWebhook: true,
+      activityLog: {
+        activity_type: 'status_change',
+        description: 'Status updated to qualified',
+      },
+    });
+
+    const changedWithNote = leadUpdateSchema.parse({
+      lead_status: 'qualified',
+      note_to_log: 'Qualified for 3 BHK in Parel',
+    });
+    expect(resolveLeadSideEffects(changedWithNote, existingLead)).toEqual({
+      statusChanged: true,
+      shouldDispatchStatusWebhook: true,
+      activityLog: {
+        activity_type: 'status_change',
+        description: 'Qualified for 3 BHK in Parel',
+      },
+    });
+  });
+});
+
+describe('mergeLockedPropertyFilters', () => {
+  it('clears user listing_type outside locked listing_types while preserving allowed values', () => {
+    const outside = mergeLockedPropertyFilters(
+      { locality: 'wadala', listing_type: 'resale', page: 1, sort: 'latest' },
+      { listing_types: ['new_launch', 'builder_project'] },
+    );
+    expect(outside.listing_type).toBeUndefined();
+    expect(Object.prototype.hasOwnProperty.call(outside, 'listing_type')).toBe(false);
+    expect(outside.listing_types).toEqual(['new_launch', 'builder_project']);
+    expect(outside.locality).toBe('wadala');
+
+    const allowed = mergeLockedPropertyFilters(
+      { locality: 'parel', listing_type: 'new_launch', page: 1, sort: 'latest' },
+      { listing_types: ['new_launch', 'builder_project'] },
+    );
+    expect(allowed.listing_type).toBe('new_launch');
+    expect(allowed.listing_types).toEqual(['new_launch', 'builder_project']);
+  });
+
+  it('applies single locked listing_type or category filters', () => {
+    const resaleLocked = mergeLockedPropertyFilters(
+      { listing_type: 'new_launch', bedrooms: 2, page: 1, sort: 'latest' },
+      { listing_type: 'resale' },
+    );
+    expect(resaleLocked.listing_type).toBe('resale');
+    expect(resaleLocked.bedrooms).toBe(2);
   });
 });

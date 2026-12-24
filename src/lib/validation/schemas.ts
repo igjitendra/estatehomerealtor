@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { parseSafeVideoEmbed } from '@/lib/video';
+import type { LeadStatus, PropertySearchFilters } from '@/types/database';
 
 // Shared primitives
 const optionalTrimmed = (max: number) =>
@@ -247,6 +248,21 @@ export const propertyUpsertSchema = z
 
 export type PropertyUpsertInput = z.infer<typeof propertyUpsertSchema>;
 
+export function normalizeAmenities(amenities: string[] | undefined): string[] {
+  if (!amenities || amenities.length === 0) return [];
+  const seen = new Set<string>();
+  const normalized: string[] = [];
+  for (const item of amenities) {
+    const trimmed = item.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    normalized.push(trimmed);
+  }
+  return normalized;
+}
+
 /**
  * Builds the `properties` PATCH update payload while protecting fields that the
  * `/admin/properties/` Edit form does not render.
@@ -348,6 +364,87 @@ export function buildLeadUpdateFields(
     updateFields.internal_notes = d.internal_notes === '' ? null : d.internal_notes;
   }
   return updateFields;
+}
+
+export interface ExistingLeadState {
+  lead_status: LeadStatus;
+  follow_up_date: string | null;
+  assigned_to: string | null;
+  internal_notes: string | null;
+}
+
+export interface LeadSideEffectsResult {
+  statusChanged: boolean;
+  shouldDispatchStatusWebhook: boolean;
+  activityLog: {
+    activity_type: 'status_change' | 'note' | 'update';
+    description: string;
+  } | null;
+}
+
+export function didLeadStatusChange(
+  requestedStatus: LeadStatus | undefined,
+  existingStatus: LeadStatus,
+): boolean {
+  return requestedStatus !== undefined && requestedStatus !== existingStatus;
+}
+
+export function resolveLeadSideEffects(
+  d: z.infer<typeof leadUpdateSchema>,
+  existing: ExistingLeadState,
+): LeadSideEffectsResult {
+  const statusChanged = didLeadStatusChange(d.lead_status, existing.lead_status);
+  if (statusChanged && d.lead_status !== undefined) {
+    return {
+      statusChanged: true,
+      shouldDispatchStatusWebhook: true,
+      activityLog: {
+        activity_type: 'status_change',
+        description: d.note_to_log ?? `Status updated to ${d.lead_status}`,
+      },
+    };
+  }
+
+  if (d.note_to_log) {
+    return {
+      statusChanged: false,
+      shouldDispatchStatusWebhook: false,
+      activityLog: {
+        activity_type: 'note',
+        description: d.note_to_log,
+      },
+    };
+  }
+
+  const normalizedNotes = d.internal_notes === '' ? null : d.internal_notes;
+  const notesChanged =
+    d.internal_notes !== undefined && normalizedNotes !== existing.internal_notes;
+  const followUpChanged =
+    d.follow_up_date !== undefined && d.follow_up_date !== existing.follow_up_date;
+  const assignedChanged =
+    d.assigned_to !== undefined && d.assigned_to !== existing.assigned_to;
+
+  const changedParts: string[] = [];
+  if (assignedChanged) changedParts.push('assignment');
+  if (followUpChanged) changedParts.push('follow-up date');
+  if (notesChanged) changedParts.push('internal notes');
+
+  if (changedParts.length > 0) {
+    return {
+      statusChanged: false,
+      shouldDispatchStatusWebhook: false,
+      activityLog: {
+        activity_type: notesChanged && changedParts.length === 1 ? 'note' : 'update',
+        description: `Lead details updated (${changedParts.join(', ')})`,
+      },
+    };
+  }
+
+  return {
+    statusChanged: false,
+    shouldDispatchStatusWebhook: false,
+    activityLog: null,
+  };
 }
 
 export const siteVisitUpdateSchema = z.object({
@@ -512,4 +609,49 @@ export function parseSearchParams(urlParams: URLSearchParams) {
     if (val) raw[key] = val;
   }
   return propertySearchSchema.safeParse(raw);
+}
+
+export function mergeLockedPropertyFilters(
+  userFilters: PropertySearchFilters,
+  lockedFilters: Partial<PropertySearchFilters>,
+): PropertySearchFilters {
+  const merged: PropertySearchFilters = {
+    ...userFilters,
+    ...lockedFilters,
+  };
+
+  if (
+    merged.listing_types &&
+    merged.listing_types.length > 0 &&
+    merged.listing_type &&
+    !merged.listing_types.includes(merged.listing_type)
+  ) {
+    delete merged.listing_type;
+  }
+
+  return merged;
+}
+
+export interface ProjectEnquiryPrefill {
+  projectName: string;
+  contextLabel?: string;
+  defaultMessage: string;
+}
+
+export function buildProjectEnquiryPrefill(
+  rawProject: string | null | undefined,
+): ProjectEnquiryPrefill {
+  const projectName = (rawProject ?? '').trim().slice(0, 160).trim();
+  if (!projectName) {
+    return {
+      projectName: '',
+      contextLabel: undefined,
+      defaultMessage: '',
+    };
+  }
+  return {
+    projectName,
+    contextLabel: `Builder Project: ${projectName}`,
+    defaultMessage: `I would like verified details, floor plans, and availability for ${projectName}.`,
+  };
 }

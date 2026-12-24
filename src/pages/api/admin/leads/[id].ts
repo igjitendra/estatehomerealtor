@@ -2,7 +2,12 @@ import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { dispatchN8nWebhook } from '@/lib/integrations/n8n';
 import { getAuthenticatedStaff } from '@/lib/supabase/client';
-import { buildLeadUpdateFields, leadUpdateSchema } from '@/lib/validation/schemas';
+import {
+  buildLeadUpdateFields,
+  leadUpdateSchema,
+  resolveLeadSideEffects,
+  type ExistingLeadState,
+} from '@/lib/validation/schemas';
 
 const uuidSchema = z.string().uuid();
 
@@ -67,6 +72,25 @@ export const PATCH: APIRoute = async ({ params, request, cookies }) => {
     });
   }
 
+  const { data: existing, error: existingError } = await session.supabase
+    .from('leads')
+    .select('id, lead_status, follow_up_date, assigned_to, internal_notes')
+    .eq('id', id)
+    .maybeSingle<ExistingLeadState & { id: string }>();
+
+  if (existingError) {
+    return new Response(JSON.stringify({ ok: false, error: existingError.message }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  if (!existing) {
+    return new Response(JSON.stringify({ ok: false, error: 'Lead not found' }), {
+      status: 404,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
   const { data: updated, error } = hasUpdateFields
     ? await session.supabase
         .from('leads')
@@ -74,11 +98,7 @@ export const PATCH: APIRoute = async ({ params, request, cookies }) => {
         .eq('id', id)
         .select('id, lead_status, follow_up_date, assigned_to, internal_notes')
         .maybeSingle()
-    : await session.supabase
-        .from('leads')
-        .select('id, lead_status, follow_up_date, assigned_to, internal_notes')
-        .eq('id', id)
-        .maybeSingle();
+    : { data: existing, error: null };
 
   if (error) {
     return new Response(JSON.stringify({ ok: false, error: error.message }), {
@@ -93,16 +113,21 @@ export const PATCH: APIRoute = async ({ params, request, cookies }) => {
     });
   }
 
-  if (d.lead_status || d.note_to_log) {
-    await session.supabase.from('activity_logs').insert({
+  const sideEffects = resolveLeadSideEffects(d, existing);
+
+  if (sideEffects.activityLog) {
+    const { error: logError } = await session.supabase.from('activity_logs').insert({
       lead_id: id,
       user_id: session.userId,
-      activity_type: d.lead_status ? 'status_change' : 'note',
-      description: d.note_to_log ?? `Status updated to ${d.lead_status}`,
+      activity_type: sideEffects.activityLog.activity_type,
+      description: sideEffects.activityLog.description,
     });
+    if (logError) {
+      console.error('Failed to log lead activity:', logError.message);
+    }
   }
 
-  if (d.lead_status) {
+  if (sideEffects.shouldDispatchStatusWebhook && d.lead_status) {
     void dispatchN8nWebhook('lead.status_changed', {
       lead_id: id,
       new_status: d.lead_status,
