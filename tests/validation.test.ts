@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildLeadUpdateFields,
   buildPropertyPatchUpdate,
   buyerEnquirySchema,
+  leadUpdateSchema,
   nriEnquirySchema,
   parseSearchParams,
   projectUpsertSchema,
   propertyUpsertSchema,
+  resolveBlogPublishedAt,
   sellerEnquirySchema,
   siteVisitSchema,
   siteVisitUpdateSchema,
@@ -502,5 +505,81 @@ describe('Admin site visit & builder project schemas', () => {
       official_website_url: 'javascript:alert(1)',
     });
     expect(badUrlProtocol.success).toBe(false);
+  });
+});
+
+describe('resolveBlogPublishedAt', () => {
+  const existingTs = '2026-06-15T09:00:00.000Z';
+  const requestedTs = '2027-01-10T12:30:00.000Z';
+  const nowIso = '2026-12-24T01:00:00.000Z';
+
+  it('preserves existing published_at when editing a scheduled post without requestedPublishedAt', () => {
+    expect(resolveBlogPublishedAt('scheduled', undefined, existingTs, nowIso)).toBe(existingTs);
+    expect(resolveBlogPublishedAt('scheduled', undefined, null, nowIso)).toBeNull();
+  });
+
+  it('uses existing published_at or nowIso when status is published', () => {
+    expect(resolveBlogPublishedAt('published', undefined, existingTs, nowIso)).toBe(existingTs);
+    expect(resolveBlogPublishedAt('published', undefined, null, nowIso)).toBe(nowIso);
+  });
+
+  it('clears published_at to null for draft and archived statuses when omitted', () => {
+    expect(resolveBlogPublishedAt('draft', undefined, existingTs, nowIso)).toBeNull();
+    expect(resolveBlogPublishedAt('archived', undefined, existingTs, nowIso)).toBeNull();
+  });
+
+  it('prefers explicit requestedPublishedAt across all statuses', () => {
+    for (const status of ['draft', 'scheduled', 'published', 'archived'] as const) {
+      expect(resolveBlogPublishedAt(status, requestedTs, existingTs, nowIso)).toBe(requestedTs);
+      expect(resolveBlogPublishedAt(status, requestedTs, null, nowIso)).toBe(requestedTs);
+    }
+  });
+});
+
+describe('buildLeadUpdateFields', () => {
+  it('returns an empty object for note_to_log-only lead updates', () => {
+    const parsed = leadUpdateSchema.safeParse({
+      note_to_log: 'Left a voicemail with buyer',
+    });
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+
+    const fields = buildLeadUpdateFields(parsed.data);
+    expect(fields).toEqual({});
+    expect(Object.keys(fields)).toHaveLength(0);
+  });
+
+  it('populates provided lead fields and normalizes empty internal_notes to null', () => {
+    const assigneeId = '44444444-4444-4444-8444-444444444444';
+    const parsed = leadUpdateSchema.safeParse({
+      lead_status: 'qualified',
+      assigned_to: assigneeId,
+      follow_up_date: '2026-12-28',
+      internal_notes: 'Buyer interested in 3 BHK',
+      note_to_log: 'Qualified via discovery call',
+    });
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+
+    expect(buildLeadUpdateFields(parsed.data)).toEqual({
+      lead_status: 'qualified',
+      assigned_to: assigneeId,
+      follow_up_date: '2026-12-28',
+      internal_notes: 'Buyer interested in 3 BHK',
+    });
+
+    const clearingParsed = leadUpdateSchema.safeParse({
+      assigned_to: null,
+      follow_up_date: null,
+      internal_notes: '',
+    });
+    expect(clearingParsed.success).toBe(true);
+    if (!clearingParsed.success) return;
+
+    expect(buildLeadUpdateFields(clearingParsed.data)).toEqual({
+      assigned_to: null,
+      follow_up_date: null,
+      internal_notes: null,
+    });
   });
 });

@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { dispatchN8nWebhook } from '@/lib/integrations/n8n';
 import { getAuthenticatedStaff } from '@/lib/supabase/client';
-import { leadUpdateSchema } from '@/lib/validation/schemas';
+import { buildLeadUpdateFields, leadUpdateSchema } from '@/lib/validation/schemas';
 
 const uuidSchema = z.string().uuid();
 
@@ -57,27 +57,28 @@ export const PATCH: APIRoute = async ({ params, request, cookies }) => {
     );
   }
 
-  const updateFields: Record<string, unknown> = {};
-  if (d.lead_status !== undefined) updateFields.lead_status = d.lead_status;
-  if (d.assigned_to !== undefined) updateFields.assigned_to = d.assigned_to;
-  if (d.follow_up_date !== undefined) updateFields.follow_up_date = d.follow_up_date;
-  if (d.internal_notes !== undefined) {
-    updateFields.internal_notes = d.internal_notes === '' ? null : d.internal_notes;
-  }
+  const updateFields = buildLeadUpdateFields(d);
+  const hasUpdateFields = Object.keys(updateFields).length > 0;
 
-  if (Object.keys(updateFields).length === 0 && !d.note_to_log) {
+  if (!hasUpdateFields && !d.note_to_log) {
     return new Response(JSON.stringify({ ok: false, error: 'No fields to update' }), {
       status: 400,
       headers: { 'Content-Type': 'application/json' },
     });
   }
 
-  const { data: updated, error } = await session.supabase
-    .from('leads')
-    .update(updateFields)
-    .eq('id', id)
-    .select('id, lead_status, follow_up_date, assigned_to, internal_notes')
-    .maybeSingle();
+  const { data: updated, error } = hasUpdateFields
+    ? await session.supabase
+        .from('leads')
+        .update(updateFields)
+        .eq('id', id)
+        .select('id, lead_status, follow_up_date, assigned_to, internal_notes')
+        .maybeSingle()
+    : await session.supabase
+        .from('leads')
+        .select('id, lead_status, follow_up_date, assigned_to, internal_notes')
+        .eq('id', id)
+        .maybeSingle();
 
   if (error) {
     return new Response(JSON.stringify({ ok: false, error: error.message }), {

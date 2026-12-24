@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { getAuthenticatedStaff } from '@/lib/supabase/client';
-import { blogUpsertSchema } from '@/lib/validation/schemas';
+import { blogUpsertSchema, resolveBlogPublishedAt } from '@/lib/validation/schemas';
 
 const uuidSchema = z.string().uuid();
 
@@ -126,11 +126,11 @@ export const PATCH: APIRoute = async ({ params, request, cookies }) => {
   }
 
   const hasOwn = (key: string) => Object.prototype.hasOwnProperty.call(body, key);
-  const publishedAt =
-    d.published_at ??
-    (d.publication_status === 'published'
-      ? (existing.published_at ?? new Date().toISOString())
-      : null);
+  const publishedAt = resolveBlogPublishedAt(
+    d.publication_status,
+    d.published_at,
+    existing.published_at,
+  );
 
   const updatePayload = {
     title: d.title,

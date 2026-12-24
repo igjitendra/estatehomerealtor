@@ -337,6 +337,19 @@ export const leadUpdateSchema = z.object({
   note_to_log: optionalTrimmed(1000),
 });
 
+export function buildLeadUpdateFields(
+  d: z.infer<typeof leadUpdateSchema>,
+): Record<string, unknown> {
+  const updateFields: Record<string, unknown> = {};
+  if (d.lead_status !== undefined) updateFields.lead_status = d.lead_status;
+  if (d.assigned_to !== undefined) updateFields.assigned_to = d.assigned_to;
+  if (d.follow_up_date !== undefined) updateFields.follow_up_date = d.follow_up_date;
+  if (d.internal_notes !== undefined) {
+    updateFields.internal_notes = d.internal_notes === '' ? null : d.internal_notes;
+  }
+  return updateFields;
+}
+
 export const siteVisitUpdateSchema = z.object({
   visit_status: z.enum([
     'requested',
@@ -432,6 +445,22 @@ export const blogUpsertSchema = z.object({
   publication_status: z.enum(['draft', 'scheduled', 'published', 'archived']).default('draft'),
   published_at: optionalTrimmed(60),
 });
+
+export function resolveBlogPublishedAt(
+  publicationStatus: 'draft' | 'scheduled' | 'published' | 'archived',
+  requestedPublishedAt: string | undefined,
+  existingPublishedAt: string | null,
+  nowIso: string = new Date().toISOString(),
+): string | null {
+  return (
+    requestedPublishedAt ??
+    (publicationStatus === 'published'
+      ? (existingPublishedAt ?? nowIso)
+      : publicationStatus === 'scheduled'
+        ? existingPublishedAt
+        : null)
+  );
+}
 
 export const localityUpdateSchema = z.object({
   description: z.string().trim().max(600),
