@@ -341,6 +341,18 @@ const showBhk = leadType === 'buyer' || leadType === 'requirement' || leadType =
 <script>
   import { trackEvent, UTM_KEYS } from '@/lib/analytics/events';
 
+  if (
+    document.querySelector('.cf-turnstile') &&
+    !document.querySelector('script[data-cf-turnstile-script]')
+  ) {
+    const turnstileScript = document.createElement('script');
+    turnstileScript.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+    turnstileScript.async = true;
+    turnstileScript.defer = true;
+    turnstileScript.dataset.cfTurnstileScript = 'true';
+    document.head.appendChild(turnstileScript);
+  }
+
   for (const form of document.querySelectorAll<HTMLFormElement>('form[data-lead-form]')) {
     if (form.dataset.bound === 'true') continue;
     form.dataset.bound = 'true';
@@ -359,6 +371,7 @@ const showBhk = leadType === 'buyer' || leadType === 'requirement' || leadType =
     const statusBox = form.querySelector<HTMLElement>('[data-form-status]');
     const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
     const originalLabel = submitBtn?.textContent ?? 'Submit Enquiry';
+    const turnstileWidget = form.querySelector<HTMLElement>('.cf-turnstile');
 
     const showStatus = (message: string, ok: boolean) => {
       if (!statusBox) return;
@@ -380,6 +393,16 @@ const showBhk = leadType === 'buyer' || leadType === 'requirement' || leadType =
         return;
       }
 
+      const formData = new FormData(form);
+      const cfToken = String(formData.get('cf-turnstile-response') ?? '').trim();
+      if (turnstileWidget && !cfToken) {
+        showStatus('Please complete the security verification check before submitting.', false);
+        return;
+      }
+      if (cfToken) {
+        formData.set('turnstile_token', cfToken);
+      }
+
       if (submitBtn) {
         submitBtn.disabled = true;
         submitBtn.textContent = 'Submitting...';
@@ -387,7 +410,6 @@ const showBhk = leadType === 'buyer' || leadType === 'requirement' || leadType =
       if (statusBox) statusBox.hidden = true;
 
       try {
-        const formData = new FormData(form);
         const res = await fetch(form.action, {
           method: 'POST',
           headers: { Accept: 'application/json' },
@@ -425,6 +447,14 @@ const showBhk = leadType === 'buyer' || leadType === 'requirement' || leadType =
           false,
         );
       } finally {
+        if (turnstileWidget) {
+          try {
+            const w = window as Window & { turnstile?: { reset?: (el?: Element | null) => void } };
+            w.turnstile?.reset?.(turnstileWidget);
+          } catch {
+            // ignore Turnstile reset errors
+          }
+        }
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.textContent = originalLabel;

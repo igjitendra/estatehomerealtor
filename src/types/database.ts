@@ -303,6 +303,7 @@ export interface PropertySearchFilters {
   locality?: string;
   category?: PropertyCategory;
   listing_type?: ListingType;
+  listing_types?: ListingType[];
   min_price?: number;
   max_price?: number;
   bedrooms?: number;

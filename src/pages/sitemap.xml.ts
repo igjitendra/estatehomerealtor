@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { STARTER_GUIDES } from '@/config/guides';
 import {
   fetchPublishedBlogPosts,
   fetchPublishedLocalities,
@@ -29,18 +30,31 @@ const STATIC_PUBLIC_PATHS = [
   '/ready-to-move/',
   '/nri-property-services/',
   '/property-requirement/',
+  '/calculators/',
+  '/compare/',
   '/blog/',
   '/privacy-policy/',
   '/terms-and-conditions/',
   '/disclaimer/',
 ];
 
+const MAX_SITEMAP_PROPERTIES = 500;
+
+export function buildStaticAndFallbackPaths(hasDbPosts = false): string[] {
+  if (hasDbPosts) return [...STATIC_PUBLIC_PATHS];
+  const starterPaths = STARTER_GUIDES.filter(
+    (guide) => guide.robots_index && guide.publication_status === 'published',
+  ).map((guide) => `/blog/${guide.slug}/`);
+  return [...STATIC_PUBLIC_PATHS, ...starterPaths];
+}
+
 export const GET: APIRoute = async () => {
   const config = await fetchSiteConfig();
   const base = config.siteUrl.replace(/\/+$/, '');
   const urls: Array<{ loc: string; lastmod?: string }> = [];
 
-  for (const path of STATIC_PUBLIC_PATHS) {
+  const posts = await fetchPublishedBlogPosts(100);
+  for (const path of buildStaticAndFallbackPaths(posts.length > 0)) {
     urls.push({ loc: `${base}${path}` });
   }
 
@@ -52,18 +66,26 @@ export const GET: APIRoute = async () => {
     });
   }
 
-  // Include only published, non-demo, indexable properties
-  const propResult = await searchPublishedProperties({ page: 1, pageSize: 24 });
-  for (const prop of propResult.items) {
-    if (prop.robots_index && !prop.is_demo && prop.publication_status === 'published') {
-      urls.push({
-        loc: `${base}/property/${prop.slug}/`,
-        lastmod: prop.updated_at,
-      });
+  // Include only published, non-demo, indexable properties (paginated up to 500)
+  let page = 1;
+  let fetchedProperties = 0;
+  while (fetchedProperties < MAX_SITEMAP_PROPERTIES) {
+    const propResult = await searchPublishedProperties({ page, pageSize: 24 });
+    if (propResult.items.length === 0) break;
+    for (const prop of propResult.items) {
+      if (fetchedProperties >= MAX_SITEMAP_PROPERTIES) break;
+      fetchedProperties += 1;
+      if (prop.robots_index && !prop.is_demo && prop.publication_status === 'published') {
+        urls.push({
+          loc: `${base}/property/${prop.slug}/`,
+          lastmod: prop.updated_at,
+        });
+      }
     }
+    if (page >= propResult.totalPages) break;
+    page += 1;
   }
 
-  const posts = await fetchPublishedBlogPosts(100);
   for (const post of posts) {
     if (post.robots_index && post.publication_status === 'published') {
       urls.push({

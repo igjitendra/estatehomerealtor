@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { STARTER_GUIDES } from '@/config/guides';
 import { getBusinessConfig } from '@/config/site';
 import { buildPropertyWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integrations/whatsapp';
 import { escapeCsvCell, renderSafeMarkdown } from '@/lib/security/rate-limit';
@@ -9,6 +10,7 @@ import {
   buildRobotsContent,
   serializeJsonLd,
 } from '@/lib/seo/metadata';
+import { buildStaticAndFallbackPaths } from '@/pages/sitemap.xml';
 import type { Property } from '@/types/database';
 
 describe('Security helpers', () => {
@@ -71,5 +73,27 @@ describe('SEO & honesty guards', () => {
     expect(buildCanonicalUrl('https://mysite.in/', '/buy/')).toBe('https://mysite.in/buy/');
     expect(buildRobotsContent(false, false)).toBe('noindex, nofollow');
     expect(serializeJsonLd({ x: '</script>' })).toContain('\\u003c/script>');
+  });
+});
+
+describe('Sitemap coverage', () => {
+  it('includes /calculators/ and /compare/ in static public paths', () => {
+    const paths = buildStaticAndFallbackPaths(true);
+    expect(paths).toContain('/');
+    expect(paths).toContain('/new-projects/');
+    expect(paths).toContain('/calculators/');
+    expect(paths).toContain('/compare/');
+    for (const guide of STARTER_GUIDES) {
+      expect(paths).not.toContain(`/blog/${guide.slug}/`);
+    }
+  });
+
+  it('appends starter guide blog URLs when database posts are empty', () => {
+    const paths = buildStaticAndFallbackPaths(false);
+    expect(paths).toContain('/calculators/');
+    expect(paths).toContain('/compare/');
+    for (const guide of STARTER_GUIDES) {
+      expect(paths).toContain(`/blog/${guide.slug}/`);
+    }
   });
 });

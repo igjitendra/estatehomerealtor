@@ -155,7 +155,15 @@ export async function searchPublishedProperties(
 
     if (localityId) query = query.eq('locality_id', localityId);
     if (filters.category) query = query.eq('property_category', filters.category);
-    if (filters.listing_type) query = query.eq('listing_type', filters.listing_type);
+    if (filters.listing_types?.length) {
+      if (filters.listing_type && filters.listing_types.includes(filters.listing_type)) {
+        query = query.eq('listing_type', filters.listing_type);
+      } else {
+        query = query.in('listing_type', filters.listing_types);
+      }
+    } else if (filters.listing_type) {
+      query = query.eq('listing_type', filters.listing_type);
+    }
     if (filters.possession) query = query.eq('possession_status', filters.possession);
     if (filters.furnishing) query = query.eq('furnishing_status', filters.furnishing);
     if (typeof filters.bedrooms === 'number') {
