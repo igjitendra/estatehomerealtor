@@ -1,0 +1,111 @@
+---
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import CalculatorWidget from '@/components/calculators/CalculatorWidget.astro';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import { buildFaqJsonLd } from '@/lib/seo/metadata';
+import { fetchSiteConfig } from '@/lib/supabase/queries';
+import type { FaqItem } from '@/types/database';
+
+const config = await fetchSiteConfig();
+
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'EMI & Landed Cost Calculator', path: '/calculators/' },
+];
+
+const faqs: FaqItem[] = [
+  {
+    question: 'How does Maharashtra stamp duty differ for male, female, and joint buyers?',
+    answer:
+      'Maharashtra generally applies a base stamp duty percentage (commonly 6% in Mumbai) with a concession option for women homebuyers on qualifying residential properties, subject to state notification conditions and lock-in or cap rules. Keep the stamp duty percentage editable above to reflect your exact agreement structure.',
+  },
+  {
+    question: 'Why is the Maharashtra property registration fee capped at ₹30,000?',
+    answer:
+      'In Maharashtra, registration is typically 1% of the property consideration value, capped at ₹30,000 for properties valued at ₹30 Lakh and above. Properties below ₹30 Lakh pay 1% of the agreement value.',
+  },
+  {
+    question: 'When does GST apply on a Mumbai apartment purchase?',
+    answer:
+      'Ready-to-move properties that have already received an Occupation Certificate (OC) and resale units generally do not attract GST. Under-construction residential units typically carry GST (commonly 5% for non-affordable housing or 1% for qualifying affordable units, without ITC). Confirm exact GST terms on your developer payment schedule.',
+  },
+  {
+    question: 'What else should I budget beyond carpet-area agreement value?',
+    answer:
+      'Beyond the base agreement value, Central Mumbai buyers typically budget for stamp duty, registration, applicable GST on under-construction homes, society share/transfer deposits, club or parking charges where applicable, and independent legal verification fees.',
+  },
+];
+---
+
+<PublicLayout
+  meta={{
+    title: `Home Loan EMI & Maharashtra Landed Cost Calculator | ${config.siteName}`,
+    description:
+      'Estimate monthly home loan EMI, Maharashtra stamp duty, ₹30,000-capped registration fee, applicable GST, and total landed property budget for Central Mumbai.',
+    canonicalPath: '/calculators/',
+  }}
+  breadcrumbs={breadcrumbs}
+  jsonLd={[buildFaqJsonLd(faqs)]}
+>
+  <section class="relative overflow-hidden bg-[var(--color-navy-950)] py-14 text-white sm:py-18">
+    <div class="container-site max-w-4xl">
+      <p class="text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-gold-400)]">
+        Buyer Budgeting Tool
+      </p>
+      <h1 class="mt-3 font-display text-3xl font-semibold text-white sm:text-5xl">
+        Home Loan EMI &amp; Maharashtra Landed Cost Calculator
+      </h1>
+      <p class="mt-4 max-w-2xl text-base leading-relaxed text-[#d9d4c9] sm:text-lg">
+        Model monthly home loan repayments alongside Maharashtra stamp duty, registration fees,
+        and under-construction GST before shortlisting Central Mumbai homes.
+      </p>
+    </div>
+  </section>
+
+  <div class="container-site py-10 sm:py-14">
+    <Breadcrumbs items={breadcrumbs} />
+
+    <CalculatorWidget />
+
+    <!-- Budgeting Guidance & FAQs -->
+    <section aria-labelledby="calc-guidance-heading" class="mt-14 sm:mt-16">
+      <div class="max-w-2xl">
+        <p class="eyebrow">Central Mumbai Budgeting Notes</p>
+        <h2
+          id="calc-guidance-heading"
+          class="mt-2 font-display text-2xl font-semibold text-[var(--color-navy-900)] sm:text-3xl"
+        >
+          Understanding Stamp Duty, Registration &amp; Carpet-Area Budgeting
+        </h2>
+      </div>
+
+      <div class="mt-8 grid gap-6 md:grid-cols-2">
+        {faqs.map((faq) => (
+          <article class="card-elevated p-6">
+            <h3 class="font-display text-lg font-semibold text-[var(--color-navy-900)]">
+              {faq.question}
+            </h3>
+            <p class="mt-2.5 text-sm leading-relaxed text-[var(--color-slate-muted)]">
+              {faq.answer}
+            </p>
+          </article>
+        ))}
+      </div>
+
+      <div class="mt-10 flex flex-col items-start justify-between gap-5 rounded-xl border border-[var(--color-sand-border)] bg-[var(--color-sand)] p-6 sm:flex-row sm:items-center sm:p-8">
+        <div class="max-w-xl">
+          <h2 class="font-display text-xl font-semibold text-[var(--color-navy-900)]">
+            Ready to shortlist within your target landed budget?
+          </h2>
+          <p class="mt-1.5 text-sm text-[var(--color-slate-muted)]">
+            Explore active Central Mumbai residences or share your configuration and budget brief for curated options.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <a href="/buy/" class="btn-primary">Browse Listings</a>
+          <a href="/property-requirement/" class="btn-outline">Share Requirement</a>
+        </div>
+      </div>
+    </section>
+  </div>
+</PublicLayout>

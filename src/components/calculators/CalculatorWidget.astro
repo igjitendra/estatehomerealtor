@@ -1,0 +1,702 @@
+---
+import {
+  calculateMaharashtraLandedCost,
+  calculateMonthlyEmi,
+  getDefaultStampDutyPct,
+  type BuyerCategory,
+} from '@/lib/calculators';
+import { formatInrPrice } from '@/lib/format';
+
+interface Props {
+  initialPrice?: number;
+  initialUnderConstruction?: boolean;
+  propertyTitle?: string;
+}
+
+const {
+  initialPrice = 20000000,
+  initialUnderConstruction = false,
+  propertyTitle,
+} = Astro.props;
+
+const uid = `calc-${crypto.randomUUID().slice(0, 8)}`;
+
+const defaultPrice =
+  typeof initialPrice === 'number' && Number.isFinite(initialPrice) && initialPrice > 0
+    ? Math.round(initialPrice)
+    : 20000000;
+const defaultDownPaymentPct = 20;
+const defaultInterestRatePct = 8.6;
+const defaultTenureYears = 20;
+const defaultBuyerCategory: BuyerCategory = 'male';
+const defaultStampDutyPct = getDefaultStampDutyPct(defaultBuyerCategory);
+const defaultGstPct = 5;
+const defaultOtherCharges = 0;
+
+const initialDownPaymentInr = Math.round((defaultPrice * defaultDownPaymentPct) / 100);
+const initialPrincipalInr = Math.max(0, defaultPrice - initialDownPaymentInr);
+
+const initialEmi = calculateMonthlyEmi({
+  principalInr: initialPrincipalInr,
+  annualRatePct: defaultInterestRatePct,
+  tenureYears: defaultTenureYears,
+});
+
+const initialLanded = calculateMaharashtraLandedCost({
+  propertyPriceInr: defaultPrice,
+  buyerCategory: defaultBuyerCategory,
+  isUnderConstruction: initialUnderConstruction,
+  stampDutyRatePct: defaultStampDutyPct,
+  gstRatePct: defaultGstPct,
+  otherChargesInr: defaultOtherCharges,
+});
+
+const fmtExact = (amount: number): string => `₹${Math.round(amount).toLocaleString('en-IN')}`;
+
+const sliderPriceMin = 2000000;
+const sliderPriceMax = 150000000;
+const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, defaultPrice));
+---
+
+<section
+  data-calculator-widget
+  aria-label="Home Loan EMI and Maharashtra Landed Cost Calculator"
+  class="grid gap-6 lg:grid-cols-12 lg:items-start"
+>
+  <!-- Left Panel: Inputs -->
+  <div class="rounded-xl border border-[var(--color-sand-border)] bg-white p-5 shadow-xs sm:p-8 lg:col-span-7">
+    <div class="border-b border-[var(--color-sand-border)] pb-4">
+      <h2 class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+        Loan &amp; Purchase Assumptions
+      </h2>
+      <p class="mt-1.5 text-sm text-[var(--color-slate-muted)]">
+        Adjust property price, loan terms, and Maharashtra statutory rates to model monthly EMI and total upfront outlay.
+      </p>
+      {propertyTitle && (
+        <p class="mt-3 rounded-md bg-[var(--color-sand)] px-3.5 py-2 text-xs font-medium text-[var(--color-navy-900)]">
+          Modelling for: {propertyTitle}
+        </p>
+      )}
+    </div>
+
+    <div class="mt-6 space-y-6">
+      <!-- Property Price -->
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <label for={`${uid}-price`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+            Property Agreement Price (₹)
+          </label>
+          <span
+            data-calc-price-badge
+            class="rounded bg-[var(--color-sand)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--color-navy-900)]"
+          >
+            {formatInrPrice(defaultPrice)}
+          </span>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-12 sm:items-center">
+          <div class="sm:col-span-5">
+            <input
+              id={`${uid}-price`}
+              data-calc-input="price"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              step="100000"
+              value={defaultPrice}
+              class="w-full tabular-nums"
+            />
+          </div>
+          <div class="sm:col-span-7">
+            <label for={`${uid}-price-range`} class="visually-hidden">
+              Property Agreement Price Slider
+            </label>
+            <input
+              id={`${uid}-price-range`}
+              data-calc-range="price"
+              type="range"
+              min={sliderPriceMin}
+              max={sliderPriceMax}
+              step="500000"
+              value={sliderPriceVal}
+              class="calc-range w-full"
+            />
+            <div class="flex justify-between text-[0.7rem] tabular-nums text-[var(--color-slate-muted)]">
+              <span>₹20 Lakh</span>
+              <span>₹15 Cr</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Down Payment % -->
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <label for={`${uid}-down-pct`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+            Down Payment (%)
+          </label>
+          <span class="text-xs font-medium tabular-nums text-[var(--color-slate-muted)]">
+            Contribution:{' '}
+            <strong data-calc-down-amount class="text-[var(--color-navy-900)]">
+              {fmtExact(initialDownPaymentInr)} ({formatInrPrice(initialDownPaymentInr)})
+            </strong>
+          </span>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-12 sm:items-center">
+          <div class="sm:col-span-5">
+            <input
+              id={`${uid}-down-pct`}
+              data-calc-input="downPaymentPct"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              max="100"
+              step="0.5"
+              value={defaultDownPaymentPct}
+              class="w-full tabular-nums"
+            />
+          </div>
+          <div class="sm:col-span-7">
+            <label for={`${uid}-down-range`} class="visually-hidden">
+              Down Payment Percentage Slider
+            </label>
+            <input
+              id={`${uid}-down-range`}
+              data-calc-range="downPaymentPct"
+              type="range"
+              min="0"
+              max="90"
+              step="1"
+              value={defaultDownPaymentPct}
+              class="calc-range w-full"
+            />
+            <div class="flex justify-between text-[0.7rem] tabular-nums text-[var(--color-slate-muted)]">
+              <span>0%</span>
+              <span>90%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interest Rate & Tenure -->
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div class="space-y-2">
+          <label for={`${uid}-rate`} class="block text-sm font-semibold text-[var(--color-navy-900)]">
+            Interest Rate (% p.a.)
+          </label>
+          <input
+            id={`${uid}-rate`}
+            data-calc-input="interestRatePct"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            max="30"
+            step="0.05"
+            value={defaultInterestRatePct}
+            class="w-full tabular-nums"
+          />
+          <label for={`${uid}-rate-range`} class="visually-hidden">
+            Interest Rate Slider
+          </label>
+          <input
+            id={`${uid}-rate-range`}
+            data-calc-range="interestRatePct"
+            type="range"
+            min="0"
+            max="18"
+            step="0.1"
+            value={defaultInterestRatePct}
+            class="calc-range w-full"
+          />
+          <div class="flex justify-between text-[0.7rem] tabular-nums text-[var(--color-slate-muted)]">
+            <span>0%</span>
+            <span>18%</span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label for={`${uid}-tenure`} class="block text-sm font-semibold text-[var(--color-navy-900)]">
+            Loan Tenure (Years)
+          </label>
+          <input
+            id={`${uid}-tenure`}
+            data-calc-input="tenureYears"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="40"
+            step="1"
+            value={defaultTenureYears}
+            class="w-full tabular-nums"
+          />
+          <label for={`${uid}-tenure-range`} class="visually-hidden">
+            Loan Tenure Slider
+          </label>
+          <input
+            id={`${uid}-tenure-range`}
+            data-calc-range="tenureYears"
+            type="range"
+            min="1"
+            max="35"
+            step="1"
+            value={defaultTenureYears}
+            class="calc-range w-full"
+          />
+          <div class="flex justify-between text-[0.7rem] tabular-nums text-[var(--color-slate-muted)]">
+            <span>1 yr</span>
+            <span>35 yrs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Maharashtra Statutory Charges -->
+      <div class="border-t border-[var(--color-sand-border)] pt-6">
+        <h3 class="font-display text-lg font-semibold text-[var(--color-navy-900)]">
+          Maharashtra Stamp Duty, Registration &amp; GST
+        </h3>
+        <p class="mt-1 text-xs text-[var(--color-slate-muted)]">
+          Rates remain editable below so you can match current Maharashtra circulars or builder demand schedules.
+        </p>
+
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <div class="flex flex-col gap-1.5">
+            <label for={`${uid}-buyer-cat`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+              Buyer Category
+            </label>
+            <select id={`${uid}-buyer-cat`} data-calc-input="buyerCategory" class="w-full">
+              <option value="male" selected>Male Buyer (6% default)</option>
+              <option value="female">Female Buyer (5% default)</option>
+              <option value="joint">Joint Ownership (5.5% default)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for={`${uid}-stamp`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+              Stamp Duty (%)
+            </label>
+            <input
+              id={`${uid}-stamp`}
+              data-calc-input="stampDutyPct"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              max="20"
+              step="0.1"
+              value={defaultStampDutyPct}
+              class="w-full tabular-nums"
+            />
+            <button
+              type="button"
+              data-calc-reset-stamp
+              hidden
+              class="inline-flex min-h-[48px] items-center self-start px-1 text-xs font-semibold text-[var(--color-gold-600)] underline underline-offset-2 hover:text-[var(--color-navy-900)]"
+            >
+              Reset to category default
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-4 grid gap-4 sm:grid-cols-2 sm:items-start">
+          <div class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold text-[var(--color-navy-900)]">Construction Stage</span>
+            <label
+              for={`${uid}-under-construction`}
+              class="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-md border border-[#c9c1b2] bg-[var(--color-cream)] px-3.5 py-2 text-sm text-[var(--color-navy-900)] transition-colors hover:border-[var(--color-navy-700)]"
+            >
+              <input
+                id={`${uid}-under-construction`}
+                data-calc-input="isUnderConstruction"
+                type="checkbox"
+                checked={initialUnderConstruction}
+              />
+              <span class="font-medium">Under-construction property (apply GST)</span>
+            </label>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for={`${uid}-gst`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+              GST (%)
+            </label>
+            <input
+              id={`${uid}-gst`}
+              data-calc-input="gstPct"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              max="28"
+              step="0.5"
+              value={defaultGstPct}
+              disabled={!initialUnderConstruction}
+              class="w-full tabular-nums disabled:cursor-not-allowed disabled:bg-[var(--color-sand)] disabled:text-[var(--color-slate-muted)]"
+            />
+            <span data-calc-gst-hint class="text-xs text-[var(--color-slate-muted)]">
+              {initialUnderConstruction
+                ? 'Editable GST rate applied to agreement value.'
+                : '0% applied for ready-to-move / OC-received resale.'}
+            </span>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-col gap-1.5">
+          <label for={`${uid}-other`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+            Other Charges (₹)
+          </label>
+          <input
+            id={`${uid}-other`}
+            data-calc-input="otherCharges"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            step="10000"
+            value={defaultOtherCharges}
+            class="w-full tabular-nums"
+          />
+          <span class="text-xs text-[var(--color-slate-muted)]">
+            Optional allowance for society transfer fees, legal documentation, or utility deposits.
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel: Live Summary -->
+  <aside
+    aria-live="polite"
+    aria-atomic="false"
+    class="rounded-xl border border-[var(--color-navy-800)] bg-[var(--color-navy-950)] p-6 text-[#f2efe8] shadow-sm sm:p-8 lg:col-span-5"
+  >
+    <div class="border-b border-white/15 pb-5">
+      <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-gold-400)]">
+        Estimated Monthly Outflow
+      </p>
+      <div class="mt-2 flex items-baseline gap-2">
+        <p
+          data-calc-out="monthlyEmi"
+          class="font-display text-4xl font-semibold tracking-tight tabular-nums text-white sm:text-[2.65rem]"
+        >
+          {fmtExact(initialEmi.monthlyEmi)}
+        </p>
+        <span class="text-sm text-[#c9c5bb]">/ month</span>
+      </div>
+      <p class="mt-1.5 text-xs text-[#c9c5bb]">
+        Loan of <span data-calc-out="loanCompact" class="font-semibold text-white">{formatInrPrice(initialEmi.principalInr)}</span>{' '}
+        at <span data-calc-out="rateDisplay" class="tabular-nums">{defaultInterestRatePct}%</span> for{' '}
+        <span data-calc-out="tenureDisplay" class="tabular-nums">{defaultTenureYears}</span> yrs
+      </p>
+    </div>
+
+    <!-- Loan Breakdown -->
+    <dl class="mt-5 space-y-3 text-sm">
+      <div class="flex items-baseline justify-between gap-4">
+        <dt class="text-[#c9c5bb]">Loan Amount (Principal)</dt>
+        <dd class="text-right tabular-nums">
+          <span data-calc-out="loanAmount" class="font-semibold text-white">{fmtExact(initialEmi.principalInr)}</span>
+        </dd>
+      </div>
+      <div class="flex items-baseline justify-between gap-4">
+        <dt class="text-[#c9c5bb]">Total Interest Payable</dt>
+        <dd class="text-right tabular-nums">
+          <span data-calc-out="totalInterest" class="font-semibold text-white">{fmtExact(initialEmi.totalInterest)}</span>
+          <span data-calc-out="totalInterestCompact" class="block text-xs text-[#a9a499]">
+            {formatInrPrice(initialEmi.totalInterest)}
+          </span>
+        </dd>
+      </div>
+      <div class="flex items-baseline justify-between gap-4">
+        <dt class="text-[#c9c5bb]">Total Loan Repayment</dt>
+        <dd class="text-right tabular-nums">
+          <span data-calc-out="totalLoanPayment" class="font-semibold text-white">{fmtExact(initialEmi.totalPayment)}</span>
+        </dd>
+      </div>
+    </dl>
+
+    <!-- Maharashtra Landed Cost Breakdown -->
+    <div class="mt-6 border-t border-white/15 pt-5">
+      <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-gold-400)]">
+        Maharashtra Landed Cost Breakdown
+      </p>
+
+      <dl class="mt-3.5 space-y-3 text-sm">
+        <div class="flex items-baseline justify-between gap-4">
+          <dt class="text-[#c9c5bb]">Agreement Value</dt>
+          <dd data-calc-out="propertyPrice" class="text-right font-semibold tabular-nums text-white">
+            {fmtExact(initialLanded.propertyPriceInr)}
+          </dd>
+        </div>
+
+        <div class="flex items-baseline justify-between gap-4">
+          <dt class="text-[#c9c5bb]">
+            Estimated Stamp Duty (<span data-calc-out="stampPctDisplay" class="tabular-nums">{initialLanded.stampDutyRatePct}%</span>)
+          </dt>
+          <dd class="text-right tabular-nums">
+            <span data-calc-out="stampDuty" class="font-semibold text-white">{fmtExact(initialLanded.stampDutyInr)}</span>
+            <span data-calc-out="stampDutyCompact" class="block text-xs text-[#a9a499]">
+              {formatInrPrice(initialLanded.stampDutyInr)}
+            </span>
+          </dd>
+        </div>
+
+        <div class="flex items-baseline justify-between gap-4">
+          <dt class="text-[#c9c5bb]">
+            Registration Fee
+            <span data-calc-out="regNote" class="block text-xs text-[#a9a499]">
+              {initialLanded.registrationFeeInr >= 30000
+                ? '1% capped at ₹30,000 in Maharashtra'
+                : '1% of value (₹30,000 Maharashtra cap)'}
+            </span>
+          </dt>
+          <dd data-calc-out="registrationFee" class="shrink-0 text-right font-semibold tabular-nums text-white">
+            {fmtExact(initialLanded.registrationFeeInr)}
+          </dd>
+        </div>
+
+        <div class="flex items-baseline justify-between gap-4">
+          <dt class="text-[#c9c5bb]">
+            Estimated GST (<span data-calc-out="gstPctDisplay" class="tabular-nums">{initialLanded.gstRatePct}%</span>)
+          </dt>
+          <dd data-calc-out="gstAmount" class="text-right font-semibold tabular-nums text-white">
+            {fmtExact(initialLanded.gstInr)}
+          </dd>
+        </div>
+
+        <div class="flex items-baseline justify-between gap-4">
+          <dt class="text-[#c9c5bb]">Other Charges</dt>
+          <dd data-calc-out="otherCharges" class="text-right font-semibold tabular-nums text-white">
+            {fmtExact(initialLanded.otherChargesInr)}
+          </dd>
+        </div>
+      </dl>
+    </div>
+
+    <!-- Total Estimated Landed Cost -->
+    <div class="mt-6 rounded-lg border border-[var(--color-gold-500)]/45 bg-[var(--color-navy-900)] p-4">
+      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#dcd6c9]">
+        Total Estimated Landed Cost
+      </p>
+      <div class="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
+        <p
+          data-calc-out="totalLandedCompact"
+          class="font-display text-2xl font-semibold tabular-nums text-[var(--color-gold-400)] sm:text-3xl"
+        >
+          {formatInrPrice(initialLanded.totalEstimatedCostInr)}
+        </p>
+        <p data-calc-out="totalLandedExact" class="text-sm font-medium tabular-nums text-[#dcd6c9]">
+          {fmtExact(initialLanded.totalEstimatedCostInr)}
+        </p>
+      </div>
+    </div>
+
+    <div class="mt-6">
+      <a href="/property-requirement/" class="btn-gold w-full">
+        Share Requirement in This Budget
+      </a>
+    </div>
+
+    <p class="mt-5 border-t border-white/10 pt-4 text-xs leading-relaxed text-[#b8b4aa]">
+      <strong class="font-semibold text-[#e7e4dc]">Indicative Estimates Only:</strong> Figures above are for
+      preliminary budgeting. Stamp duty rates, women-buyer concessions, Maharashtra registration rules, GST
+      eligibility, and bank lending rates vary by project, agreement date, and applicant profile. Verify exact
+      payable amounts with a qualified advocate, chartered accountant, or lending bank before committing funds.
+    </p>
+  </aside>
+</section>
+
+<style>
+  [data-calculator-widget] .calc-range {
+    min-height: 48px;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    box-shadow: none;
+    accent-color: var(--color-navy-900);
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  import {
+    calculateMaharashtraLandedCost,
+    calculateMonthlyEmi,
+    getDefaultStampDutyPct,
+    type BuyerCategory,
+  } from '@/lib/calculators';
+  import { formatInrPrice } from '@/lib/format';
+
+  const formatExact = (amount: number): string => `₹${Math.round(amount).toLocaleString('en-IN')}`;
+
+  const parseNonNegative = (raw: string, fallback = 0): number => {
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed < 0) return fallback;
+    return parsed;
+  };
+
+  const clamp = (val: number, min: number, max: number): number =>
+    Math.min(max, Math.max(min, val));
+
+  for (const widget of document.querySelectorAll<HTMLElement>('[data-calculator-widget]')) {
+    if (widget.dataset.bound === 'true') continue;
+    widget.dataset.bound = 'true';
+
+    const priceInput = widget.querySelector<HTMLInputElement>('[data-calc-input="price"]');
+    const priceRange = widget.querySelector<HTMLInputElement>('[data-calc-range="price"]');
+    const downPctInput = widget.querySelector<HTMLInputElement>('[data-calc-input="downPaymentPct"]');
+    const downPctRange = widget.querySelector<HTMLInputElement>('[data-calc-range="downPaymentPct"]');
+    const rateInput = widget.querySelector<HTMLInputElement>('[data-calc-input="interestRatePct"]');
+    const rateRange = widget.querySelector<HTMLInputElement>('[data-calc-range="interestRatePct"]');
+    const tenureInput = widget.querySelector<HTMLInputElement>('[data-calc-input="tenureYears"]');
+    const tenureRange = widget.querySelector<HTMLInputElement>('[data-calc-range="tenureYears"]');
+    const buyerCatSelect = widget.querySelector<HTMLSelectElement>('[data-calc-input="buyerCategory"]');
+    const stampInput = widget.querySelector<HTMLInputElement>('[data-calc-input="stampDutyPct"]');
+    const resetStampBtn = widget.querySelector<HTMLButtonElement>('[data-calc-reset-stamp]');
+    const underConstCheckbox = widget.querySelector<HTMLInputElement>('[data-calc-input="isUnderConstruction"]');
+    const gstInput = widget.querySelector<HTMLInputElement>('[data-calc-input="gstPct"]');
+    const gstHint = widget.querySelector<HTMLElement>('[data-calc-gst-hint]');
+    const otherInput = widget.querySelector<HTMLInputElement>('[data-calc-input="otherCharges"]');
+
+    const priceBadge = widget.querySelector<HTMLElement>('[data-calc-price-badge]');
+    const downAmountEl = widget.querySelector<HTMLElement>('[data-calc-down-amount]');
+
+    const setOut = (key: string, text: string) => {
+      const el = widget.querySelector<HTMLElement>(`[data-calc-out="${key}"]`);
+      if (el) el.textContent = text;
+    };
+
+    let stampDutyOverridden = false;
+
+    const getBuyerCategory = (): BuyerCategory => {
+      const val = buyerCatSelect?.value;
+      if (val === 'female' || val === 'joint' || val === 'male') return val;
+      return 'male';
+    };
+
+    const syncResetButton = (category: BuyerCategory, currentPct: number) => {
+      if (!resetStampBtn) return;
+      const defaultPct = getDefaultStampDutyPct(category);
+      resetStampBtn.hidden = !stampDutyOverridden || Math.abs(currentPct - defaultPct) < 0.001;
+    };
+
+    const syncRangeFromInput = (input: HTMLInputElement | null, range: HTMLInputElement | null) => {
+      if (!input || !range) return;
+      const min = Number(range.min);
+      const max = Number(range.max);
+      const val = parseNonNegative(input.value, min);
+      range.value = String(clamp(val, min, max));
+    };
+
+    const recalculate = () => {
+      const price = parseNonNegative(priceInput?.value ?? '0');
+      const downPct = clamp(parseNonNegative(downPctInput?.value ?? '0'), 0, 100);
+      const ratePct = parseNonNegative(rateInput?.value ?? '0');
+      const tenureYears = parseNonNegative(tenureInput?.value ?? '0');
+      const buyerCategory = getBuyerCategory();
+      const stampDutyPct = parseNonNegative(
+        stampInput?.value ?? String(getDefaultStampDutyPct(buyerCategory)),
+      );
+      const isUnderConstruction = Boolean(underConstCheckbox?.checked);
+      const gstPct = parseNonNegative(gstInput?.value ?? '5');
+      const otherCharges = parseNonNegative(otherInput?.value ?? '0');
+
+      const downPaymentInr = Math.round((price * downPct) / 100);
+      const principalInr = Math.max(0, price - downPaymentInr);
+
+      const emi = calculateMonthlyEmi({
+        principalInr,
+        annualRatePct: ratePct,
+        tenureYears,
+      });
+
+      const landed = calculateMaharashtraLandedCost({
+        propertyPriceInr: price,
+        buyerCategory,
+        isUnderConstruction,
+        stampDutyRatePct: stampDutyPct,
+        gstRatePct: gstPct,
+        otherChargesInr: otherCharges,
+      });
+
+      if (priceBadge) priceBadge.textContent = formatInrPrice(price);
+      if (downAmountEl) {
+        downAmountEl.textContent = `${formatExact(downPaymentInr)} (${formatInrPrice(downPaymentInr)})`;
+      }
+
+      if (gstInput) gstInput.disabled = !isUnderConstruction;
+      if (gstHint) {
+        gstHint.textContent = isUnderConstruction
+          ? 'Editable GST rate applied to agreement value.'
+          : '0% applied for ready-to-move / OC-received resale.';
+      }
+
+      syncResetButton(buyerCategory, stampDutyPct);
+
+      setOut('monthlyEmi', formatExact(emi.monthlyEmi));
+      setOut('loanCompact', formatInrPrice(emi.principalInr));
+      setOut('rateDisplay', `${ratePct}%`);
+      setOut('tenureDisplay', `${Math.round(tenureYears)}`);
+      setOut('loanAmount', formatExact(emi.principalInr));
+      setOut('totalInterest', formatExact(emi.totalInterest));
+      setOut('totalInterestCompact', formatInrPrice(emi.totalInterest));
+      setOut('totalLoanPayment', formatExact(emi.totalPayment));
+
+      setOut('propertyPrice', formatExact(landed.propertyPriceInr));
+      setOut('stampPctDisplay', `${landed.stampDutyRatePct}%`);
+      setOut('stampDuty', formatExact(landed.stampDutyInr));
+      setOut('stampDutyCompact', formatInrPrice(landed.stampDutyInr));
+      setOut('registrationFee', formatExact(landed.registrationFeeInr));
+      setOut(
+        'regNote',
+        landed.registrationFeeInr >= 30000
+          ? '1% capped at ₹30,000 in Maharashtra'
+          : '1% of value (₹30,000 Maharashtra cap)',
+      );
+      setOut('gstPctDisplay', `${landed.gstRatePct}%`);
+      setOut('gstAmount', formatExact(landed.gstInr));
+      setOut('otherCharges', formatExact(landed.otherChargesInr));
+      setOut('totalLandedCompact', formatInrPrice(landed.totalEstimatedCostInr));
+      setOut('totalLandedExact', formatExact(landed.totalEstimatedCostInr));
+    };
+
+    const bindPairedControl = (
+      input: HTMLInputElement | null,
+      range: HTMLInputElement | null,
+    ) => {
+      input?.addEventListener('input', () => {
+        syncRangeFromInput(input, range);
+        recalculate();
+      });
+      range?.addEventListener('input', () => {
+        if (input) input.value = range.value;
+        recalculate();
+      });
+    };
+
+    bindPairedControl(priceInput, priceRange);
+    bindPairedControl(downPctInput, downPctRange);
+    bindPairedControl(rateInput, rateRange);
+    bindPairedControl(tenureInput, tenureRange);
+
+    buyerCatSelect?.addEventListener('change', () => {
+      if (!stampDutyOverridden && stampInput) {
+        stampInput.value = String(getDefaultStampDutyPct(getBuyerCategory()));
+      }
+      recalculate();
+    });
+
+    stampInput?.addEventListener('input', () => {
+      stampDutyOverridden = true;
+      recalculate();
+    });
+
+    resetStampBtn?.addEventListener('click', () => {
+      stampDutyOverridden = false;
+      if (stampInput) {
+        stampInput.value = String(getDefaultStampDutyPct(getBuyerCategory()));
+      }
+      recalculate();
+    });
+
+    underConstCheckbox?.addEventListener('change', recalculate);
+    gstInput?.addEventListener('input', recalculate);
+    otherInput?.addEventListener('input', recalculate);
+
+    recalculate();
+  }
+</script>
