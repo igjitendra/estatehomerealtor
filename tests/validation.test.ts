@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildPropertyPatchUpdate,
   buyerEnquirySchema,
   nriEnquirySchema,
   parseSearchParams,
@@ -216,5 +217,162 @@ describe('Property search & upload validation', () => {
     if (!builtUpTooSmall.success) {
       expect(builtUpTooSmall.error.issues[0]?.path).toEqual(['built_up_area']);
     }
+  });
+});
+
+describe('buildPropertyPatchUpdate', () => {
+  const baseBody = {
+    title: '2 BHK Resale Flat in Wadala East',
+    locality_id: '11111111-1111-4111-8111-111111111111',
+    property_category: 'residential',
+    listing_type: 'resale',
+    publication_status: 'published',
+    availability_status: 'under_offer',
+    price_visibility: 'contact_for_price',
+    address_public: false,
+    rera_verified: false,
+    featured: false,
+    description: 'Updated description',
+  };
+
+  it('omits absent non-form fields while setting cleared form-owned optional fields to null', () => {
+    const parsed = propertyUpsertSchema.safeParse(baseBody);
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+
+    const update = buildPropertyPatchUpdate(
+      baseBody,
+      parsed.data,
+      { published_at: '2026-01-15T10:00:00.000Z' },
+      '2026-12-24T00:00:00.000Z',
+    );
+
+    // Non-form fields omitted from rawBody MUST NOT be present on update object
+    for (const key of [
+      'construction_status',
+      'possession_date',
+      'builder_id',
+      'connectivity_details',
+      'canonical_url',
+      'robots_index',
+      'slug',
+    ]) {
+      expect(Object.prototype.hasOwnProperty.call(update, key), `Unexpected key: ${key}`).toBe(
+        false,
+      );
+    }
+
+    // Form-owned optional fields omitted when cleared in the form MUST be null
+    for (const key of [
+      'address',
+      'price',
+      'bedrooms',
+      'bathrooms',
+      'balconies',
+      'carpet_area',
+      'built_up_area',
+      'floor_number',
+      'total_floors',
+      'parking',
+      'furnishing_status',
+      'possession_status',
+      'rera_number',
+      'video_url',
+      'seo_title',
+      'seo_description',
+    ]) {
+      expect(Object.prototype.hasOwnProperty.call(update, key), `Missing key: ${key}`).toBe(true);
+      expect(update[key as keyof typeof update], `Expected ${key} to be null`).toBeNull();
+    }
+
+    expect(update.availability_status).toBe('under_offer');
+    expect(update.published_at).toBe('2026-01-15T10:00:00.000Z');
+  });
+
+  it('includes explicitly supplied non-form fields including robots_index: false and clearing builder_id', () => {
+    const rawBodyWithValues = {
+      ...baseBody,
+      construction_status: 'Superstructure complete',
+      possession_date: '2027-06-30',
+      builder_id: undefined,
+      connectivity_details: '5 min from Monorail',
+      canonical_url: 'https://estatehomerealtor.in/property/wadala-2bhk/',
+      robots_index: false,
+      slug: 'wadala-2bhk',
+    };
+    const parsedWithValues = propertyUpsertSchema.safeParse(rawBodyWithValues);
+    expect(parsedWithValues.success).toBe(true);
+    if (!parsedWithValues.success) return;
+
+    const updateValues = buildPropertyPatchUpdate(
+      rawBodyWithValues,
+      parsedWithValues.data,
+      { published_at: null },
+      '2026-12-24T00:00:00.000Z',
+    );
+
+    expect(updateValues.construction_status).toBe('Superstructure complete');
+    expect(updateValues.possession_date).toBe('2027-06-30');
+    expect(Object.prototype.hasOwnProperty.call(updateValues, 'builder_id')).toBe(true);
+    expect(updateValues.builder_id).toBeNull();
+    expect(updateValues.connectivity_details).toBe('5 min from Monorail');
+    expect(updateValues.canonical_url).toBe('https://estatehomerealtor.in/property/wadala-2bhk/');
+    expect(updateValues.robots_index).toBe(false);
+    expect(updateValues.slug).toBe('wadala-2bhk');
+
+    const rawBodyClearBuilder = {
+      ...baseBody,
+      builder_id: '',
+      possession_date: '',
+      canonical_url: '',
+      construction_status: '   ',
+      connectivity_details: '',
+    };
+    const parsedClear = propertyUpsertSchema.safeParse(rawBodyClearBuilder);
+    expect(parsedClear.success).toBe(true);
+    if (!parsedClear.success) return;
+
+    const updateClear = buildPropertyPatchUpdate(
+      rawBodyClearBuilder,
+      parsedClear.data,
+      { published_at: null },
+      '2026-12-24T00:00:00.000Z',
+    );
+    expect(updateClear.builder_id).toBeNull();
+    expect(updateClear.possession_date).toBeNull();
+    expect(updateClear.canonical_url).toBeNull();
+    expect(updateClear.construction_status).toBeNull();
+    expect(updateClear.connectivity_details).toBeNull();
+  });
+
+  it('preserves existing.published_at when published, sets nowIso when newly published, and clears when draft', () => {
+    const nowIso = '2026-12-24T01:00:00.000Z';
+    const existingTs = '2026-03-10T08:30:00.000Z';
+
+    const publishedParsed = propertyUpsertSchema.safeParse({
+      ...baseBody,
+      publication_status: 'published',
+    });
+    expect(publishedParsed.success).toBe(true);
+    if (!publishedParsed.success) return;
+
+    expect(
+      buildPropertyPatchUpdate(baseBody, publishedParsed.data, { published_at: existingTs }, nowIso)
+        .published_at,
+    ).toBe(existingTs);
+    expect(
+      buildPropertyPatchUpdate(baseBody, publishedParsed.data, { published_at: null }, nowIso)
+        .published_at,
+    ).toBe(nowIso);
+
+    const draftBody = { ...baseBody, publication_status: 'draft' };
+    const draftParsed = propertyUpsertSchema.safeParse(draftBody);
+    expect(draftParsed.success).toBe(true);
+    if (!draftParsed.success) return;
+
+    expect(
+      buildPropertyPatchUpdate(draftBody, draftParsed.data, { published_at: existingTs }, nowIso)
+        .published_at,
+    ).toBeNull();
   });
 });

@@ -245,6 +245,75 @@ export const propertyUpsertSchema = z
     },
   );
 
+export type PropertyUpsertInput = z.infer<typeof propertyUpsertSchema>;
+
+/**
+ * Builds the `properties` PATCH update payload while protecting fields that the
+ * `/admin/properties/` Edit form does not render.
+ *
+ * - Form-owned optional fields always write `?? null` so clearing them in the UI
+ *   (where `|| undefined` drops the key during JSON serialization) clears them in DB.
+ * - Non-form fields (`construction_status`, `possession_date`, `builder_id`,
+ *   `connectivity_details`, `canonical_url`, `robots_index`) are only included when
+ *   explicitly present as own properties on `rawBody`.
+ */
+export function buildPropertyPatchUpdate(
+  rawBody: Record<string, unknown>,
+  d: PropertyUpsertInput,
+  existing: { published_at: string | null },
+  nowIso: string = new Date().toISOString(),
+) {
+  const hasOwn = (key: string) => Object.prototype.hasOwnProperty.call(rawBody, key);
+  const publishedAt =
+    d.publication_status === 'published'
+      ? (existing.published_at ?? nowIso)
+      : null;
+
+  return {
+    title: d.title,
+    ...(d.slug ? { slug: d.slug } : {}),
+    description: d.description,
+    property_category: d.property_category,
+    listing_type: d.listing_type,
+    locality_id: d.locality_id,
+    address: d.address ?? null,
+    address_public: d.address_public,
+    price: d.price ?? null,
+    price_visibility: d.price_visibility,
+    bedrooms: d.bedrooms ?? null,
+    bathrooms: d.bathrooms ?? null,
+    balconies: d.balconies ?? null,
+    carpet_area: d.carpet_area ?? null,
+    built_up_area: d.built_up_area ?? null,
+    floor_number: d.floor_number ?? null,
+    total_floors: d.total_floors ?? null,
+    parking: d.parking ?? null,
+    furnishing_status: d.furnishing_status ?? null,
+    possession_status: d.possession_status ?? null,
+    ...(hasOwn('construction_status')
+      ? { construction_status: d.construction_status ?? null }
+      : {}),
+    ...(hasOwn('possession_date')
+      ? { possession_date: d.possession_date ?? null }
+      : {}),
+    ...(hasOwn('builder_id') ? { builder_id: d.builder_id ?? null } : {}),
+    rera_number: d.rera_number ?? null,
+    rera_verified: d.rera_verified,
+    ...(hasOwn('connectivity_details')
+      ? { connectivity_details: d.connectivity_details ?? null }
+      : {}),
+    video_url: d.video_url ?? null,
+    featured: d.featured,
+    availability_status: d.availability_status,
+    publication_status: d.publication_status,
+    seo_title: d.seo_title ?? null,
+    seo_description: d.seo_description ?? null,
+    ...(hasOwn('canonical_url') ? { canonical_url: d.canonical_url ?? null } : {}),
+    ...(hasOwn('robots_index') ? { robots_index: d.robots_index } : {}),
+    published_at: publishedAt,
+  };
+}
+
 export const leadUpdateSchema = z.object({
   lead_status: z
     .enum([

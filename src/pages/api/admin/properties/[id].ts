@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { dispatchN8nWebhook } from '@/lib/integrations/n8n';
 import { getAuthenticatedStaff } from '@/lib/supabase/client';
 import { getPublicStorageUrl } from '@/lib/supabase/queries';
-import { propertyUpsertSchema } from '@/lib/validation/schemas';
+import { buildPropertyPatchUpdate, propertyUpsertSchema } from '@/lib/validation/schemas';
 import type { PropertyAmenity, PropertyImage, PropertyPrivateDetails } from '@/types/database';
 
 const uuidSchema = z.string().uuid();
@@ -181,50 +181,11 @@ export const PATCH: APIRoute = async ({ params, request, cookies }) => {
     });
   }
 
-  const publishedAt =
-    d.publication_status === 'published'
-      ? (existing.published_at ?? new Date().toISOString())
-      : null;
+  const updatePayload = buildPropertyPatchUpdate(body, d, existing);
 
   const { data: updated, error } = await session.supabase
     .from('properties')
-    .update({
-      title: d.title,
-      ...(d.slug ? { slug: d.slug } : {}),
-      description: d.description,
-      property_category: d.property_category,
-      listing_type: d.listing_type,
-      locality_id: d.locality_id,
-      address: d.address ?? null,
-      address_public: d.address_public,
-      price: d.price ?? null,
-      price_visibility: d.price_visibility,
-      bedrooms: d.bedrooms ?? null,
-      bathrooms: d.bathrooms ?? null,
-      balconies: d.balconies ?? null,
-      carpet_area: d.carpet_area ?? null,
-      built_up_area: d.built_up_area ?? null,
-      floor_number: d.floor_number ?? null,
-      total_floors: d.total_floors ?? null,
-      parking: d.parking ?? null,
-      furnishing_status: d.furnishing_status ?? null,
-      possession_status: d.possession_status ?? null,
-      construction_status: d.construction_status ?? null,
-      possession_date: d.possession_date ?? null,
-      builder_id: d.builder_id ?? null,
-      rera_number: d.rera_number ?? null,
-      rera_verified: d.rera_verified,
-      connectivity_details: d.connectivity_details ?? null,
-      video_url: d.video_url ?? null,
-      featured: d.featured,
-      availability_status: d.availability_status,
-      publication_status: d.publication_status,
-      seo_title: d.seo_title ?? null,
-      seo_description: d.seo_description ?? null,
-      canonical_url: d.canonical_url ?? null,
-      robots_index: d.robots_index,
-      published_at: publishedAt,
-    })
+    .update(updatePayload)
     .eq('id', id)
     .select('id, slug, title, publication_status')
     .single();
