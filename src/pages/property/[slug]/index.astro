@@ -1,8 +1,10 @@
 ---
 import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import CalculatorWidget from '@/components/calculators/CalculatorWidget.astro';
 import LeadForm from '@/components/forms/LeadForm.astro';
 import PropertyCard from '@/components/property/PropertyCard.astro';
 import PublicLayout from '@/layouts/PublicLayout.astro';
+import type { ShortlistItem } from '@/lib/compare';
 import {
   AVAILABILITY_LABELS,
   formatArea,
@@ -21,6 +23,7 @@ import {
   getPublicStorageUrl,
   searchPublishedProperties,
 } from '@/lib/supabase/queries';
+import { parseSafeVideoEmbed } from '@/lib/video';
 
 const slug = Astro.params.slug ?? '';
 const property = await fetchPropertyBySlug(slug);
@@ -69,6 +72,95 @@ const waMessage =
       })
     : undefined;
 const waUrl = waMessage ? buildWhatsAppUrl(config.whatsappNumber, waMessage) : null;
+
+const floorPlanWaUrl =
+  property && canonicalUrl
+    ? buildWhatsAppUrl(
+        config.whatsappNumber,
+        `Hello, could you please share the floor plan for ${property.title} (Ref: ${property.reference_code}) in ${localityName}? ${canonicalUrl}`,
+      )
+    : null;
+
+const possessionLabel = property
+  ? property.possession_status
+    ? POSSESSION_STATUS_LABELS[property.possession_status]
+    : LISTING_TYPE_LABELS[property.listing_type]
+  : '';
+const furnishingLabel = property?.furnishing_status
+  ? FURNISHING_LABELS[property.furnishing_status]
+  : 'Not specified';
+
+const shortlistItem: ShortlistItem | null = property
+  ? {
+      id: property.id,
+      slug: property.slug,
+      referenceCode: property.reference_code,
+      title: property.title,
+      locality: localityName,
+      listingTypeLabel: LISTING_TYPE_LABELS[property.listing_type],
+      price: property.price_visibility === 'contact_for_price' ? null : property.price,
+      priceVisibility: property.price_visibility,
+      carpetArea: property.carpet_area,
+      bedrooms: property.bedrooms,
+      propertyCategory: property.property_category,
+      possessionLabel,
+      furnishingLabel,
+      parking: property.parking,
+      reraVerified: property.rera_verified,
+      reraNumber: property.rera_verified ? property.rera_number : null,
+      imageUrl: resolvedImages[0]?.url ?? null,
+      url: `/property/${property.slug}/`,
+    }
+  : null;
+
+const safeVideo = property ? parseSafeVideoEmbed(property.video_url) : null;
+const videoProviderLabels = {
+  youtube: 'YouTube (privacy-enhanced mode)',
+  vimeo: 'Vimeo',
+  cloudflare_stream: 'Cloudflare Stream',
+} as const;
+
+function getPublicFloorPlanInfo(rawPath: string | null | undefined): {
+  url: string;
+  isImage: boolean;
+} | null {
+  const trimmed = rawPath?.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      parsed.protocol !== 'https:' ||
+      parsed.username ||
+      parsed.password ||
+      parsed.pathname.includes('/private-documents/')
+    ) {
+      return null;
+    }
+    const isImage = /\.(png|jpe?g|webp|avif)$/i.test(parsed.pathname);
+    return { url: parsed.toString(), isImage };
+  } catch {
+    return null;
+  }
+}
+
+const hasFloorPlan = Boolean(property?.floor_plan_path?.trim());
+const publicFloorPlan = property ? getPublicFloorPlanInfo(property.floor_plan_path) : null;
+
+const calculatorInitialPrice =
+  property &&
+  property.price_visibility !== 'contact_for_price' &&
+  typeof property.price === 'number' &&
+  Number.isFinite(property.price) &&
+  property.price > 0
+    ? property.price
+    : 20000000;
+
+const isUnderConstruction = property
+  ? property.possession_status === 'under_construction' ||
+    property.possession_status === 'new_launch' ||
+    property.listing_type === 'under_construction' ||
+    property.listing_type === 'new_launch'
+  : false;
 
 const breadcrumbs = property
   ? [
@@ -123,6 +215,45 @@ const breadcrumbs = property
             <p class="mt-4 text-3xl font-bold tabular-nums text-[var(--color-navy-900)]">
               {formatInrPrice(property.price, property.price_visibility)}
             </p>
+            <div class="mt-4 flex flex-wrap items-center gap-2.5">
+              {shortlistItem && (
+                <button
+                  type="button"
+                  data-compare-toggle
+                  data-compare-id={property.id}
+                  data-compare-item={JSON.stringify(shortlistItem)}
+                  aria-pressed="false"
+                  class="inline-flex min-h-[48px] shrink-0 cursor-pointer items-center gap-2 rounded-md border border-[var(--color-sand-border)] bg-[var(--color-cream)] px-4 py-2 text-sm font-semibold text-[var(--color-navy-900)] transition-colors hover:border-[var(--color-navy-900)] hover:bg-[var(--color-sand)] aria-[pressed=true]:border-[var(--color-navy-900)] aria-[pressed=true]:bg-[var(--color-navy-900)] aria-[pressed=true]:text-white"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" stroke-linejoin="round" />
+                  </svg>
+                  <span data-compare-label>Save</span>
+                </button>
+              )}
+              <button
+                type="button"
+                data-share-property
+                data-share-title={property.title}
+                data-share-url={canonicalUrl ?? ''}
+                class="inline-flex min-h-[48px] shrink-0 cursor-pointer items-center gap-2 rounded-md border border-[var(--color-sand-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--color-navy-900)] transition-colors hover:border-[var(--color-navy-900)] hover:bg-[var(--color-sand)]"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="6" cy="12" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                </svg>
+                <span data-share-label>Share</span>
+              </button>
+              <span
+                data-share-status
+                role="status"
+                aria-live="polite"
+                class="text-xs font-medium text-[var(--color-navy-900)]"
+              ></span>
+            </div>
           </div>
 
           <!-- Gallery with native <dialog> lightbox -->
@@ -254,6 +385,94 @@ const breadcrumbs = property
             </section>
           )}
 
+          {safeVideo && (
+            <section aria-labelledby="video-tour-heading" class="space-y-3">
+              <h2 id="video-tour-heading" class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+                Video Tour
+              </h2>
+              <div class="aspect-video w-full overflow-hidden rounded-md border border-[var(--color-sand-border)] bg-[var(--color-navy-950)]">
+                <iframe
+                  src={safeVideo.embedUrl}
+                  title={`${property.title} video tour`}
+                  loading="lazy"
+                  referrerpolicy="strict-origin-when-cross-origin"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowfullscreen
+                  class="h-full w-full border-0"
+                ></iframe>
+              </div>
+              <p class="text-xs text-[var(--color-slate-muted)]">
+                Hosted via {videoProviderLabels[safeVideo.provider]}.
+              </p>
+            </section>
+          )}
+
+          {hasFloorPlan && (
+            <section
+              aria-labelledby="floor-plan-heading"
+              class="rounded-md border border-[var(--color-sand-border)] bg-white p-6"
+            >
+              <h2 id="floor-plan-heading" class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+                Floor Plan
+              </h2>
+              {publicFloorPlan ? (
+                <div class="mt-4 space-y-4">
+                  {publicFloorPlan.isImage && (
+                    <button
+                      type="button"
+                      data-open-lightbox={publicFloorPlan.url}
+                      data-open-lightbox-alt={`${property.title} floor plan`}
+                      class="block w-full overflow-hidden rounded border border-[var(--color-sand-border)] bg-[var(--color-cream)] p-2"
+                      aria-label="Open full-size floor plan"
+                    >
+                      <img
+                        src={publicFloorPlan.url}
+                        alt={`${property.title} floor plan`}
+                        loading="lazy"
+                        class="max-h-96 w-full object-contain"
+                      />
+                    </button>
+                  )}
+                  <a
+                    href={publicFloorPlan.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn-outline inline-flex min-h-[48px] items-center"
+                  >
+                    Open Floor Plan
+                  </a>
+                </div>
+              ) : (
+                <div class="mt-3 space-y-4">
+                  <p class="text-sm leading-relaxed text-[var(--color-charcoal)]">
+                    Floor plan available on request. Contact our advisory team to receive the verified
+                    layout copy for reference <strong>{property.reference_code}</strong>.
+                  </p>
+                  <div class="flex flex-wrap gap-3">
+                    {floorPlanWaUrl && (
+                      <a
+                        href={floorPlanWaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-track="whatsapp_click"
+                        data-track-label="floor_plan_request"
+                        class="btn-primary !min-h-[48px] !bg-[#1a5f42] !border-[#1a5f42] hover:!bg-[#144c34]"
+                      >
+                        Request Floor Plan on WhatsApp
+                      </a>
+                    )}
+                    <a
+                      href="#property-site-visit"
+                      class="btn-outline !min-h-[48px]"
+                    >
+                      Schedule a Site Visit
+                    </a>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
           {property.connectivity_details && (
             <section>
               <h2 class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
@@ -306,18 +525,39 @@ const breadcrumbs = property
             </div>
           </div>
 
-          <LeadForm
-            formId={`site-visit-${property.reference_code}`}
-            leadType="site_visit"
-            heading="Schedule a Site Visit"
-            subheading="Choose a preferred date and time slot. Our team will confirm access with the seller or developer."
-            propertyId={property.id}
-            propertyTitle={property.title}
-            submitLabel="Request Site Visit"
-            turnstileSiteKey={config.turnstileSiteKey}
-          />
+          <div id="property-site-visit">
+            <LeadForm
+              formId={`site-visit-${property.reference_code}`}
+              leadType="site_visit"
+              heading="Schedule a Site Visit"
+              subheading="Choose a preferred date and time slot. Our team will confirm access with the seller or developer."
+              propertyId={property.id}
+              propertyTitle={property.title}
+              submitLabel="Request Site Visit"
+              turnstileSiteKey={config.turnstileSiteKey}
+            />
+          </div>
         </aside>
       </div>
+
+      <section
+        aria-labelledby="property-calculator-heading"
+        class="mt-16 border-t border-[var(--color-sand-border)] pt-12"
+      >
+        <div class="mb-6 max-w-2xl">
+          <h2 id="property-calculator-heading" class="font-display text-2xl font-semibold text-[var(--color-navy-900)] sm:text-3xl">
+            EMI &amp; Landed Cost Estimate
+          </h2>
+          <p class="mt-2 text-sm text-[var(--color-slate-muted)]">
+            Explore indicative monthly EMIs and Maharashtra stamp duty, registration, and GST for this listing.
+          </p>
+        </div>
+        <CalculatorWidget
+          initialPrice={calculatorInitialPrice}
+          initialUnderConstruction={isUnderConstruction}
+          propertyTitle={property.title}
+        />
+      </section>
 
       {relatedProps.length > 0 && (
         <section class="mt-16 border-t border-[var(--color-sand-border)] pt-12">
@@ -368,6 +608,53 @@ const breadcrumbs = property
           });
         }
       }
+
+      const shareBtn = document.querySelector<HTMLButtonElement>('[data-share-property]');
+      const shareLabel = shareBtn?.querySelector<HTMLElement>('[data-share-label]');
+      const shareStatus = document.querySelector<HTMLElement>('[data-share-status]');
+      let shareResetTimer: number | undefined;
+
+      const setShareFeedback = (buttonText: string, statusText: string) => {
+        if (shareLabel) shareLabel.textContent = buttonText;
+        if (shareStatus) shareStatus.textContent = statusText;
+        if (shareResetTimer !== undefined) {
+          window.clearTimeout(shareResetTimer);
+        }
+        shareResetTimer = window.setTimeout(() => {
+          if (shareLabel) shareLabel.textContent = 'Share';
+        }, 2500);
+      };
+
+      shareBtn?.addEventListener('click', async () => {
+        const title = shareBtn.dataset.shareTitle || document.title;
+        const url = shareBtn.dataset.shareUrl || window.location.href;
+
+        if (typeof window.navigator.share === 'function') {
+          try {
+            await window.navigator.share({ title, url });
+            setShareFeedback('Share', 'Property link shared.');
+            return;
+          } catch (err) {
+            if (err instanceof Error && err.name === 'AbortError') {
+              return;
+            }
+          }
+        }
+
+        if (typeof window.navigator.clipboard?.writeText === 'function') {
+          try {
+            await window.navigator.clipboard.writeText(url);
+            setShareFeedback('Link Copied', 'Link copied to clipboard.');
+            return;
+          } catch {
+            // Fall through to status message below.
+          }
+        }
+
+        if (shareStatus) {
+          shareStatus.textContent = 'Unable to copy automatically. Copy the link from your browser address bar.';
+        }
+      });
     </script>
   </PublicLayout>
 ) : (

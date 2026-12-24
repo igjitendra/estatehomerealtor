@@ -16,7 +16,7 @@ const PUBLIC_PROPERTY_COLUMNS = `
   bedrooms, bathrooms, balconies, carpet_area, built_up_area,
   floor_number, total_floors, parking, furnishing_status, possession_status,
   construction_status, possession_date, builder_id, project_id,
-  rera_number, rera_verified, connectivity_details, floor_plan_path,
+  rera_number, rera_verified, connectivity_details, floor_plan_path, video_url,
   featured, is_demo, availability_status, publication_status,
   seo_title, seo_description, canonical_url, robots_index,
   published_at, created_at, updated_at,

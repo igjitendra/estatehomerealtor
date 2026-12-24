@@ -108,4 +108,37 @@ describe('Property search & upload validation', () => {
     expect(validateImageFile({ name: 'evil.svg', type: 'image/svg+xml', size: 1000 })).not.toBeNull();
     expect(validateImageFile({ name: 'huge.jpg', type: 'image/jpeg', size: 9 * 1024 * 1024 })).not.toBeNull();
   });
+
+  it('accepts empty or allowlisted video_url and rejects non-allowlisted URLs', () => {
+    const baseProperty = {
+      title: '3 BHK Sea-View Apartment in Parel',
+      property_category: 'residential' as const,
+      listing_type: 'resale' as const,
+      locality_id: '11111111-1111-4111-8111-111111111111',
+      price_visibility: 'contact_for_price' as const,
+    };
+
+    const blank = propertyUpsertSchema.safeParse({ ...baseProperty, video_url: '   ' });
+    expect(blank.success).toBe(true);
+    if (blank.success) {
+      expect(blank.data.video_url).toBeUndefined();
+    }
+
+    const ytUrl = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+    const valid = propertyUpsertSchema.safeParse({ ...baseProperty, video_url: ytUrl });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.video_url).toBe(ytUrl);
+    }
+
+    for (const badUrl of [
+      'https://evil.com/embed',
+      'javascript:alert(1)',
+      'http://youtube.com/watch?v=dQw4w9WgXcQ',
+      'https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ',
+    ]) {
+      const rejected = propertyUpsertSchema.safeParse({ ...baseProperty, video_url: badUrl });
+      expect(rejected.success, `Expected video_url rejection for: ${badUrl}`).toBe(false);
+    }
+  });
 });

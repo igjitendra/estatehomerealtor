@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseSafeVideoEmbed } from '@/lib/video';
 
 // Shared primitives
 const optionalTrimmed = (max: number) =>
@@ -190,6 +191,16 @@ export const propertyUpsertSchema = z
     rera_number: optionalTrimmed(80),
     rera_verified: z.boolean().default(false),
     connectivity_details: optionalTrimmed(2000),
+    video_url: z
+      .string()
+      .trim()
+      .max(500, 'Video URL is too long.')
+      .optional()
+      .refine(
+        (v) => !v || parseSafeVideoEmbed(v) !== null,
+        'Enter a valid HTTPS YouTube, Vimeo, or Cloudflare Stream video URL.',
+      )
+      .transform((v) => (v && v.length > 0 ? v : undefined)),
     featured: z.boolean().default(false),
     availability_status: z
       .enum(['available', 'under_offer', 'sold', 'unavailable'])

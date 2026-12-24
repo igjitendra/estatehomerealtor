@@ -190,6 +190,7 @@ export interface Property {
   rera_verified: boolean;
   connectivity_details: string | null;
   floor_plan_path: string | null;
+  video_url: string | null;
   featured: boolean;
   is_demo: boolean;
   availability_status: AvailabilityStatus;
