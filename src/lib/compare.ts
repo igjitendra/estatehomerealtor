@@ -46,7 +46,7 @@ function isNullableFiniteNumber(value: unknown): value is number | null {
   return value === null || (typeof value === 'number' && Number.isFinite(value));
 }
 
-function isValidShortlistItem(value: unknown): value is ShortlistItem {
+export function isValidShortlistItem(value: unknown): value is ShortlistItem {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return false;
   }

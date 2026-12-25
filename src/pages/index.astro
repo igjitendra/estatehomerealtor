@@ -4,6 +4,7 @@ import PropertySearchBar from '@/components/property/PropertySearchBar.astro';
 import PropertyCard from '@/components/property/PropertyCard.astro';
 import LocalityCard from '@/components/locality/LocalityCard.astro';
 import LeadForm from '@/components/forms/LeadForm.astro';
+import RecentlyViewed from '@/components/property/RecentlyViewed.astro';
 import {
   fetchFeaturedProperties,
   fetchPublishedBlogPosts,
@@ -320,6 +321,9 @@ const buyingSteps = [
       </a>
     </div>
   </section>
+
+  <!-- Returning visitors: recently viewed listings (client-side, hidden when empty) -->
+  <RecentlyViewed heading="Continue Where You Left Off" sectionClass="container-site pb-4 pt-10" />
 
   <!-- 4. Featured Properties / Interactive Central Mumbai Pocket Matcher -->
   <section class="border-y border-[var(--color-sand-border)] bg-white py-16 sm:py-20">

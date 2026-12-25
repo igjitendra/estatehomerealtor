@@ -3,6 +3,7 @@ import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
 import CalculatorWidget from '@/components/calculators/CalculatorWidget.astro';
 import LeadForm from '@/components/forms/LeadForm.astro';
 import PropertyCard from '@/components/property/PropertyCard.astro';
+import RecentlyViewed from '@/components/property/RecentlyViewed.astro';
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import type { ShortlistItem } from '@/lib/compare';
 import {
@@ -23,7 +24,9 @@ import {
   getPublicStorageUrl,
   searchPublishedProperties,
 } from '@/lib/supabase/queries';
+import { rankSimilarProperties } from '@/lib/similar';
 import { parseSafeVideoEmbed } from '@/lib/video';
+import type { Property } from '@/types/database';
 
 const slug = Astro.params.slug ?? '';
 const property = await fetchPropertyBySlug(slug);
@@ -53,14 +56,21 @@ const resolvedImages = sortedImages
   }))
   .filter((img): img is typeof img & { url: string } => Boolean(img.url));
 
-const relatedResult = property
-  ? await searchPublishedProperties({
-      locality: localitySlug || undefined,
-      page: 1,
-      pageSize: 4,
-    })
-  : { items: [] };
-const relatedProps = relatedResult.items.filter((p) => p.id !== property?.id).slice(0, 3);
+// Similar listings: same-locality pool plus a wider same-category pool, ranked by
+// locality, listing type, BHK and ±25% budget (see src/lib/similar.ts).
+const [localityPool, categoryPool] = property
+  ? await Promise.all([
+      localitySlug
+        ? searchPublishedProperties({ locality: localitySlug, page: 1, pageSize: 12 })
+        : Promise.resolve({ items: [] as Property[] }),
+      searchPublishedProperties({ category: property.property_category, page: 1, pageSize: 12 }),
+    ])
+  : [{ items: [] as Property[] }, { items: [] as Property[] }];
+const relatedProps = property
+  ? rankSimilarProperties(property, [...localityPool.items, ...categoryPool.items], 3)
+  : [];
+const relatedAllInLocality =
+  relatedProps.length > 0 && relatedProps.every((p) => p.locality?.slug === localitySlug);
 
 const waMessage =
   property && canonicalUrl
@@ -188,6 +198,7 @@ const breadcrumbs = property
     breadcrumbs={breadcrumbs}
     jsonLd={[buildPropertyListingJsonLd(config, property)]}
     whatsappMessage={waMessage}
+    mobileVisitHref="#property-site-visit"
   >
     <div class="container-site py-10 sm:py-14">
       <Breadcrumbs items={breadcrumbs} />
@@ -563,9 +574,24 @@ const breadcrumbs = property
 
       {relatedProps.length > 0 && (
         <section class="mt-16 border-t border-[var(--color-sand-border)] pt-12">
-          <h2 class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
-            Related Properties in {localityName}
-          </h2>
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+                {relatedAllInLocality ? `Similar Properties in ${localityName}` : 'Similar Properties You May Like'}
+              </h2>
+              <p class="mt-1.5 text-sm text-[var(--color-slate-muted)]">
+                Matched on locality, configuration, listing type and budget.
+              </p>
+            </div>
+            {localitySlug && (
+              <a
+                href={`/properties-in-${localitySlug}/`}
+                class="text-sm font-semibold underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4"
+              >
+                All listings in {localityName}
+              </a>
+            )}
+          </div>
           <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {relatedProps.map((prop) => (
               <PropertyCard property={prop} />
@@ -573,6 +599,12 @@ const breadcrumbs = property
           </div>
         </section>
       )}
+
+      <RecentlyViewed
+        record={shortlistItem}
+        excludeId={property.id}
+        sectionClass="mt-16 border-t border-[var(--color-sand-border)] pt-12"
+      />
     </div>
 
     <!-- Native Modal Lightbox -->

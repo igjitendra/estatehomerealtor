@@ -35,6 +35,8 @@ const isSeller = leadType === 'seller';
 const isNri = leadType === 'nri';
 const isSiteVisit = leadType === 'site_visit';
 const showBudget = leadType === 'buyer' || leadType === 'requirement' || leadType === 'nri';
+// Earliest selectable visit date = today in India (prevents picking past dates).
+const todayIst = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 const showBhk = leadType === 'buyer' || leadType === 'requirement' || leadType === 'seller' || leadType === 'nri';
 ---
 
@@ -178,7 +180,7 @@ const showBhk = leadType === 'buyer' || leadType === 'requirement' || leadType =
           <label for={`${formId}-date`} class="text-sm font-semibold text-[var(--color-navy-900)]">
             Preferred Visit Date <span aria-hidden="true" class="text-[var(--color-status-err)]">*</span>
           </label>
-          <input id={`${formId}-date`} name="requested_date" type="date" required />
+          <input id={`${formId}-date`} name="requested_date" type="date" min={todayIst} required />
         </div>
 
         <div class="flex flex-col gap-1.5">

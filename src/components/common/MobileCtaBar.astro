@@ -5,9 +5,10 @@ import { buildGeneralWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integration
 interface Props {
   config: BusinessConfig;
   whatsappMessage?: string;
+  visitHref?: string;
 }
 
-const { config, whatsappMessage } = Astro.props;
+const { config, whatsappMessage, visitHref } = Astro.props;
 const waUrl = buildWhatsAppUrl(
   config.whatsappNumber,
   whatsappMessage ?? buildGeneralWhatsAppMessage(),
@@ -20,7 +21,7 @@ const telHref = config.phone ? `tel:${config.phone.replace(/\s+/g, '')}` : null;
   role="region"
   aria-label="Quick contact actions"
 >
-  <div class="mx-auto grid max-w-md grid-cols-2 gap-2.5">
+  <div class={`mx-auto grid max-w-md gap-2 ${visitHref ? 'grid-cols-3' : 'grid-cols-2 gap-2.5'}`}>
     {telHref ? (
       <a
         href={telHref}
@@ -31,7 +32,7 @@ const telHref = config.phone ? `tel:${config.phone.replace(/\s+/g, '')}` : null;
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z" />
         </svg>
-        Call Now
+        {visitHref ? 'Call' : 'Call Now'}
       </a>
     ) : (
       <a href="/contact/" class="btn-outline !min-h-[46px] whitespace-nowrap !py-2 !text-sm">
@@ -57,5 +58,32 @@ const telHref = config.phone ? `tel:${config.phone.replace(/\s+/g, '')}` : null;
         Requirement
       </a>
     )}
+    {visitHref && (
+      <a
+        href={visitHref}
+        data-mobile-visit
+        class="btn-primary !min-h-[46px] whitespace-nowrap !px-2 !py-2 !text-sm"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round" />
+        </svg>
+        Visit
+      </a>
+    )}
   </div>
 </div>
+
+<script>
+  // "Visit" jumps to the site-visit form and focuses the date field.
+  document.querySelector<HTMLAnchorElement>('[data-mobile-visit]')?.addEventListener('click', (e) => {
+    const hash = e.currentTarget instanceof HTMLAnchorElement ? e.currentTarget.hash : '';
+    const target = hash ? document.querySelector<HTMLElement>(hash) : null;
+    if (!target) return;
+    e.preventDefault();
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    target.querySelector<HTMLInputElement>('input[name="requested_date"]')?.focus({ preventScroll: true });
+    history.replaceState(null, '', hash);
+  });
+</script>

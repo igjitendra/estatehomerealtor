@@ -1,5 +1,6 @@
 ---
 import PropertyCard from '@/components/property/PropertyCard.astro';
+import type { FilterChip } from '@/lib/search-ux';
 import type { SearchPropertiesResult } from '@/lib/supabase/queries';
 
 interface Props {
@@ -8,6 +9,10 @@ interface Props {
   currentSearchParams: URLSearchParams;
   emptyHeading?: string;
   emptyBody?: string;
+  filterChips?: FilterChip[];
+  clearFiltersHref?: string;
+  requirementHref?: string;
+  hasRequirementBrief?: boolean;
 }
 
 const {
@@ -16,7 +21,13 @@ const {
   currentSearchParams,
   emptyHeading = 'No verified listings currently match these filters',
   emptyBody = 'Our inventory is updated strictly after verification. Share your budget and locality requirement and our team will contact you with matching options.',
+  filterChips = [],
+  clearFiltersHref = basePath,
+  requirementHref = '/property-requirement/',
+  hasRequirementBrief = false,
 } = Astro.props;
+
+const hasChips = filterChips.length > 0;
 
 function pageHref(page: number): string {
   const params = new URLSearchParams(currentSearchParams);
@@ -28,6 +39,34 @@ function pageHref(page: number): string {
 ---
 
 <section aria-live="polite" class="space-y-6">
+  {hasChips && (
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Active filters">
+      <span class="mr-1 text-xs font-semibold uppercase tracking-wider text-[var(--color-slate-muted)]">
+        Filters:
+      </span>
+      {filterChips.map((chip) => (
+        <a
+          href={chip.removeHref}
+          aria-label={`Remove filter: ${chip.label}`}
+          class="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--color-navy-900)] bg-[var(--color-navy-900)] py-1 pl-3.5 pr-2.5 text-sm font-medium text-white no-underline transition-colors hover:bg-[var(--color-navy-950)]"
+        >
+          {chip.label}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+          </svg>
+        </a>
+      ))}
+      {filterChips.length > 1 && (
+        <a
+          href={clearFiltersHref}
+          class="inline-flex min-h-[36px] items-center px-2 text-sm font-semibold text-[var(--color-navy-900)] underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4"
+        >
+          Clear all
+        </a>
+      )}
+    </div>
+  )}
+
   {result.error ? (
     <div role="alert" class="rounded-md border border-[#e3b7b7] bg-[#fdf6f6] p-6 text-[#7d2020]">
       <h2 class="font-display text-xl font-semibold">Unable to load property listings</h2>
@@ -36,17 +75,33 @@ function pageHref(page: number): string {
     </div>
   ) : result.items.length === 0 ? (
     <div class="rounded-xl border border-[var(--color-sand-border)] bg-white p-8 text-center sm:p-12">
-      <h2 class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+      <svg class="mx-auto" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#C4A36A" stroke-width="1.5" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5M8.5 11h5" stroke-linecap="round" />
+      </svg>
+      <h2 class="mt-4 font-display text-2xl font-semibold text-[var(--color-navy-900)]">
         {emptyHeading}
       </h2>
       <p class="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[var(--color-slate-muted)]">
-        {emptyBody}
+        {hasRequirementBrief
+          ? 'Not listed yet does not mean not available. Many Central Mumbai homes are sold off-market. Send us this search and we will look for matching verified options.'
+          : emptyBody}
       </p>
       <div class="mt-6 flex flex-wrap justify-center gap-3">
-        <a href="/property-requirement/" class="btn-primary">Submit Property Requirement</a>
-        <a href="/calculators/" class="btn-outline">Estimate EMI &amp; Stamp Duty</a>
-        <a href="/sell/" class="btn-outline">List a Property for Sale</a>
+        <a href={requirementHref} class="btn-primary">
+          {hasRequirementBrief ? 'Send This Requirement' : 'Submit Property Requirement'}
+        </a>
+        {hasChips ? (
+          <a href={clearFiltersHref} class="btn-outline">Clear Filters</a>
+        ) : (
+          <a href="/calculators/" class="btn-outline">Estimate EMI &amp; Stamp Duty</a>
+        )}
       </div>
+      {hasChips && (
+        <p class="mt-5 text-xs text-[var(--color-slate-muted)]">
+          Tip: remove one filter above or widen the budget range to see more listings.
+        </p>
+      )}
     </div>
   ) : (
     <>

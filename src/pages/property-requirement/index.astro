@@ -2,9 +2,21 @@
 import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
 import LeadForm from '@/components/forms/LeadForm.astro';
 import PublicLayout from '@/layouts/PublicLayout.astro';
+import { CORE_LOCALITIES } from '@/config/localities';
+import { buildRequirementMessage } from '@/lib/search-ux';
 import { fetchSiteConfig } from '@/lib/supabase/queries';
+import { parseSearchParams } from '@/lib/validation/schemas';
+import type { PropertySearchFilters } from '@/types/database';
 
 const config = await fetchSiteConfig(Astro.request.url);
+// Prefill from a search that returned no results (validated; unknown params are ignored).
+const parsedSearch = parseSearchParams(Astro.url.searchParams);
+const prefillFilters: PropertySearchFilters = parsedSearch.success ? parsedSearch.data : {};
+const localityNames = Object.fromEntries(CORE_LOCALITIES.map((loc) => [loc.slug, loc.name]));
+const prefillLocality =
+  prefillFilters.locality && localityNames[prefillFilters.locality] ? prefillFilters.locality : '';
+const prefillMessage = buildRequirementMessage(prefillFilters, localityNames);
+
 const breadcrumbs = [
   { name: 'Home', path: '/' },
   { name: 'Submit Property Requirement', path: '/property-requirement/' },
@@ -17,6 +29,7 @@ const breadcrumbs = [
     description:
       'Share your preferred locality, configuration, and budget for Central Mumbai residential or commercial properties.',
     canonicalPath: '/property-requirement/',
+    robotsIndex: Astro.url.searchParams.toString().length === 0,
   }}
   breadcrumbs={breadcrumbs}
 >
@@ -35,6 +48,9 @@ const breadcrumbs = [
         leadType="requirement"
         heading="Buyer Requirement Brief"
         submitLabel="Submit Requirement"
+        defaultLocality={prefillLocality}
+        defaultMessage={prefillMessage}
+        contextLabel={prefillMessage ? 'We have filled in your search details. Edit anything before sending.' : ''}
         turnstileSiteKey={config.turnstileSiteKey}
       />
     </div>

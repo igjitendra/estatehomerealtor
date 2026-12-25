@@ -18,9 +18,11 @@ interface Props {
   breadcrumbs?: Array<{ name: string; path: string }>;
   jsonLd?: Array<Record<string, unknown> | null | undefined>;
   whatsappMessage?: string;
+  /** When set (e.g. on a property page), the mobile bar adds a "Book Visit" button linking here. */
+  mobileVisitHref?: string;
 }
 
-const { meta, breadcrumbs, jsonLd = [], whatsappMessage } = Astro.props;
+const { meta, breadcrumbs, jsonLd = [], whatsappMessage, mobileVisitHref } = Astro.props;
 const config = await fetchSiteConfig(Astro.request.url);
 
 const combinedJsonLd: Array<Record<string, unknown> | null | undefined> = [
@@ -37,7 +39,7 @@ const combinedJsonLd: Array<Record<string, unknown> | null | undefined> = [
     <slot />
   </main>
   <Footer config={config} />
-  <MobileCtaBar config={config} whatsappMessage={whatsappMessage} />
+  <MobileCtaBar config={config} whatsappMessage={whatsappMessage} visitHref={mobileVisitHref} />
   <CompareBar />
   <ConsentBanner config={config} />
 </BaseLayout>

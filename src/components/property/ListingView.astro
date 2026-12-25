@@ -3,6 +3,13 @@ import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
 import PropertyResultsGrid from '@/components/property/PropertyResultsGrid.astro';
 import PropertySearchBar from '@/components/property/PropertySearchBar.astro';
 import PublicLayout from '@/layouts/PublicLayout.astro';
+import { CORE_LOCALITIES } from '@/config/localities';
+import {
+  buildClearFiltersHref,
+  buildFilterChips,
+  buildRequirementHref,
+  buildRequirementMessage,
+} from '@/lib/search-ux';
 import { searchPublishedProperties } from '@/lib/supabase/queries';
 import { mergeLockedPropertyFilters, parseSearchParams } from '@/lib/validation/schemas';
 import type { PropertySearchFilters } from '@/types/database';
@@ -27,6 +34,18 @@ const mergedFilters: PropertySearchFilters = mergeLockedPropertyFilters(
 );
 
 const result = await searchPublishedProperties(mergedFilters);
+
+const localityNames = Object.fromEntries(CORE_LOCALITIES.map((loc) => [loc.slug, loc.name]));
+const filterChips = buildFilterChips({
+  filters: userFilters,
+  searchParams: Astro.url.searchParams,
+  basePath,
+  localityNames,
+  lockedKeys: Object.keys(lockedFilters),
+});
+const clearFiltersHref = buildClearFiltersHref(basePath, Astro.url.searchParams);
+const requirementHref = buildRequirementHref(mergedFilters);
+const hasRequirementBrief = buildRequirementMessage(mergedFilters, localityNames) !== '';
 const breadcrumbs = [
   { name: 'Home', path: '/' },
   { name: heading, path: basePath },
@@ -71,6 +90,10 @@ const breadcrumbs = [
       basePath={basePath}
       currentSearchParams={Astro.url.searchParams}
       emptyHeading={emptyHeading}
+      filterChips={filterChips}
+      clearFiltersHref={clearFiltersHref}
+      requirementHref={requirementHref}
+      hasRequirementBrief={hasRequirementBrief}
     />
   </div>
 </PublicLayout>
