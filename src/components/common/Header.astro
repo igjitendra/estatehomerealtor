@@ -33,7 +33,7 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
           <span>Compare</span>
           <span
             data-header-compare-count
-            class="hidden rounded-full bg-[var(--color-gold-500)] px-1.5 py-0.5 text-[0.65rem] font-bold leading-none text-white tabular-nums"
+            class="hidden rounded-full bg-[var(--color-gold-500)] px-1.5 py-0.5 text-xs font-bold leading-none text-white tabular-nums"
           >0</span>
         </a>
         {telHref && config.phone && (
@@ -92,7 +92,7 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
         <span class="truncate font-display text-[1.02rem] font-semibold tracking-tight text-[var(--color-navy-900)] sm:text-[1.18rem]">
           {config.siteName}
         </span>
-        <span class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[var(--color-gold-600)]">
+        <span class="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-gold-600)]">
           Central Mumbai<span class="hidden sm:inline"> Real Estate</span>
         </span>
       </span>
@@ -120,7 +120,7 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
               <a
                 href={item.href}
                 aria-current={isCurrent ? 'page' : undefined}
-                class="nav-link block rounded-md px-2.5 py-2 text-[0.875rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
+                class="nav-link block rounded-md px-2.5 py-2 text-[0.9375rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
               >
                 {item.label}
               </a>
@@ -131,7 +131,7 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
           <a
             href="/compare/"
             aria-current={normalizedPath === '/compare/' ? 'page' : undefined}
-            class="nav-link flex items-center justify-between rounded-md px-2.5 py-2 text-[0.875rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
+            class="nav-link flex items-center justify-between rounded-md px-2.5 py-2 text-[0.9375rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
           >
             <span>Compare Shortlist</span>
             <span
@@ -144,7 +144,7 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
           <a
             href="/about/"
             aria-current={normalizedPath === '/about/' ? 'page' : undefined}
-            class="nav-link block rounded-md px-2.5 py-2 text-[0.875rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
+            class="nav-link block rounded-md px-2.5 py-2 text-[0.9375rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
           >
             About
           </a>
@@ -153,11 +153,18 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
           <a
             href="/contact/"
             aria-current={normalizedPath === '/contact/' ? 'page' : undefined}
-            class="nav-link block rounded-md px-2.5 py-2 text-[0.875rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
+            class="nav-link block rounded-md px-2.5 py-2 text-[0.9375rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
           >
             Contact
           </a>
         </li>
+        {telHref && (
+          <li class="mt-2 border-t border-[var(--color-sand-border)] pt-3 menu-only">
+            <a href={telHref} data-track="phone_click" data-track-label="mobile_menu" class="btn-outline !min-h-[46px] w-full !text-sm">
+              Call {config.phone}
+            </a>
+          </li>
+        )}
         {whatsappUrl && (
           <li class="pt-1.5 md:pt-0 md:ps-2">
             <a
@@ -179,6 +186,15 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
 
 <script>
   const header = document.querySelector<HTMLElement>('.site-header');
+
+  // Soft shadow once the page is scrolled.
+  if (header) {
+    const syncScrolled = () => {
+      header.dataset.scrolled = window.scrollY > 8 ? 'true' : 'false';
+    };
+    syncScrolled();
+    window.addEventListener('scroll', syncScrolled, { passive: true });
+  }
   const inner = header?.querySelector<HTMLElement>('.header-inner');
   const menu = header?.querySelector<HTMLElement>('#site-menu');
 

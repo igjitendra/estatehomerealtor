@@ -23,7 +23,8 @@ const robots = buildRobotsContent(meta.robotsIndex ?? true, meta.robotsFollow ??
 const fullTitle = meta.title.includes(config.siteName)
   ? meta.title
   : `${meta.title} | ${config.siteName}`;
-const ogImage = meta.ogImage ? buildCanonicalUrl(config.siteUrl, meta.ogImage) : null;
+// Every page gets a share image; listings/blog posts pass their own photo.
+const ogImage = buildCanonicalUrl(config.siteUrl, meta.ogImage || '/images/hero-central-mumbai.webp');
 const validJsonLd = jsonLd.filter((item): item is Record<string, unknown> => Boolean(item));
 ---
 

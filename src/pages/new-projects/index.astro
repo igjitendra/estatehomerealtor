@@ -55,7 +55,7 @@ const builderProjects = await fetchPublishedBuilderProjects(24);
                   <span class="text-xs font-semibold uppercase tracking-wider text-[var(--color-gold-600)]">
                     {proj.locality?.name ?? 'Central Mumbai'}
                   </span>
-                  <span class="rounded-full bg-[var(--color-sand)] px-2.5 py-0.5 text-[0.6875rem] font-semibold text-[var(--color-navy-900)]">
+                  <span class="rounded-full bg-[var(--color-sand)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-navy-900)]">
                     {PROJECT_STATUS_LABELS[proj.project_status]}
                   </span>
                 </div>

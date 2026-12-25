@@ -67,7 +67,7 @@ const activeMode =
 
     <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
       <div class="flex flex-col gap-1.5">
-        <label for={`${variant}-locality`} class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-navy-900)]">
+        <label for={`${variant}-locality`} class="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-navy-900)]">
           Locality
         </label>
         <select id={`${variant}-locality`} name="locality" class="w-full">
@@ -80,8 +80,8 @@ const activeMode =
         </select>
       </div>
 
-      <div class="flex flex-col gap-1.5">
-        <label for={`${variant}-category`} class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-navy-900)]">
+      <div class={`flex flex-col gap-1.5 ${isHero ? 'max-sm:hidden' : ''}`}>
+        <label for={`${variant}-category`} class="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-navy-900)]">
           Property Type
         </label>
         <select id={`${variant}-category`} name="category" class="w-full">
@@ -91,8 +91,8 @@ const activeMode =
         </select>
       </div>
 
-      <div class="flex flex-col gap-1.5">
-        <label for={`${variant}-listing_type`} class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-navy-900)]">
+      <div class={`flex flex-col gap-1.5 ${isHero ? 'max-sm:hidden' : ''}`}>
+        <label for={`${variant}-listing_type`} class="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-navy-900)]">
           Listing Type
         </label>
         <select id={`${variant}-listing_type`} name="listing_type" class="w-full">
@@ -106,7 +106,7 @@ const activeMode =
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <label for={`${variant}-bedrooms`} class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-navy-900)]">
+        <label for={`${variant}-bedrooms`} class="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-navy-900)]">
           Configuration
         </label>
         <select id={`${variant}-bedrooms`} name="bedrooms" class="w-full">

@@ -20,6 +20,7 @@ const telHref = config.phone ? `tel:${config.phone.replace(/\s+/g, '')}` : null;
   class="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--color-sand-border)] bg-white/98 px-3 py-2.5 shadow-[0_-8px_28px_rgb(8_19_34_/_0.12)] backdrop-blur-md md:hidden"
   role="region"
   aria-label="Quick contact actions"
+  data-mobile-cta
 >
   <div class={`mx-auto grid max-w-md gap-2 ${visitHref ? 'grid-cols-3' : 'grid-cols-2 gap-2.5'}`}>
     {telHref ? (
@@ -75,6 +76,26 @@ const telHref = config.phone ? `tel:${config.phone.replace(/\s+/g, '')}` : null;
 </div>
 
 <script>
+  // Hide while scrolling down (more reading room), reveal on scroll up or near the end.
+  const ctaBar = document.querySelector<HTMLElement>('[data-mobile-cta]');
+  if (ctaBar) {
+    let lastY = window.scrollY;
+    window.addEventListener(
+      'scroll',
+      () => {
+        const y = window.scrollY;
+        const nearBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 120;
+        if (Math.abs(y - lastY) < 6) return;
+        ctaBar.dataset.hidden = y > lastY && y > 320 && !nearBottom ? 'true' : 'false';
+        lastY = y;
+      },
+      { passive: true },
+    );
+    ctaBar.addEventListener('focusin', () => {
+      ctaBar.dataset.hidden = 'false';
+    });
+  }
+
   // "Visit" jumps to the site-visit form and focuses the date field.
   document.querySelector<HTMLAnchorElement>('[data-mobile-visit]')?.addEventListener('click', (e) => {
     const hash = e.currentTarget instanceof HTMLAnchorElement ? e.currentTarget.hash : '';

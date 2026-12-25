@@ -182,6 +182,15 @@ export function getBusinessConfig(
   };
 }
 
+/** Owner portrait (e.g. '/images/owner.webp'). Initials avatar is shown until it is provided. */
+export const OWNER_PHOTO_URL: string | null = null;
+
+/**
+ * Locality cover photos. Add only owned or licensed images, e.g.
+ * `parel: '/images/localities/parel.webp'`. Missing entries fall back to a skyline graphic.
+ */
+export const LOCALITY_IMAGES: Partial<Record<string, string>> = {};
+
 export const PRIMARY_NAV_ITEMS = [
   { label: 'Buy', href: '/buy/' },
   { label: 'New Projects', href: '/new-projects/' },

@@ -1,4 +1,5 @@
 ---
+import { OWNER_PHOTO_URL } from '@/config/site';
 import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import { buildGeneralWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integrations/whatsapp';
@@ -11,6 +12,12 @@ const breadcrumbs = [
   { name: 'Home', path: '/' },
   { name: 'About Us', path: '/about/' },
 ];
+const ownerInitials = config.ownerName
+  .split(/\s+/)
+  .filter(Boolean)
+  .map((part) => part[0]!.toUpperCase())
+  .slice(0, 2)
+  .join('');
 ---
 
 <PublicLayout
@@ -22,8 +29,17 @@ const breadcrumbs = [
   }}
   breadcrumbs={breadcrumbs}
 >
-  <section class="relative overflow-hidden bg-[var(--color-navy-950)] py-14 text-white sm:py-20">
-    <div class="container-site max-w-4xl">
+  <section class="relative overflow-hidden bg-[var(--color-navy-950)] py-16 text-white sm:py-24">
+    <img
+      src="/images/hero-central-mumbai.webp"
+      alt=""
+      width="1600"
+      height="900"
+      fetchpriority="high"
+      class="absolute inset-0 h-full w-full object-cover opacity-40"
+    />
+    <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-r from-[#081322]/95 via-[#0b192c]/80 to-[#081322]/40"></div>
+    <div class="container-site relative z-10 max-w-4xl">
       <p class="text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-gold-400)]">
         About {config.siteName}
       </p>
@@ -78,14 +94,18 @@ const breadcrumbs = [
 
       <aside class="space-y-6 lg:col-span-5">
         <div class="overflow-hidden rounded-xl border border-[var(--color-sand-border)] bg-white">
-          <img
-            src="/images/editorial-interior.webp"
-            alt="Representative modern Mumbai residence interior ambience"
-            width="1100"
-            height="825"
-            loading="lazy"
-            class="aspect-[4/3] w-full object-cover"
-          />
+          <div class="flex items-center gap-4 bg-[var(--color-navy-900)] p-6">
+            {OWNER_PHOTO_URL ? (
+              <img src={OWNER_PHOTO_URL} alt={`${config.ownerName}, owner of ${config.siteName}`} width="96" height="96" loading="lazy" class="h-20 w-20 rounded-full object-cover ring-2 ring-[var(--color-gold-400)]" />
+            ) : (
+              <span aria-hidden="true" class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[var(--color-navy-800)] font-display text-2xl font-semibold text-[var(--color-gold-400)] ring-2 ring-[var(--color-gold-400)]/60">
+                {ownerInitials}
+              </span>
+            )}
+            <p class="text-sm leading-relaxed text-[#d9d4c9]">
+              Every client works directly with the owner desk, from first shortlist to registration.
+            </p>
+          </div>
           <div class="p-6">
             <p class="eyebrow">Owner Desk</p>
             <h2 class="mt-1 font-display text-2xl font-semibold text-[var(--color-navy-900)]">

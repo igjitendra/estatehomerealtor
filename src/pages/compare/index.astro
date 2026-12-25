@@ -238,7 +238,7 @@ const breadcrumbs = [
 
         const locEl = document.createElement('p');
         locEl.className =
-          'text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--color-gold-600)]';
+          'text-xs font-semibold uppercase tracking-wider text-[var(--color-gold-600)]';
         locEl.textContent = item.locality;
 
         const titleEl = createPropertyLink(
@@ -290,7 +290,7 @@ const breadcrumbs = [
         }
 
         const loc = document.createElement('span');
-        loc.className = 'text-[0.6875rem] font-bold uppercase tracking-wider text-[var(--color-gold-600)]';
+        loc.className = 'text-xs font-bold uppercase tracking-wider text-[var(--color-gold-600)]';
         loc.textContent = item.locality;
         stack.append(loc);
 

@@ -1,3 +1,4 @@
+import { CORE_LOCALITIES } from '@/config/localities';
 import type { BusinessConfig } from '@/config/site';
 import type { BlogPost, FaqItem, Property } from '@/types/database';
 
@@ -37,12 +38,40 @@ export function buildOrganizationJsonLd(config: BusinessConfig): Record<string, 
     '@type': 'RealEstateAgent',
     name: config.siteName,
     url: config.siteUrl,
-    areaServed: {
-      '@type': 'Place',
-      name: 'Central Mumbai, Maharashtra, India',
-    },
+    description:
+      'Real estate advisory for buying, selling and renting residential and commercial property in Central Mumbai.',
+    image: buildCanonicalUrl(config.siteUrl, '/images/hero-central-mumbai.webp'),
+    logo: buildCanonicalUrl(config.siteUrl, '/favicon.svg'),
+    areaServed: [
+      { '@type': 'City', name: 'Mumbai' },
+      ...CORE_LOCALITIES.map((loc) => ({
+        '@type': 'Place',
+        name: `${loc.name}, Mumbai`,
+        url: buildCanonicalUrl(config.siteUrl, `/properties-in-${loc.slug}/`),
+      })),
+    ],
+    knowsAbout: [
+      'Resale flats',
+      'New builder projects',
+      'Ready-to-move apartments',
+      'Commercial property',
+      'NRI property services',
+      'MahaRERA due diligence',
+    ],
   };
 
+  if (config.ownerName) {
+    node.founder = { '@type': 'Person', name: config.ownerName };
+  }
+  if (config.businessHours) node.openingHours = config.businessHours;
+  if (config.phone) {
+    node.contactPoint = {
+      '@type': 'ContactPoint',
+      telephone: config.phone,
+      contactType: 'sales',
+      areaServed: 'IN',
+    };
+  }
   if (config.phone) node.telephone = config.phone;
   if (config.email) node.email = config.email;
   if (hasAddress) {
@@ -189,4 +218,28 @@ export function buildPropertyListingJsonLd(
  */
 export function serializeJsonLd(data: Record<string, unknown>): string {
   return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
+/**
+ * ItemList for a listing/search results page so search engines understand the collection.
+ * Only public, published listings are passed in by callers.
+ */
+export function buildItemListJsonLd(
+  siteUrl: string,
+  name: string,
+  items: Array<Pick<Property, 'slug' | 'title'>>,
+): Record<string, unknown> | null {
+  if (items.length === 0) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name,
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      url: buildCanonicalUrl(siteUrl, `/property/${item.slug}/`),
+      name: item.title,
+    })),
+  };
 }

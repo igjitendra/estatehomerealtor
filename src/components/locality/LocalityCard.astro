@@ -1,6 +1,6 @@
 ---
 import { getLocalityHighlight } from '@/config/localities';
-import { LOCALITY_TAGS } from '@/config/site';
+import { LOCALITY_IMAGES, LOCALITY_TAGS } from '@/config/site';
 import type { Locality } from '@/types/database';
 
 interface Props {
@@ -10,16 +10,29 @@ interface Props {
 const { locality } = Astro.props;
 const tag = LOCALITY_TAGS[locality.slug] ?? 'Central Mumbai';
 const highlight = getLocalityHighlight(locality.slug);
+// Real locality photos go in /public/images/localities/<slug>.webp and are listed in LOCALITY_IMAGES.
+const image = LOCALITY_IMAGES[locality.slug] ?? null;
 ---
 
-<article class="flex h-full flex-col rounded-lg border border-[var(--color-sand-border)] bg-white p-6 transition-colors hover:border-[var(--color-navy-700)]">
-  <div class="flex items-center justify-between gap-2">
-    <span class="rounded-full bg-[var(--color-gold-100)] px-2.5 py-1 text-[0.7rem] font-semibold text-[var(--color-gold-600)]">
+<article class="card-elevated media-zoom flex h-full flex-col overflow-hidden">
+  <a href={`/properties-in-${locality.slug}/`} class="relative block aspect-[16/9] overflow-hidden bg-[var(--color-navy-900)]" tabindex="-1" aria-hidden="true">
+    {image ? (
+      <img src={image} alt="" width="640" height="360" loading="lazy" decoding="async" class="h-full w-full object-cover" />
+    ) : (
+      <div class="property-photo-fallback flex h-full w-full items-end p-4">
+        <svg class="absolute inset-x-0 bottom-0 w-full text-[var(--color-gold-400)]/40" viewBox="0 0 320 90" fill="none" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 90V62h18V40h14v22h10V28h20v34h12V50h16v40M104 90V34h10V18h18v16h10v56M150 90V56h22V44h14v46M196 90V24h24v66M228 90V48h16V36h16v54M268 90V58h20V30h14v60h18" stroke="currentColor" stroke-width="1.5" />
+        </svg>
+        <span class="relative font-display text-2xl font-semibold text-white">{locality.name}</span>
+      </div>
+    )}
+    <span class="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-[var(--color-gold-600)]">
       {tag}
     </span>
-  </div>
+  </a>
 
-  <h3 class="mt-4 font-display text-[1.4rem] font-semibold text-[var(--color-navy-900)]">
+  <div class="flex flex-1 flex-col p-5">
+  <h3 class=" font-display text-[1.4rem] font-semibold text-[var(--color-navy-900)]">
     <a
       href={`/properties-in-${locality.slug}/`}
       class="no-underline hover:text-[var(--color-gold-600)] hover:underline underline-offset-4"
@@ -58,5 +71,6 @@ const highlight = getLocalityHighlight(locality.slug);
     >
       Search flats
     </a>
+  </div>
   </div>
 </article>
