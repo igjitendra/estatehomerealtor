@@ -5,6 +5,7 @@ import PropertyCard from '@/components/property/PropertyCard.astro';
 import LocalityCard from '@/components/locality/LocalityCard.astro';
 import LeadForm from '@/components/forms/LeadForm.astro';
 import RecentlyViewed from '@/components/property/RecentlyViewed.astro';
+import { OWNER_PORTRAIT_URL } from '@/config/site';
 import {
   fetchFeaturedProperties,
   fetchPublishedBlogPosts,
@@ -521,9 +522,21 @@ const buyingSteps = [
   <section class="reveal border-y border-[var(--color-sand-border)] bg-[var(--color-sand)] py-14 sm:py-20 lg:py-24">
     <div class="container-site">
       <div class="grid gap-12 lg:grid-cols-12 lg:items-start">
-        <div class="rounded-xl bg-[var(--color-navy-900)] p-7 text-white sm:p-9 lg:col-span-5">
+        <div class="overflow-hidden rounded-xl bg-[var(--color-navy-900)] text-white lg:col-span-5">
+          {OWNER_PORTRAIT_URL && (
+            <img
+              src={OWNER_PORTRAIT_URL}
+              alt={`${config.ownerName}, owner of ${config.siteName}`}
+              width="594"
+              height="800"
+              loading="lazy"
+              decoding="async"
+              class="aspect-[5/4] w-full bg-white object-cover object-top"
+            />
+          )}
+          <div class="p-7 sm:p-9">
           <p class="text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-gold-400)]">
-            Direct Advisory
+            Direct Advisory · Owner
           </p>
           <h2 class="mt-2 font-display text-3xl font-semibold text-white">
             Speak directly with {config.ownerName}
@@ -545,6 +558,7 @@ const buyingSteps = [
               </a>
             )}
             <a href="/about/" class="btn-outline-light !min-h-[44px] !text-sm">About Us</a>
+          </div>
           </div>
         </div>
 

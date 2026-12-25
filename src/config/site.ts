@@ -182,8 +182,10 @@ export function getBusinessConfig(
   };
 }
 
-/** Owner portrait (e.g. '/images/owner.webp'). Initials avatar is shown until it is provided. */
-export const OWNER_PHOTO_URL: string | null = null;
+/** Owner portrait, confirmed by the user on 2026-12-26. Set to null to fall back to an initials avatar. */
+export const OWNER_PHOTO_URL: string | null = '/images/owner-vikash-kushwaha-avatar.webp';
+/** Larger 3:4 portrait used in the homepage advisor card. */
+export const OWNER_PORTRAIT_URL: string | null = '/images/owner-vikash-kushwaha.webp';
 
 /**
  * Locality cover photos. Add only owned or licensed images, e.g.

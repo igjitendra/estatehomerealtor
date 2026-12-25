@@ -1,5 +1,5 @@
 import { CORE_LOCALITIES } from '@/config/localities';
-import type { BusinessConfig } from '@/config/site';
+import { OWNER_PORTRAIT_URL, type BusinessConfig } from '@/config/site';
 import type { BlogPost, FaqItem, Property } from '@/types/database';
 
 export interface SeoMetaInput {
@@ -61,7 +61,11 @@ export function buildOrganizationJsonLd(config: BusinessConfig): Record<string, 
   };
 
   if (config.ownerName) {
-    node.founder = { '@type': 'Person', name: config.ownerName };
+    node.founder = {
+      '@type': 'Person',
+      name: config.ownerName,
+      ...(OWNER_PORTRAIT_URL ? { image: buildCanonicalUrl(config.siteUrl, OWNER_PORTRAIT_URL) } : {}),
+    };
   }
   if (config.businessHours) node.openingHours = config.businessHours;
   if (config.phone) {
