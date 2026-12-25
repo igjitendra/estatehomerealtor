@@ -1,38 +1,62 @@
 ---
+import { getLocalityHighlight } from '@/config/localities';
 import { LOCALITY_TAGS } from '@/config/site';
 import type { Locality } from '@/types/database';
 
 interface Props {
   locality: Pick<Locality, 'name' | 'slug' | 'description'>;
-  index?: number;
 }
 
-const { locality, index } = Astro.props;
+const { locality } = Astro.props;
 const tag = LOCALITY_TAGS[locality.slug] ?? 'Central Mumbai';
-const indexStr = typeof index === 'number' ? String(index + 1).padStart(2, '0') : null;
+const highlight = getLocalityHighlight(locality.slug);
 ---
 
-<article class="card-elevated group relative flex h-full flex-col overflow-hidden p-6">
-  <div class="flex items-start justify-between gap-3">
-    <span class="rounded-full bg-[var(--color-gold-100)] px-2.5 py-1 text-[0.6875rem] font-semibold tracking-wide text-[var(--color-gold-600)]">
+<article class="flex h-full flex-col rounded-lg border border-[var(--color-sand-border)] bg-white p-6 transition-colors hover:border-[var(--color-navy-700)]">
+  <div class="flex items-center justify-between gap-2">
+    <span class="rounded-full bg-[var(--color-gold-100)] px-2.5 py-1 text-[0.7rem] font-semibold text-[var(--color-gold-600)]">
       {tag}
     </span>
-    {indexStr && (
-      <span class="font-display text-lg font-semibold text-[#c9c0ae]" aria-hidden="true">
-        {indexStr}
-      </span>
-    )}
   </div>
+
   <h3 class="mt-4 font-display text-[1.4rem] font-semibold text-[var(--color-navy-900)]">
-    <a href={`/properties-in-${locality.slug}/`} class="no-underline after:absolute after:inset-0 hover:text-[var(--color-gold-600)]">
+    <a
+      href={`/properties-in-${locality.slug}/`}
+      class="no-underline hover:text-[var(--color-gold-600)] hover:underline underline-offset-4"
+    >
       {locality.name}
     </a>
   </h3>
-  <p class="mt-2 flex-1 text-sm leading-relaxed text-[var(--color-slate-muted)]">
+
+  <p class="mt-2 text-sm leading-relaxed text-[var(--color-slate-muted)]">
     {locality.description}
   </p>
-  <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--color-navy-900)] transition-colors group-hover:text-[var(--color-gold-600)]">
-    Explore guide
-    <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">→</span>
-  </span>
+
+  {highlight && (
+    <dl class="mt-4 space-y-1.5 border-t border-[var(--color-sand-border)] pt-3.5 text-xs">
+      <div>
+        <dt class="inline font-semibold text-[var(--color-navy-900)]">Corridor:</dt>{' '}
+        <dd class="inline text-[var(--color-slate-muted)]">{highlight.corridor}</dd>
+      </div>
+      <div>
+        <dt class="inline font-semibold text-[var(--color-navy-900)]">Housing mix:</dt>{' '}
+        <dd class="inline text-[var(--color-slate-muted)]">{highlight.stock}</dd>
+      </div>
+    </dl>
+  )}
+
+  <div class="mt-auto flex items-center justify-between gap-3 border-t border-[var(--color-sand-border)] pt-4 text-xs font-semibold">
+    <a
+      href={`/properties-in-${locality.slug}/`}
+      class="inline-flex min-h-[38px] items-center text-[var(--color-navy-900)] underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4 hover:text-[var(--color-gold-600)]"
+    >
+      Read locality guide
+    </a>
+    <a
+      href={`/buy/?locality=${locality.slug}`}
+      class="inline-flex min-h-[38px] items-center text-[var(--color-slate-muted)] no-underline hover:text-[var(--color-navy-900)] hover:underline underline-offset-4"
+    >
+      Search flats
+    </a>
+  </div>
 </article>

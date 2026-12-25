@@ -48,8 +48,8 @@ export function buildStaticAndFallbackPaths(hasDbPosts = false): string[] {
   return [...STATIC_PUBLIC_PATHS, ...starterPaths];
 }
 
-export const GET: APIRoute = async () => {
-  const config = await fetchSiteConfig();
+export const GET: APIRoute = async ({ request }) => {
+  const config = await fetchSiteConfig(request.url);
   const base = config.siteUrl.replace(/\/+$/, '');
   const urls: Array<{ loc: string; lastmod?: string }> = [];
 

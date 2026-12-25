@@ -15,7 +15,7 @@ const hasTracking = Boolean(config.ga4Id || config.gtmId || config.metaPixelId);
     hidden
     role="region"
     aria-label="Cookie and analytics preferences"
-    class="fixed inset-x-4 bottom-20 z-50 mx-auto max-w-2xl rounded-md border border-[var(--color-sand-border)] bg-white p-4 shadow-xl md:bottom-5"
+    class="fixed inset-x-3 bottom-[76px] z-50 mx-auto max-w-2xl rounded-lg border border-[var(--color-sand-border)] bg-white p-4 shadow-xl md:bottom-5"
   >
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <p class="text-sm text-[var(--color-charcoal)]">
@@ -86,15 +86,18 @@ const hasTracking = Boolean(config.ga4Id || config.gtmId || config.metaPixelId);
     try { state = localStorage.getItem(KEY); } catch (e) {}
 
     if (state === 'granted') {
+      delete document.documentElement.dataset.consentOpen;
       loadTrackers();
     } else if (!state && banner) {
       banner.hidden = false;
+      document.documentElement.dataset.consentOpen = 'true';
     }
 
     if (acceptBtn) {
       acceptBtn.addEventListener('click', function () {
         try { localStorage.setItem(KEY, 'granted'); } catch (e) {}
         if (banner) banner.hidden = true;
+        delete document.documentElement.dataset.consentOpen;
         loadTrackers();
       });
     }
@@ -102,6 +105,7 @@ const hasTracking = Boolean(config.ga4Id || config.gtmId || config.metaPixelId);
       declineBtn.addEventListener('click', function () {
         try { localStorage.setItem(KEY, 'denied'); } catch (e) {}
         if (banner) banner.hidden = true;
+        delete document.documentElement.dataset.consentOpen;
       });
     }
   })();

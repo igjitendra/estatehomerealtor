@@ -580,3 +580,14 @@
     border: 2px solid ButtonText;
   }
 }
+
+/* Keep floating compare bar above active consent banner across mobile & desktop */
+html[data-consent-open="true"] [data-compare-bar] {
+  bottom: 13.75rem;
+}
+
+@media (min-width: 768px) {
+  html[data-consent-open="true"] [data-compare-bar] {
+    bottom: 6.25rem;
+  }
+}

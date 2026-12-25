@@ -29,7 +29,7 @@ if (!post) {
   Astro.response.status = 404;
 }
 
-const config = await fetchSiteConfig();
+const config = await fetchSiteConfig(Astro.request.url);
 const htmlContent = post ? renderSafeMarkdown(post.content) : '';
 const breadcrumbs = post
   ? [

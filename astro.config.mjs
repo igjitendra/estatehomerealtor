@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import tailwindcss from '@tailwindcss/vite';
 
-const siteUrl = process.env.PUBLIC_SITE_URL?.trim() || 'https://example.com';
+const siteUrl = process.env.PUBLIC_SITE_URL?.trim() || 'https://estatehomerealtor.com';
 
 export default defineConfig({
   site: siteUrl,

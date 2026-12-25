@@ -35,9 +35,9 @@ export function sanitizePublicProperty(property: Property): Property {
   };
 }
 
-export async function fetchSiteConfig(): Promise<BusinessConfig> {
+export async function fetchSiteConfig(requestUrl?: string | URL | null): Promise<BusinessConfig> {
   const supabase = createPublicSupabaseClient();
-  if (!supabase) return getBusinessConfig();
+  if (!supabase) return getBusinessConfig(undefined, requestUrl);
 
   try {
     const { data } = await supabase
@@ -47,9 +47,9 @@ export async function fetchSiteConfig(): Promise<BusinessConfig> {
       )
       .eq('id', 1)
       .maybeSingle<Partial<SiteSettings>>();
-    return getBusinessConfig(data);
+    return getBusinessConfig(data, requestUrl);
   } catch {
-    return getBusinessConfig();
+    return getBusinessConfig(undefined, requestUrl);
   }
 }
 

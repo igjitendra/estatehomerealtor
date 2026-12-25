@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { STARTER_GUIDES } from '@/config/guides';
-import { getBusinessConfig } from '@/config/site';
+import { CORE_LOCALITY_SLUGS, LOCALITY_HIGHLIGHTS } from '@/config/localities';
+import {
+  DEFAULT_PRODUCTION_SITE_URL,
+  getBusinessConfig,
+  HERO_QUICK_FILTERS,
+  PRIMARY_NAV_ITEMS,
+  resolveSiteUrl,
+} from '@/config/site';
 import { buildPropertyWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integrations/whatsapp';
 import { escapeCsvCell, renderSafeMarkdown } from '@/lib/security/rate-limit';
 import {
@@ -94,6 +101,62 @@ describe('Sitemap coverage', () => {
     expect(paths).toContain('/compare/');
     for (const guide of STARTER_GUIDES) {
       expect(paths).toContain(`/blog/${guide.slug}/`);
+    }
+  });
+});
+
+describe('resolveSiteUrl & request-origin resolution', () => {
+  it('derives https://estatehomerealtor.com from request URL when env is missing or placeholder', () => {
+    expect(resolveSiteUrl(undefined, 'https://estatehomerealtor.com/sitemap.xml', true)).toBe(
+      DEFAULT_PRODUCTION_SITE_URL,
+    );
+    expect(resolveSiteUrl('http://localhost:4321/', 'https://www.estatehomerealtor.com/buy/', true)).toBe(
+      'https://estatehomerealtor.com',
+    );
+    expect(resolveSiteUrl('https://example.com', 'http://estatehomerealtor.com/', true)).toBe(
+      'https://estatehomerealtor.com',
+    );
+  });
+
+  it('honors explicit non-placeholder PUBLIC_SITE_URL over incoming request URL', () => {
+    expect(
+      resolveSiteUrl('https://staging.estatehomerealtor.com/', 'https://preview.workers.dev/', true),
+    ).toBe('https://staging.estatehomerealtor.com');
+  });
+
+  it('preserves preview origins and falls back safely for malformed or missing URLs', () => {
+    expect(resolveSiteUrl(undefined, 'https://pr-4.estatehomerealtor.workers.dev/calculators/', true)).toBe(
+      'https://pr-4.estatehomerealtor.workers.dev',
+    );
+    expect(resolveSiteUrl(undefined, 'http://localhost:4321/buy/', false)).toBe('http://localhost:4321');
+    expect(resolveSiteUrl('not-a-valid-url', 'not-a-url', true)).toBe('https://estatehomerealtor.com');
+    expect(resolveSiteUrl(undefined, undefined, false)).toBe('http://localhost:4321');
+  });
+
+  it('threads requestUrl through getBusinessConfig when PUBLIC_SITE_URL is unset', () => {
+    const cfg = getBusinessConfig(undefined, 'https://estatehomerealtor.com/properties-in-parel/');
+    expect(cfg.siteUrl).toBe('https://estatehomerealtor.com');
+  });
+});
+
+describe('Navigation discovery, hero quick filters & locality highlights', () => {
+  it('exposes /calculators/ in PRIMARY_NAV_ITEMS and valid relative hero quick filters', () => {
+    expect(PRIMARY_NAV_ITEMS.some((item) => item.href === '/calculators/')).toBe(true);
+    expect(HERO_QUICK_FILTERS.length).toBeGreaterThan(3);
+    for (const item of HERO_QUICK_FILTERS) {
+      expect(item.label.trim().length).toBeGreaterThan(0);
+      expect(item.href.startsWith('/')).toBe(true);
+    }
+  });
+
+  it('defines qualitative corridor & housing highlights for all 8 Central Mumbai localities', () => {
+    for (const slug of CORE_LOCALITY_SLUGS) {
+      const highlight = LOCALITY_HIGHLIGHTS[slug];
+      expect(highlight).toBeTruthy();
+      if (!highlight) continue;
+      expect(highlight.corridor.trim().length).toBeGreaterThan(0);
+      expect(highlight.stock.trim().length).toBeGreaterThan(0);
+      expect(highlight.diligenceFocus.trim().length).toBeGreaterThan(0);
     }
   });
 });

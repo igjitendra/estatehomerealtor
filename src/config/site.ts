@@ -33,12 +33,58 @@ const CONFIRMED_BUSINESS_NAME = 'Estate Home Realtor';
 const CONFIRMED_OWNER_NAME = 'Vikash Kushwaha';
 const CONFIRMED_PHONE = '+91 83819 57745';
 const CONFIRMED_EMAIL = 'ehrestatehomerealtor@gmail.com';
+export const DEFAULT_PRODUCTION_SITE_URL = 'https://estatehomerealtor.com';
+
+const PLACEHOLDER_SITE_URLS = new Set([
+  'http://localhost:4321',
+  'http://127.0.0.1:4321',
+  'https://example.com',
+  'http://example.com',
+]);
 
 function clean(value: string | undefined | null): string | null {
   const trimmed = value?.trim();
   if (!trimmed) return null;
   if (trimmed.includes('PLACEHOLDER') || trimmed.startsWith('[')) return null;
   return trimmed;
+}
+
+function normalizeHttpOrigin(raw: string): string | null {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'estatehomerealtor.com' || host === 'www.estatehomerealtor.com') {
+      return DEFAULT_PRODUCTION_SITE_URL;
+    }
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolves the canonical site base URL: honors explicit non-placeholder env config,
+ * falls back to the incoming request origin in SSR (preventing localhost:4321 leaks),
+ * and defaults to the production domain in production environments.
+ */
+export function resolveSiteUrl(
+  configuredUrl: string | undefined | null,
+  requestUrl?: string | URL | null,
+  isProd = false,
+): string {
+  const cleanedConfigured = clean(configuredUrl)?.replace(/\/+$/, '');
+  if (cleanedConfigured && !PLACEHOLDER_SITE_URLS.has(cleanedConfigured.toLowerCase())) {
+    const normalized = normalizeHttpOrigin(cleanedConfigured);
+    if (normalized) return normalized;
+  }
+
+  if (requestUrl) {
+    const normalizedRequest = normalizeHttpOrigin(String(requestUrl));
+    if (normalizedRequest) return normalizedRequest;
+  }
+
+  return isProd ? DEFAULT_PRODUCTION_SITE_URL : 'http://localhost:4321';
 }
 
 export function getBusinessConfig(
@@ -56,6 +102,7 @@ export function getBusinessConfig(
     maharera_agent_id: string | null;
     business_hours: string | null;
   }> | null,
+  requestUrl?: string | URL | null,
 ): BusinessConfig {
   const env =
     typeof import.meta !== 'undefined' && import.meta.env
@@ -66,8 +113,9 @@ export function getBusinessConfig(
       ? process.env
       : ({} as Record<string, string | undefined>);
 
-  const rawSiteUrl = clean(env.PUBLIC_SITE_URL ?? penv.PUBLIC_SITE_URL) ?? 'http://localhost:4321';
-  const siteUrl = rawSiteUrl.replace(/\/+$/, '');
+  const allowDemoRaw = (env.PUBLIC_ALLOW_DEMO_DATA ?? penv.PUBLIC_ALLOW_DEMO_DATA ?? '').toLowerCase();
+  const isProd = Boolean(env.PROD) || penv.NODE_ENV === 'production';
+  const siteUrl = resolveSiteUrl(env.PUBLIC_SITE_URL ?? penv.PUBLIC_SITE_URL, requestUrl, isProd);
 
   // If caller explicitly passed { business_name: null }, treat as unconfigured (for strict JSON-LD checks/tests)
   const explicitNullName = overrides !== undefined && overrides !== null && overrides.business_name === null;
@@ -76,9 +124,6 @@ export function getBusinessConfig(
     : clean(overrides?.business_name) ??
       clean(env.PUBLIC_BUSINESS_NAME ?? penv.PUBLIC_BUSINESS_NAME) ??
       CONFIRMED_BUSINESS_NAME;
-
-  const allowDemoRaw = (env.PUBLIC_ALLOW_DEMO_DATA ?? penv.PUBLIC_ALLOW_DEMO_DATA ?? '').toLowerCase();
-  const isProd = Boolean(env.PROD) || penv.NODE_ENV === 'production';
 
   return {
     siteUrl,
@@ -143,7 +188,17 @@ export const PRIMARY_NAV_ITEMS = [
   { label: 'Resale', href: '/resale/' },
   { label: 'Sell', href: '/sell/' },
   { label: 'NRI Services', href: '/nri-property-services/' },
+  { label: 'Calculators', href: '/calculators/' },
   { label: 'Guides', href: '/blog/' },
+] as const;
+
+export const HERO_QUICK_FILTERS = [
+  { label: '2 BHK in Parel', href: '/buy/?locality=parel&bedrooms=2' },
+  { label: 'Wadala Homes', href: '/buy/?locality=wadala' },
+  { label: 'Ready to Move', href: '/ready-to-move/' },
+  { label: '₹1 Cr – ₹2 Cr', href: '/buy/?min_price=10000000&max_price=20000000' },
+  { label: 'Dadar & Matunga', href: '/properties-in-dadar/' },
+  { label: 'EMI & Stamp Duty', href: '/calculators/' },
 ] as const;
 
 export const PROPERTY_CATEGORY_NAV = [

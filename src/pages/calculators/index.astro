@@ -6,7 +6,7 @@ import { buildFaqJsonLd } from '@/lib/seo/metadata';
 import { fetchSiteConfig } from '@/lib/supabase/queries';
 import type { FaqItem } from '@/types/database';
 
-const config = await fetchSiteConfig();
+const config = await fetchSiteConfig(Astro.request.url);
 
 const breadcrumbs = [
   { name: 'Home', path: '/' },

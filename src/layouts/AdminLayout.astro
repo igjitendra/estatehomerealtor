@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { title, profile } = Astro.props;
-const config = await fetchSiteConfig();
+const config = await fetchSiteConfig(Astro.request.url);
 const current = Astro.url.pathname;
 
 const navItems = [

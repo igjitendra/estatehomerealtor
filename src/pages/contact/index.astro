@@ -6,7 +6,7 @@ import { buildGeneralWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integration
 import { fetchSiteConfig } from '@/lib/supabase/queries';
 import { buildProjectEnquiryPrefill } from '@/lib/validation/schemas';
 
-const config = await fetchSiteConfig();
+const config = await fetchSiteConfig(Astro.request.url);
 const projectPrefill = buildProjectEnquiryPrefill(Astro.url.searchParams.get('project'));
 const waUrl = buildWhatsAppUrl(config.whatsappNumber, buildGeneralWhatsAppMessage());
 const telHref = config.phone ? `tel:${config.phone.replace(/\s+/g, '')}` : null;

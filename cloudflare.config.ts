@@ -2,7 +2,7 @@ import { defineConfig } from 'cf/config';
 
 export default defineConfig({
   worker: {
-    name: 'central-mumbai-real-estate',
+    name: 'estatehomerealtor',
     compatibilityDate: '2026-12-23',
   },
 });

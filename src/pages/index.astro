@@ -12,11 +12,12 @@ import {
   fetchSiteConfig,
   searchPublishedProperties,
 } from '@/lib/supabase/queries';
+import { CORE_LOCALITIES, LOCALITY_HIGHLIGHTS } from '@/config/localities';
 import { buildFaqJsonLd } from '@/lib/seo/metadata';
 import { buildGeneralWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integrations/whatsapp';
 import { formatDate, formatInrPrice, PROJECT_STATUS_LABELS } from '@/lib/format';
 
-const config = await fetchSiteConfig();
+const config = await fetchSiteConfig(Astro.request.url);
 const [localities, featuredProps, resaleResult, builderProjects, latestPosts] = await Promise.all([
   fetchPublishedLocalities(),
   fetchFeaturedProperties(6),
@@ -24,6 +25,27 @@ const [localities, featuredProps, resaleResult, builderProjects, latestPosts] = 
   fetchPublishedBuilderProjects(3),
   fetchPublishedBlogPosts(3),
 ]);
+
+const pocketMatcherItems = (localities.length > 0 ? localities : CORE_LOCALITIES).map((loc) => {
+  const hl = LOCALITY_HIGHLIGHTS[loc.slug] ?? {
+    corridor: 'Central Mumbai residential corridor',
+    stock: 'Verified residential and resale options',
+    diligenceFocus: 'RERA carpet area & title verification',
+  };
+  const pocketWa = buildWhatsAppUrl(
+    config.whatsappNumber,
+    buildGeneralWhatsAppMessage(`verified property options in ${loc.name}, Central Mumbai`),
+  );
+  return {
+    name: loc.name,
+    slug: loc.slug,
+    corridor: hl.corridor,
+    stock: hl.stock,
+    diligenceFocus: hl.diligenceFocus,
+    waUrl: pocketWa ?? '',
+  };
+});
+const defaultPocket = pocketMatcherItems[0];
 
 const waUrl = buildWhatsAppUrl(
   config.whatsappNumber,
@@ -153,9 +175,9 @@ const buyingSteps = [
 
     <div class="container-site relative z-10 py-14 sm:py-20 lg:py-24">
       <div class="max-w-2xl lg:max-w-3xl">
-        <p class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-[var(--color-gold-400)]">
+        <p class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-gold-400)]">
           <span class="inline-block h-px w-7 bg-[var(--color-gold-400)]" aria-hidden="true"></span>
-          Central Mumbai · ₹1 Cr – ₹3 Cr+ Advisory
+          Central Mumbai Real Estate Advisory
         </p>
 
         <h1 class="mt-4 font-display text-[2.25rem] font-semibold leading-[1.09] tracking-tight text-white sm:text-5xl lg:text-[3.75rem]">
@@ -194,8 +216,8 @@ const buyingSteps = [
               Call {config.phone}
             </a>
           )}
-          <a href="/property-requirement/" class="btn-outline-light">
-            Share Requirement
+          <a href="/calculators/" class="btn-outline-light">
+            EMI &amp; Stamp Duty
           </a>
         </div>
       </div>
@@ -233,22 +255,30 @@ const buyingSteps = [
     </div>
   </section>
 
-  <!-- 3. Property Categories Grid -->
+  <!-- 3. Property Categories Architectural Grid -->
   <section class="container-site py-16 sm:py-20">
-    <div class="max-w-2xl">
-      <p class="eyebrow">Browse by Category</p>
-      <h2 class="mt-2 font-display text-3xl font-semibold text-[var(--color-navy-900)] sm:text-4xl">
-        What are you looking for?
-      </h2>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="max-w-2xl">
+        <h2 class="font-display text-3xl font-semibold text-[var(--color-navy-900)] sm:text-4xl">
+          What are you looking for?
+        </h2>
+        <p class="mt-2.5 text-sm text-[var(--color-slate-muted)] sm:text-base">
+          Browse residential, resale, primary launch, and commercial paths across Central Mumbai.
+        </p>
+      </div>
+      <a href="/property-requirement/" class="text-sm font-semibold text-[var(--color-navy-900)] underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4">
+        Submit a custom brief
+      </a>
     </div>
-    <div class="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+
+    <div class="mt-8 grid gap-px overflow-hidden rounded-xl border border-[var(--color-sand-border)] bg-[var(--color-sand-border)] sm:grid-cols-2 lg:grid-cols-3">
       {categoryTiles.map((tile) => (
         <a
           href={tile.href}
-          class="card-elevated group flex items-start gap-4 p-6 no-underline"
+          class="group flex items-start gap-4 bg-white p-6 no-underline transition-colors hover:bg-[var(--color-cream)]"
         >
-          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[var(--color-gold-100)] text-[var(--color-navy-900)] transition-colors group-hover:bg-[var(--color-navy-900)] group-hover:text-[var(--color-gold-400)]">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--color-gold-100)] text-[var(--color-navy-900)] transition-colors group-hover:bg-[var(--color-navy-900)] group-hover:text-[var(--color-gold-400)]">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d={tile.icon} />
             </svg>
           </span>
@@ -261,9 +291,37 @@ const buyingSteps = [
         </a>
       ))}
     </div>
+
+    <!-- Buyer Planning Tools Strip -->
+    <div class="mt-6 grid gap-4 md:grid-cols-2">
+      <a
+        href="/calculators/"
+        class="flex items-center justify-between gap-4 rounded-xl border border-[var(--color-sand-border)] bg-white px-6 py-4 no-underline transition-colors hover:border-[var(--color-navy-900)]"
+      >
+        <div>
+          <p class="text-sm font-bold text-[var(--color-navy-900)]">EMI &amp; Maharashtra Landed Cost Calculator</p>
+          <p class="mt-0.5 text-xs text-[var(--color-slate-muted)]">Model monthly EMI, Mumbai stamp duty, registration cap, and GST before shortlisting.</p>
+        </div>
+        <span class="shrink-0 rounded-md bg-[var(--color-sand)] px-3 py-1.5 text-xs font-semibold text-[var(--color-navy-900)]">
+          Open tool
+        </span>
+      </a>
+      <a
+        href="/compare/"
+        class="flex items-center justify-between gap-4 rounded-xl border border-[var(--color-sand-border)] bg-white px-6 py-4 no-underline transition-colors hover:border-[var(--color-navy-900)]"
+      >
+        <div>
+          <p class="text-sm font-bold text-[var(--color-navy-900)]">Shortlist &amp; Side-by-Side Compare</p>
+          <p class="mt-0.5 text-xs text-[var(--color-slate-muted)]">Compare up to 4 saved apartments by ₹/sq ft carpet rate, possession, and MahaRERA status.</p>
+        </div>
+        <span class="shrink-0 rounded-md bg-[var(--color-sand)] px-3 py-1.5 text-xs font-semibold text-[var(--color-navy-900)]">
+          Compare
+        </span>
+      </a>
+    </div>
   </section>
 
-  <!-- 4. Featured Properties / Direct Advisory Feature -->
+  <!-- 4. Featured Properties / Interactive Central Mumbai Pocket Matcher -->
   <section class="border-y border-[var(--color-sand-border)] bg-white py-16 sm:py-20">
     <div class="container-site">
       <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-sand-border)] pb-5">
@@ -274,7 +332,7 @@ const buyingSteps = [
           </h2>
         </div>
         <a href="/buy/" class="text-sm font-semibold text-[var(--color-navy-900)] underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4">
-          View all properties →
+          Browse all properties
         </a>
       </div>
 
@@ -286,7 +344,7 @@ const buyingSteps = [
         </div>
       ) : (
         <div class="mt-10 grid overflow-hidden rounded-xl border border-[var(--color-sand-border)] bg-[var(--color-cream)] lg:grid-cols-12">
-          <div class="relative aspect-[4/3] w-full overflow-hidden lg:col-span-6 lg:aspect-auto">
+          <div class="relative aspect-[4/3] w-full overflow-hidden lg:col-span-5 lg:aspect-auto">
             <img
               src="/images/editorial-interior.webp"
               alt="Sunlit contemporary apartment living room ambience (illustrative visual, not an active property listing)"
@@ -299,23 +357,88 @@ const buyingSteps = [
               Illustrative interior ambience
             </span>
           </div>
-          <div class="flex flex-col justify-center p-7 sm:p-10 lg:col-span-6">
-            <p class="eyebrow">Zero Fake Listings</p>
+          <div class="flex flex-col justify-center p-6 sm:p-9 lg:col-span-7" data-pocket-matcher>
+            <p class="eyebrow">Verification First · Zero Fake Listings</p>
             <h3 class="mt-2 font-display text-2xl font-semibold text-[var(--color-navy-900)] sm:text-3xl">
-              Live verified inventory shared directly on request
+              Shortlist Central Mumbai options by neighbourhood
             </h3>
-            <p class="mt-3 text-sm leading-relaxed text-[var(--color-slate-muted)] sm:text-base">
-              Instead of publishing outdated or fabricated listings, {config.siteName} shares
-              currently available Central Mumbai resale flats and builder units after verifying
-              availability directly with owners and developers.
+            <p class="mt-2.5 text-sm leading-relaxed text-[var(--color-slate-muted)]">
+              Instead of publishing outdated or fabricated listings, live units appear here only after direct owner or developer verification. Select a pocket below to inspect buyer notes or request current matches:
             </p>
-            <div class="mt-7 flex flex-wrap gap-3">
-              {waUrl && (
-                <a href={waUrl} target="_blank" rel="noopener noreferrer" data-track="whatsapp_click" data-track-label="featured_callout" class="btn-whatsapp">
-                  Get Matching Options
-                </a>
+
+            <div class="mt-5 flex flex-wrap gap-2" role="group" aria-label="Select Central Mumbai pocket">
+              {pocketMatcherItems.map((pocket, i) => (
+                <button
+                  type="button"
+                  data-pocket-btn
+                  aria-pressed={i === 0 ? 'true' : 'false'}
+                  data-pocket-slug={pocket.slug}
+                  data-pocket-name={pocket.name}
+                  data-pocket-corridor={pocket.corridor}
+                  data-pocket-stock={pocket.stock}
+                  data-pocket-focus={pocket.diligenceFocus}
+                  data-pocket-wa={pocket.waUrl}
+                  class="min-h-[40px] cursor-pointer rounded-full border border-[var(--color-sand-border)] bg-white px-3.5 py-1.5 text-xs font-semibold text-[var(--color-navy-900)] transition-colors hover:border-[var(--color-navy-900)] aria-[pressed=true]:border-[var(--color-navy-900)] aria-[pressed=true]:bg-[var(--color-navy-900)] aria-[pressed=true]:text-white"
+                >
+                  {pocket.name}
+                </button>
+              ))}
+            </div>
+
+            {defaultPocket && (
+              <div class="mt-5 rounded-lg border border-[var(--color-sand-border)] bg-white p-4 sm:p-5">
+                <p class="font-display text-lg font-semibold text-[var(--color-navy-900)]" data-pocket-heading>
+                  {defaultPocket.name} — Pocket Brief
+                </p>
+                <dl class="mt-3 grid gap-2 text-xs sm:grid-cols-3 sm:gap-4">
+                  <div>
+                    <dt class="font-semibold text-[var(--color-gold-600)]">Transit Corridor</dt>
+                    <dd class="mt-0.5 text-[var(--color-charcoal)]" data-pocket-corridor-out>{defaultPocket.corridor}</dd>
+                  </div>
+                  <div>
+                    <dt class="font-semibold text-[var(--color-gold-600)]">Typical Stock</dt>
+                    <dd class="mt-0.5 text-[var(--color-charcoal)]" data-pocket-stock-out>{defaultPocket.stock}</dd>
+                  </div>
+                  <div>
+                    <dt class="font-semibold text-[var(--color-gold-600)]">Diligence Priority</dt>
+                    <dd class="mt-0.5 text-[var(--color-charcoal)]" data-pocket-focus-out>{defaultPocket.diligenceFocus}</dd>
+                  </div>
+                </dl>
+              </div>
+            )}
+
+            <div class="mt-6 flex flex-wrap gap-3">
+              {defaultPocket && (
+                <>
+                  {defaultPocket.waUrl && (
+                    <a
+                      href={defaultPocket.waUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-pocket-wa-link
+                      data-track="whatsapp_click"
+                      data-track-label="pocket_matcher"
+                      class="btn-whatsapp"
+                    >
+                      Get {defaultPocket.name} Options
+                    </a>
+                  )}
+                  <a
+                    href={`/properties-in-${defaultPocket.slug}/`}
+                    data-pocket-guide-link
+                    class="btn-primary"
+                  >
+                    Read {defaultPocket.name} Guide
+                  </a>
+                  <a
+                    href={`/buy/?locality=${defaultPocket.slug}`}
+                    data-pocket-search-link
+                    class="btn-outline"
+                  >
+                    Filter Listings
+                  </a>
+                </>
               )}
-              <a href="/property-requirement/" class="btn-outline">Submit Requirement</a>
             </div>
           </div>
         </div>
@@ -324,7 +447,7 @@ const buyingSteps = [
   </section>
 
   <!-- 5. Explore Central Mumbai Localities -->
-  <section class="container-site py-16 sm:py-20">
+  <section id="localities" class="container-site py-16 sm:py-20">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div class="max-w-2xl">
         <p class="eyebrow">Micro-Market Guides</p>
@@ -332,13 +455,13 @@ const buyingSteps = [
           Explore Central Mumbai Localities
         </h2>
         <p class="mt-3 text-base text-[var(--color-slate-muted)]">
-          Dedicated guides covering connectivity checks, lifestyle context, and buyer due diligence across our eight core neighbourhoods.
+          Dedicated guides covering transit corridors, housing mixes, and buyer due diligence across our eight core neighbourhoods.
         </p>
       </div>
     </div>
     <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      {localities.map((loc, idx) => (
-        <LocalityCard locality={loc} index={idx} />
+      {localities.map((loc) => (
+        <LocalityCard locality={loc} />
       ))}
     </div>
   </section>
@@ -351,7 +474,7 @@ const buyingSteps = [
           <div>
             <div class="flex flex-wrap items-end justify-between gap-4">
               <h2 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">New Builder Projects</h2>
-              <a href="/new-projects/" class="text-sm font-semibold underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4">See all →</a>
+              <a href="/new-projects/" class="text-sm font-semibold underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4">See all projects</a>
             </div>
             <div class="mt-8 grid gap-6 md:grid-cols-3">
               {builderProjects.map((proj) => (
@@ -378,7 +501,7 @@ const buyingSteps = [
           <div>
             <div class="flex flex-wrap items-end justify-between gap-4">
               <h2 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">Resale Properties</h2>
-              <a href="/resale/" class="text-sm font-semibold underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4">See all →</a>
+              <a href="/resale/" class="text-sm font-semibold underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4">See all resale listings</a>
             </div>
             <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {resaleResult.items.map((prop) => (
@@ -509,7 +632,7 @@ const buyingSteps = [
           </h2>
         </div>
         <a href="/blog/" class="text-sm font-semibold text-[var(--color-navy-900)] underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4">
-          All guides & articles →
+          Browse all guides
         </a>
       </div>
 
@@ -653,3 +776,50 @@ const buyingSteps = [
     </div>
   </section>
 </PublicLayout>
+
+<script>
+  const matcher = document.querySelector<HTMLElement>('[data-pocket-matcher]');
+  if (matcher) {
+    const buttons = matcher.querySelectorAll<HTMLButtonElement>('[data-pocket-btn]');
+    const heading = matcher.querySelector<HTMLElement>('[data-pocket-heading]');
+    const corridorOut = matcher.querySelector<HTMLElement>('[data-pocket-corridor-out]');
+    const stockOut = matcher.querySelector<HTMLElement>('[data-pocket-stock-out]');
+    const focusOut = matcher.querySelector<HTMLElement>('[data-pocket-focus-out]');
+    const waLink = matcher.querySelector<HTMLAnchorElement>('[data-pocket-wa-link]');
+    const guideLink = matcher.querySelector<HTMLAnchorElement>('[data-pocket-guide-link]');
+    const searchLink = matcher.querySelector<HTMLAnchorElement>('[data-pocket-search-link]');
+
+    for (const btn of buttons) {
+      btn.addEventListener('click', () => {
+        for (const other of buttons) other.setAttribute('aria-pressed', 'false');
+        btn.setAttribute('aria-pressed', 'true');
+
+        const {
+          pocketSlug = '',
+          pocketName = '',
+          pocketCorridor = '',
+          pocketStock = '',
+          pocketFocus = '',
+          pocketWa = '',
+        } = btn.dataset;
+
+        if (heading) heading.textContent = `${pocketName} — Pocket Brief`;
+        if (corridorOut) corridorOut.textContent = pocketCorridor;
+        if (stockOut) stockOut.textContent = pocketStock;
+        if (focusOut) focusOut.textContent = pocketFocus;
+
+        if (guideLink && pocketSlug) {
+          guideLink.href = `/properties-in-${pocketSlug}/`;
+          guideLink.textContent = `Read ${pocketName} Guide`;
+        }
+        if (searchLink && pocketSlug) {
+          searchLink.href = `/buy/?locality=${encodeURIComponent(pocketSlug)}`;
+        }
+        if (waLink && pocketWa) {
+          waLink.href = pocketWa;
+          waLink.textContent = `Get ${pocketName} Options`;
+        }
+      });
+    }
+  }
+</script>

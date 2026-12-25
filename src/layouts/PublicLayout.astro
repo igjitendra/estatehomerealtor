@@ -21,7 +21,7 @@ interface Props {
 }
 
 const { meta, breadcrumbs, jsonLd = [], whatsappMessage } = Astro.props;
-const config = await fetchSiteConfig();
+const config = await fetchSiteConfig(Astro.request.url);
 
 const combinedJsonLd: Array<Record<string, unknown> | null | undefined> = [
   buildOrganizationJsonLd(config),

@@ -14,15 +14,28 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
 ---
 
 <header class="site-header sticky top-0 z-40 border-b border-[var(--color-sand-border)] bg-white/95 backdrop-blur-md">
-  <!-- Refined Desktop Contact Utility Bar -->
+  <!-- Refined Desktop Contact & Tool Utility Bar -->
   <div class="hidden border-b border-white/10 bg-[var(--color-navy-950)] text-[0.75rem] text-[#dcd6c9] md:block">
-    <div class="container-site flex items-center justify-between py-1.5">
-      <p class="tracking-wide">
+    <div class="container-site flex items-center justify-between gap-4 py-1.5">
+      <p class="truncate tracking-wide">
         <span class="font-semibold text-[var(--color-gold-400)]">Central Mumbai Advisory</span>
-        <span class="mx-2 text-white/30">·</span>
-        Parel · Lower Parel · Wadala · Sewri · Byculla · Matunga · Dadar · Sion
+        <span class="mx-2 text-white/30" aria-hidden="true">|</span>
+        8 Core Pockets from Parel to Sion
       </p>
-      <div class="flex items-center gap-5">
+      <div class="flex shrink-0 items-center gap-4 lg:gap-5">
+        <a
+          href="/compare/"
+          class="inline-flex items-center gap-1.5 font-medium text-[#e7e4dc] no-underline hover:text-[var(--color-gold-400)]"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" stroke-linejoin="round" />
+          </svg>
+          <span>Compare</span>
+          <span
+            data-header-compare-count
+            class="hidden rounded-full bg-[var(--color-gold-500)] px-1.5 py-0.5 text-[0.65rem] font-bold leading-none text-white tabular-nums"
+          >0</span>
+        </a>
         {telHref && config.phone && (
           <a
             href={telHref}
@@ -41,7 +54,7 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
             href={`mailto:${config.email}`}
             data-track="email_click"
             data-track-label="topbar"
-            class="inline-flex items-center gap-1.5 text-[#dcd6c9] no-underline hover:text-white"
+            class="hidden items-center gap-1.5 text-[#dcd6c9] no-underline hover:text-white lg:inline-flex"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <rect x="2" y="4" width="20" height="16" rx="2" />
@@ -80,7 +93,7 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
           {config.siteName}
         </span>
         <span class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[var(--color-gold-600)]">
-          Central Mumbai<span class="hidden sm:inline"> · Real Estate</span>
+          Central Mumbai<span class="hidden sm:inline"> Real Estate</span>
         </span>
       </span>
     </a>
@@ -107,18 +120,31 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
               <a
                 href={item.href}
                 aria-current={isCurrent ? 'page' : undefined}
-                class="nav-link block rounded-md px-3 py-2.5 text-[0.9375rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
+                class="nav-link block rounded-md px-2.5 py-2 text-[0.875rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
               >
                 {item.label}
               </a>
             </li>
           );
         })}
+        <li class="md:hidden">
+          <a
+            href="/compare/"
+            aria-current={normalizedPath === '/compare/' ? 'page' : undefined}
+            class="nav-link flex items-center justify-between rounded-md px-2.5 py-2 text-[0.875rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
+          >
+            <span>Compare Shortlist</span>
+            <span
+              data-header-compare-count
+              class="hidden rounded-full bg-[var(--color-gold-500)] px-2 py-0.5 text-xs font-bold leading-none text-white tabular-nums"
+            >0</span>
+          </a>
+        </li>
         <li>
           <a
             href="/about/"
             aria-current={normalizedPath === '/about/' ? 'page' : undefined}
-            class="nav-link block rounded-md px-3 py-2.5 text-[0.9375rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
+            class="nav-link block rounded-md px-2.5 py-2 text-[0.875rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
           >
             About
           </a>
@@ -127,7 +153,7 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
           <a
             href="/contact/"
             aria-current={normalizedPath === '/contact/' ? 'page' : undefined}
-            class="nav-link block rounded-md px-3 py-2.5 text-[0.9375rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
+            class="nav-link block rounded-md px-2.5 py-2 text-[0.875rem] font-medium text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sand)] hover:text-[var(--color-navy-900)]"
           >
             Contact
           </a>

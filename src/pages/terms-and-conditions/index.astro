@@ -3,7 +3,7 @@ import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import { fetchSiteConfig } from '@/lib/supabase/queries';
 
-const config = await fetchSiteConfig();
+const config = await fetchSiteConfig(Astro.request.url);
 const breadcrumbs = [
   { name: 'Home', path: '/' },
   { name: 'Terms & Conditions', path: '/terms-and-conditions/' },

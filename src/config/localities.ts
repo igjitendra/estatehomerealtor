@@ -326,3 +326,60 @@ export function getCoreLocalityBySlug(slug: string) {
 }
 
 export const CORE_LOCALITY_SLUGS = CORE_LOCALITIES.map((loc) => loc.slug);
+
+export interface LocalityHighlight {
+  corridor: string;
+  stock: string;
+  diligenceFocus: string;
+}
+
+/**
+ * Concise qualitative micro-market attributes derived from CORE_LOCALITIES copy.
+ * Strictly avoids fabricated price-per-sqft averages or travel-time minutes.
+ */
+export const LOCALITY_HIGHLIGHTS: Record<string, LocalityHighlight> = {
+  parel: {
+    corridor: 'Central Railway spine & arterial avenues',
+    stock: 'Redeveloped high-rise towers & cooperative societies',
+    diligenceFocus: 'RERA carpet efficiency & parking allotment',
+  },
+  'lower-parel': {
+    corridor: 'Senapati Bapat Marg business-residential belt',
+    stock: 'Corporate-adjacent towers, resale flats & offices',
+    diligenceFocus: 'All-in acquisition cost & weekday egress',
+  },
+  wadala: {
+    corridor: 'Harbour Line, Monorail & eastern corridor links',
+    stock: 'Gated township campuses & Wadala East/West homes',
+    diligenceFocus: 'Full Occupation Certificate & East/West pocket fit',
+  },
+  sewri: {
+    corridor: 'Eastern Harbour front & coastal corridor access',
+    stock: 'Transitioning redevelopment towers & older pockets',
+    diligenceFocus: 'Surrounding zoning & MahaRERA milestone progress',
+  },
+  byculla: {
+    corridor: 'Central Line linking South & Central Mumbai',
+    stock: 'Heritage residential enclaves & newer high-rises',
+    diligenceFocus: 'Structural stability audits & society corpus health',
+  },
+  matunga: {
+    corridor: 'Matunga East & West rail and education enclave',
+    stock: 'Walkable co-op societies & boutique redevelopments',
+    diligenceFocus: 'Mechanized/covered parking fit & OC handover',
+  },
+  dadar: {
+    corridor: 'Central–Western rail junction & commercial core',
+    stock: 'Legacy family apartments, compact flats & retail',
+    diligenceFocus: 'Street noise profile, repairs & commercial NOCs',
+  },
+  sion: {
+    corridor: 'Northern Central Line & BKC highway approaches',
+    stock: 'Established housing societies & redevelopment units',
+    diligenceFocus: 'Compound elevation, drainage & carpet-area checks',
+  },
+};
+
+export function getLocalityHighlight(slug: string): LocalityHighlight | null {
+  return LOCALITY_HIGHLIGHTS[slug] ?? null;
+}

@@ -35,20 +35,16 @@ function pageHref(page: number): string {
       <a href="/property-requirement/" class="btn-outline mt-4">Share your requirement instead</a>
     </div>
   ) : result.items.length === 0 ? (
-    <div class="rounded-md border border-[var(--color-sand-border)] bg-white p-8 text-center sm:p-12">
+    <div class="rounded-xl border border-[var(--color-sand-border)] bg-white p-8 text-center sm:p-12">
       <h2 class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
         {emptyHeading}
       </h2>
       <p class="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[var(--color-slate-muted)]">
         {emptyBody}
       </p>
-      {!result.isConfigured && (
-        <p class="mx-auto mt-3 max-w-xl rounded bg-[var(--color-sand)] px-4 py-2 text-xs text-[var(--color-charcoal)]">
-          Database status: Connect Supabase environment variables and publish verified properties via the Admin Dashboard to display live listings.
-        </p>
-      )}
       <div class="mt-6 flex flex-wrap justify-center gap-3">
         <a href="/property-requirement/" class="btn-primary">Submit Property Requirement</a>
+        <a href="/calculators/" class="btn-outline">Estimate EMI &amp; Stamp Duty</a>
         <a href="/sell/" class="btn-outline">List a Property for Sale</a>
       </div>
     </div>
