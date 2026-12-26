@@ -20,9 +20,14 @@ const canonical = buildCanonicalUrl(
   meta.canonicalUrl || meta.canonicalPath || Astro.url.pathname,
 );
 const robots = buildRobotsContent(meta.robotsIndex ?? true, meta.robotsFollow ?? true);
-const fullTitle = meta.title.includes(config.siteName)
-  ? meta.title
-  : `${meta.title} | ${config.siteName}`;
+// Search results cut titles at roughly 60 characters. Add the brand only when it
+// still fits, so the page's own keywords are never pushed out of view.
+const TITLE_LIMIT = 60;
+const brandedTitle = `${meta.title} | ${config.siteName}`;
+const fullTitle =
+  meta.title.includes(config.siteName) || brandedTitle.length > TITLE_LIMIT
+    ? meta.title
+    : brandedTitle;
 // Every page gets a share image; listings/blog posts pass their own photo.
 const ogImage = buildCanonicalUrl(config.siteUrl, meta.ogImage || '/images/hero-central-mumbai.webp');
 const validJsonLd = jsonLd.filter((item): item is Record<string, unknown> => Boolean(item));

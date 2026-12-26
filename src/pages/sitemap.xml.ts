@@ -31,7 +31,6 @@ const STATIC_PUBLIC_PATHS = [
   '/nri-property-services/',
   '/property-requirement/',
   '/calculators/',
-  '/compare/',
   '/blog/',
   '/privacy-policy/',
   '/terms-and-conditions/',

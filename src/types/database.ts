@@ -1,4 +1,5 @@
-export type UserRole = 'super_admin' | 'admin' | 'sales' | 'content_editor';
+/** 'pending' = signed up but not yet approved by an admin; has no access. */
+export type UserRole = 'super_admin' | 'admin' | 'sales' | 'content_editor' | 'pending';
 
 export type PublicationStatus = 'draft' | 'published' | 'archived';
 export type BlogPublicationStatus = 'draft' | 'scheduled' | 'published' | 'archived';
