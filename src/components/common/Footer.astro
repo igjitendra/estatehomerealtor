@@ -19,15 +19,17 @@ const waUrl = buildWhatsAppUrl(config.whatsappNumber, buildGeneralWhatsAppMessag
   <div class="container-site grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-12">
     <!-- Brand Column -->
     <div class="space-y-4 lg:col-span-4">
-      <div class="flex items-center gap-3">
-        <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-          <rect width="40" height="40" rx="8" fill="#132945" />
-          <path d="M9 30V16l5-3v17M16 30V10l4-2.5L24 10v20M26 30V18l5 2v10" stroke="#C8A96E" stroke-width="1.6" stroke-linejoin="round" />
-          <path d="M18.5 30v-6h3v6" stroke="#FAF8F4" stroke-width="1.4" stroke-linejoin="round" />
-          <line x1="7" y1="30" x2="33" y2="30" stroke="#FAF8F4" stroke-width="1.4" stroke-linecap="round" />
-        </svg>
-        <div>
-          <p class="font-display text-xl font-semibold text-white">{config.siteName}</p>
+      <div>
+        <img
+          src="/images/logo-ehr.webp"
+          alt={`${config.siteName} logo`}
+          width="168"
+          height="140"
+          loading="lazy"
+          decoding="async"
+          class="h-auto w-[150px] sm:w-[168px]"
+        />
+        <div class="mt-3">
           <p class="text-xs uppercase tracking-[0.16em] text-[var(--color-gold-400)]">
             Owner: {config.ownerName}
           </p>

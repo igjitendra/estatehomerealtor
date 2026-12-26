@@ -41,7 +41,7 @@ export function buildOrganizationJsonLd(config: BusinessConfig): Record<string, 
     description:
       'Real estate advisory for buying, selling and renting residential and commercial property in Central Mumbai.',
     image: buildCanonicalUrl(config.siteUrl, '/images/hero-central-mumbai.webp'),
-    logo: buildCanonicalUrl(config.siteUrl, '/favicon.svg'),
+    logo: buildCanonicalUrl(config.siteUrl, '/images/logo-ehr.png'),
     areaServed: [
       { '@type': 'City', name: 'Mumbai' },
       ...CORE_LOCALITIES.map((loc) => ({

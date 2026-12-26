@@ -800,8 +800,9 @@ html[data-consent-open="true"] [data-compare-bar] {
   }
 }
 
-/* Image fade-in once decoded */
-img[loading="lazy"] {
+/* Placeholder tint for photos while they load (not applied to logos / transparent art) */
+.media-zoom img[loading="lazy"],
+[data-recently-viewed] img {
   background-color: var(--color-sand);
 }
 

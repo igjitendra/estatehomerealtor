@@ -74,20 +74,15 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
       class="flex items-center gap-2.5 text-[var(--color-navy-900)] no-underline focus-visible:rounded sm:gap-3"
       aria-label={`${config.siteName} — Home`}
     >
-      <svg
-        width="38"
-        height="38"
-        viewBox="0 0 40 40"
-        fill="none"
-        aria-hidden="true"
-        class="shrink-0"
-      >
-        <rect width="40" height="40" rx="8" fill="#0B192C" />
-        <rect x="2" y="2" width="36" height="36" rx="6" stroke="#C8A96E" stroke-opacity="0.5" stroke-width="1" />
-        <path d="M9 30V16l5-3v17M16 30V10l4-2.5L24 10v20M26 30V18l5 2v10" stroke="#C8A96E" stroke-width="1.6" stroke-linejoin="round" />
-        <path d="M18.5 30v-6h3v6" stroke="#FAF8F4" stroke-width="1.4" stroke-linejoin="round" />
-        <line x1="7" y1="30" x2="33" y2="30" stroke="#FAF8F4" stroke-width="1.4" stroke-linecap="round" />
-      </svg>
+      <img
+        src="/images/logo-ehr-mark.webp"
+        alt=""
+        width="70"
+        height="44"
+        fetchpriority="high"
+        decoding="async"
+        class="h-10 w-auto shrink-0 sm:h-11"
+      />
       <span class="flex min-w-0 flex-col leading-tight">
         <span class="truncate font-display text-[1.02rem] font-semibold tracking-tight text-[var(--color-navy-900)] sm:text-[1.18rem]">
           {config.siteName}
