@@ -36,6 +36,7 @@ const [leadsRes, profilesRes] = await Promise.all([
     ? session.supabase
         .from('profiles')
         .select('id, full_name, role')
+        .neq('role', 'pending')
         .order('full_name', { ascending: true })
     : Promise.resolve({ data: [] }),
 ]);

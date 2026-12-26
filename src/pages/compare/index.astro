@@ -15,9 +15,11 @@ const breadcrumbs = [
   meta={{
     title: `Compare Shortlisted Properties | ${config.siteName}`,
     description:
-      'Compare up to 4 shortlisted Mumbai & Thane properties side by side by price, carpet-area rate (₹/sq ft), configuration, possession, furnishing, parking, and MahaRERA status.',
+      'Compare up to 4 shortlisted Mumbai & Thane flats side by side: price, ₹/sq ft carpet rate, possession and MahaRERA status.',
     canonicalPath: '/compare/',
-    robotsIndex: true,
+    // Shortlists live in the visitor's browser, so the page is empty for search
+    // engines. Keep it out of the index (thin content) but let links be followed.
+    robotsIndex: false,
     robotsFollow: true,
   }}
   breadcrumbs={breadcrumbs}

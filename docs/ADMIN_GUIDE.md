@@ -7,6 +7,12 @@ Access: `/admin/` (protected; unauthenticated requests redirect to `/admin/login
 - `admin`: Properties, private seller details, builder projects, localities, blog, leads, site visits, settings, and archiving/deleting.
 - `sales`: Dashboard, leads management, CSV export, site visits, and reading private seller details.
 - `content_editor`: Properties, image uploads, builder projects, locality CMS, and blog CMS (no access to leads or private seller details).
+- `pending`: Default for every new sign-up. No access at all until an admin changes the role.
+
+## Adding a staff member
+1. Supabase dashboard → Authentication → Users → Add user (keep public sign-up switched off under Sign In / Providers).
+2. In the SQL editor, give them a role:
+   `UPDATE public.profiles SET role = 'sales' WHERE email = 'person@example.com';`
 
 ## Daily Workflow for a 2–3 Person Team
 1. **Settings (`/admin/settings/`)**: Enter real agency name, phone, WhatsApp, email, verified address, and MahaRERA agent ID.
