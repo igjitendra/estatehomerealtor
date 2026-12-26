@@ -148,7 +148,7 @@ export function buildRequirementMessage(
   let sentence = `I am looking for a ${what.join(' ')}`;
   sentence += filters.locality
     ? ` in ${localityLabel(filters.locality, localityNames)}`
-    : ' in Central Mumbai';
+    : ' in Mumbai’s Central Suburbs & Thane';
 
   const hasMin = typeof filters.min_price === 'number';
   const hasMax = typeof filters.max_price === 'number';

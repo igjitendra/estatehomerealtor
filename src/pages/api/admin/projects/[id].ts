@@ -173,6 +173,7 @@ export const PATCH: APIRoute = async ({ params, request, cookies }) => {
       starting_price: d.starting_price ?? null,
       possession_date: d.possession_date ?? null,
       official_website_url: d.official_website_url ?? null,
+      qr_code_url: d.qr_code_url ?? null,
       description: d.description,
       publication_status: d.publication_status,
     })

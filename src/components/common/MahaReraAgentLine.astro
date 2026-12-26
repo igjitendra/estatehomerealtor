@@ -1,0 +1,31 @@
+---
+/**
+ * MahaRERA agent registration line. The registration belongs to the individual agent
+ * (name exactly as on the certificate), not to the agency, so it is always shown with the name.
+ */
+import { CONFIRMED_MAHARERA_AGENT_NAME, MAHARERA_PORTAL_URL, type BusinessConfig } from '@/config/site';
+
+interface Props {
+  config: BusinessConfig;
+  tone?: 'dark' | 'light';
+  class?: string;
+}
+
+const { config, tone = 'light', class: className = '' } = Astro.props;
+const isDark = tone === 'dark';
+---
+
+{config.mahareraAgentId && (
+  <p class={`text-sm leading-relaxed ${isDark ? 'text-[#e7e4dc]' : 'text-[var(--color-charcoal)]'} ${className}`}>
+    <span class="font-semibold">MahaRERA Agent Reg. No.: {config.mahareraAgentId} ({CONFIRMED_MAHARERA_AGENT_NAME})</span>
+    <br />
+    <a
+      href={MAHARERA_PORTAL_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      class={`underline underline-offset-2 ${isDark ? 'text-[var(--color-gold-400)] hover:text-white' : 'text-[var(--color-navy-900)] hover:text-[var(--color-gold-600)]'}`}
+    >
+      Verify on maharera.maharashtra.gov.in
+    </a>
+  </p>
+)}

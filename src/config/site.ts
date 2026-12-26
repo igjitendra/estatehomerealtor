@@ -33,6 +33,11 @@ const CONFIRMED_BUSINESS_NAME = 'Estate Home Realtor';
 const CONFIRMED_OWNER_NAME = 'Vikash Kushwaha';
 const CONFIRMED_PHONE = '+91 83819 57745';
 const CONFIRMED_EMAIL = 'ehrestatehomerealtor@gmail.com';
+/** From the MahaRERA certificate (Individual agent, valid 23/04/2026 – 22/04/2031). */
+export const CONFIRMED_MAHARERA_AGENT_ID = 'A011172600250';
+/** Name exactly as printed on the MahaRERA certificate (spelling differs from the site owner name). */
+export const CONFIRMED_MAHARERA_AGENT_NAME = 'Vikas Kushwaha';
+export const MAHARERA_PORTAL_URL = 'https://maharera.maharashtra.gov.in/';
 export const DEFAULT_PRODUCTION_SITE_URL = 'https://estatehomerealtor.com';
 
 const PLACEHOLDER_SITE_URLS = new Set([
@@ -133,7 +138,7 @@ export function getBusinessConfig(
     tagline:
       clean(overrides?.tagline) ??
       clean(env.PUBLIC_BUSINESS_TAGLINE ?? penv.PUBLIC_BUSINESS_TAGLINE) ??
-      'Central Mumbai Real Estate Consultancy',
+      "Property Advisory for Mumbai's Central Suburbs & Thane",
     phone:
       clean(overrides?.phone) ??
       clean(env.PUBLIC_BUSINESS_PHONE ?? penv.PUBLIC_BUSINESS_PHONE) ??
@@ -164,7 +169,8 @@ export function getBusinessConfig(
       clean(env.PUBLIC_GOOGLE_MAPS_EMBED_URL ?? penv.PUBLIC_GOOGLE_MAPS_EMBED_URL),
     mahareraAgentId:
       clean(overrides?.maharera_agent_id) ??
-      clean(env.PUBLIC_MAHARERA_AGENT_ID ?? penv.PUBLIC_MAHARERA_AGENT_ID),
+      clean(env.PUBLIC_MAHARERA_AGENT_ID ?? penv.PUBLIC_MAHARERA_AGENT_ID) ??
+      CONFIRMED_MAHARERA_AGENT_ID,
     businessHours:
       clean(overrides?.business_hours) ??
       clean(env.PUBLIC_BUSINESS_HOURS ?? penv.PUBLIC_BUSINESS_HOURS),
@@ -189,7 +195,7 @@ export const OWNER_PORTRAIT_URL: string | null = '/images/owner-vikash-kushwaha.
 
 /**
  * Locality cover photos. Add only owned or licensed images, e.g.
- * `parel: '/images/localities/parel.webp'`. Missing entries fall back to a skyline graphic.
+ * `thane: '/images/localities/thane.webp'`. Missing entries fall back to a skyline graphic.
  */
 export const LOCALITY_IMAGES: Partial<Record<string, string>> = {};
 
@@ -204,11 +210,11 @@ export const PRIMARY_NAV_ITEMS = [
 ] as const;
 
 export const HERO_QUICK_FILTERS = [
-  { label: '2 BHK in Parel', href: '/buy/?locality=parel&bedrooms=2' },
-  { label: 'Wadala Homes', href: '/buy/?locality=wadala' },
+  { label: '2 BHK in Thane', href: '/buy/?locality=thane&bedrooms=2' },
+  { label: 'Mulund Homes', href: '/buy/?locality=mulund' },
   { label: 'Ready to Move', href: '/ready-to-move/' },
   { label: '₹1 Cr – ₹2 Cr', href: '/buy/?min_price=10000000&max_price=20000000' },
-  { label: 'Dadar & Matunga', href: '/properties-in-dadar/' },
+  { label: 'Powai Homes', href: '/properties-in-powai/' },
   { label: 'EMI & Stamp Duty', href: '/calculators/' },
 ] as const;
 
@@ -230,7 +236,7 @@ export const BUDGET_PRESETS = [
 ] as const;
 
 export const BLOG_CATEGORIES = [
-  'Central Mumbai Property Guides',
+  'Mumbai & Thane Property Guides',
   'Locality Guides',
   'Home Buying Guides',
   'Resale Property Guides',
@@ -241,12 +247,12 @@ export const BLOG_CATEGORIES = [
 ] as const;
 
 export const LOCALITY_TAGS: Record<string, string> = {
-  parel: 'Mill District · High-Rise',
-  'lower-parel': 'Business Hub · South-Central',
-  wadala: 'Township Belt · East',
-  sewri: 'Waterfront Corridor',
-  byculla: 'Heritage Precinct',
-  matunga: 'Family & Education Hub',
-  dadar: 'Transit & Cultural Junction',
-  sion: 'Northern Gateway',
+  thane: 'City of Lakes',
+  'new-thane': 'Growth Corridor',
+  mulund: 'Family Suburb',
+  bhandup: 'Emerging Suburb',
+  kanjurmarg: 'Near Powai',
+  vikhroli: 'Planned Suburb',
+  powai: 'Lakeside Living',
+  chembur: 'Established Suburb',
 };

@@ -1,6 +1,6 @@
-# Central Mumbai Real Estate Platform
+# Mumbai & Thane Real Estate Platform
 
-A complete, SEO-focused, security-hardened real estate consultancy platform for **Central Mumbai, Maharashtra, India** (Parel, Lower Parel, Wadala, Sewri, Byculla, Matunga, Dadar, and Sion).
+A complete, SEO-focused, security-hardened real estate consultancy platform for **Mumbai’s Central Suburbs & Thane, Maharashtra, India** (Thane, New Thane, Mulund, Bhandup, Kanjurmarg, Vikhroli, Powai and Chembur).
 
 Built with **Astro 7**, **TypeScript (strict)**, **Tailwind CSS v4**, **Supabase (PostgreSQL + Auth + Storage + RLS)**, and **Cloudflare Workers (`@astrojs/cloudflare` v15)**.
 

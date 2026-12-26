@@ -17,7 +17,7 @@ const [propsRes, locsRes] = await Promise.all([
     .select('*, locality:localities(id, name, slug)')
     .order('updated_at', { ascending: false })
     .limit(100),
-  session.supabase.from('localities').select('id, name, slug').order('display_order'),
+  session.supabase.from('localities').select('id, name, slug').neq('publication_status', 'archived').order('display_order'),
 ]);
 
 const properties = (propsRes.data ?? []) as unknown as Property[];
@@ -47,7 +47,7 @@ const isAdmin = session.profile.role === 'super_admin' || session.profile.role =
       <input id="p-editing-id" name="editing_property_id" type="hidden" value="" />
       <div class="flex flex-col gap-1 sm:col-span-2">
         <label for="p-title" class="text-xs font-semibold uppercase tracking-wider">Property Title *</label>
-        <input id="p-title" name="title" type="text" required minlength="5" placeholder="e.g. 2 BHK Resale Flat in Wadala East" />
+        <input id="p-title" name="title" type="text" required minlength="5" placeholder="e.g. 2 BHK Flat in Mulund East" />
       </div>
       <div class="flex flex-col gap-1">
         <label for="p-locality" class="text-xs font-semibold uppercase tracking-wider">Locality *</label>

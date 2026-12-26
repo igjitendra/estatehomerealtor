@@ -51,9 +51,9 @@ for (const file of srcFiles) {
   }
 }
 
-// 3. Check all 8 Central Mumbai localities are present in config
+// 3. Check all 8 service-area localities (Mumbai’s Central Suburbs & Thane) are present in config
 const locFile = readFileSync(join(root, 'src/config/localities.ts'), 'utf8');
-for (const slug of ['parel', 'lower-parel', 'wadala', 'sewri', 'byculla', 'matunga', 'dadar', 'sion']) {
+for (const slug of ['thane', 'new-thane', 'mulund', 'bhandup', 'kanjurmarg', 'vikhroli', 'powai', 'chembur']) {
   if (!locFile.includes(`slug: '${slug}'`)) {
     errors.push(`Missing locality config for ${slug}`);
   }

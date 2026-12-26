@@ -193,7 +193,7 @@ export function computeCarpetPricePerSqft(
  */
 export function buildShortlistWhatsAppMessage(items: ShortlistItem[]): string {
   if (items.length === 0) {
-    return 'Hello, I would like assistance shortlisting properties in Central Mumbai.';
+    return 'Hello, I would like assistance shortlisting properties in Mumbai’s Central Suburbs & Thane.';
   }
 
   const lines = items.map((item, index) => {
@@ -205,7 +205,7 @@ export function buildShortlistWhatsAppMessage(items: ShortlistItem[]): string {
   });
 
   return [
-    'Hello, I have shortlisted these Central Mumbai properties for comparison:',
+    'Hello, I have shortlisted these Mumbai & Thane properties for comparison:',
     ...lines,
     'Please share availability, floor plans, and site visit slots.',
   ].join('\n');

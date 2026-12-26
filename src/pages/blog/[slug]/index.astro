@@ -1,4 +1,5 @@
 ---
+import { LEGACY_BLOG_SLUG_REDIRECTS } from '@/config/redirects';
 import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
 import { getStarterGuideBySlug } from '@/config/guides';
 import PublicLayout from '@/layouts/PublicLayout.astro';
@@ -9,6 +10,10 @@ import { fetchBlogPostBySlug, fetchSiteConfig } from '@/lib/supabase/queries';
 import type { BlogPost } from '@/types/database';
 
 const slug = Astro.params.slug ?? '';
+const renamedSlug = LEGACY_BLOG_SLUG_REDIRECTS[slug];
+if (renamedSlug) {
+  return Astro.redirect(`/blog/${renamedSlug}/`, 301);
+}
 let post: BlogPost | null = await fetchBlogPostBySlug(slug);
 
 if (!post) {
@@ -94,11 +99,10 @@ const breadcrumbs = post
 
       <aside class="mt-12 rounded-md border border-[var(--color-sand-border)] bg-[var(--color-sand)] p-6">
         <h2 class="font-display text-xl font-semibold text-[var(--color-navy-900)]">
-          Exploring Central Mumbai properties?
+          Exploring Mumbai & Thane properties?
         </h2>
         <p class="mt-2 text-sm text-[var(--color-slate-muted)]">
-          Browse verified listings or share your criteria for Parel, Lower Parel, Wadala, Sewri,
-          Byculla, Matunga, Dadar, and Sion.
+          Browse verified listings or share your criteria for Thane, New Thane, Mulund, Bhandup, Kanjurmarg, Vikhroli, Powai and Chembur.
         </p>
         <div class="mt-4 flex flex-wrap gap-3">
           <a href="/buy/" class="btn-primary">Search Properties</a>

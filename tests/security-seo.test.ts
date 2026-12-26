@@ -40,9 +40,9 @@ describe('Security helpers', () => {
 describe('WhatsApp integration', () => {
   it('encodes property details correctly without hardcoded phone', () => {
     const msg = buildPropertyWhatsAppMessage({
-      title: '2 BHK in Wadala',
-      url: 'https://example.com/property/2-bhk-wadala/',
-      locality: 'Wadala',
+      title: '2 BHK in Mulund',
+      url: 'https://example.com/property/2-bhk-mulund/',
+      locality: 'Mulund',
       referenceCode: 'CM-AB12CD34',
     });
     const url = buildWhatsAppUrl('+91 98200 12345', msg);
@@ -134,7 +134,7 @@ describe('resolveSiteUrl & request-origin resolution', () => {
   });
 
   it('threads requestUrl through getBusinessConfig when PUBLIC_SITE_URL is unset', () => {
-    const cfg = getBusinessConfig(undefined, 'https://estatehomerealtor.com/properties-in-parel/');
+    const cfg = getBusinessConfig(undefined, 'https://estatehomerealtor.com/properties-in-thane/');
     expect(cfg.siteUrl).toBe('https://estatehomerealtor.com');
   });
 });
@@ -149,7 +149,7 @@ describe('Navigation discovery, hero quick filters & locality highlights', () =>
     }
   });
 
-  it('defines qualitative corridor & housing highlights for all 8 Central Mumbai localities', () => {
+  it('defines qualitative corridor & housing highlights for all 8 Mumbai’s Central Suburbs & Thane localities', () => {
     for (const slug of CORE_LOCALITY_SLUGS) {
       const highlight = LOCALITY_HIGHLIGHTS[slug];
       expect(highlight).toBeTruthy();

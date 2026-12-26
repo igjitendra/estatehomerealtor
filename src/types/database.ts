@@ -133,6 +133,8 @@ export interface BuilderProject {
   amenities: string[];
   approved_images: Array<{ path: string; alt: string }>;
   official_website_url: string | null;
+  /** MahaRERA project QR code image (https URL or site path). Required to publish. */
+  qr_code_url: string | null;
   is_demo: boolean;
   seo_title: string | null;
   seo_description: string | null;
@@ -205,6 +207,8 @@ export interface Property {
   // Relations (when joined)
   locality?: Pick<Locality, 'id' | 'name' | 'slug'> | null;
   builder?: Pick<Builder, 'id' | 'name' | 'slug' | 'verification_status'> | null;
+  /** Linked builder project (public read only when published); used for its MahaRERA QR code. */
+  project?: Pick<BuilderProject, 'id' | 'qr_code_url'> | null;
   property_images?: PropertyImage[];
   property_amenities?: PropertyAmenity[];
 }

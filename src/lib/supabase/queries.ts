@@ -1,3 +1,4 @@
+import { isLegacyLocalitySlug } from '@/config/redirects';
 import { CORE_LOCALITIES, getCoreLocalityBySlug } from '@/config/localities';
 import { getBusinessConfig, type BusinessConfig } from '@/config/site';
 import { createPublicSupabaseClient } from '@/lib/supabase/client';
@@ -22,6 +23,7 @@ const PUBLIC_PROPERTY_COLUMNS = `
   published_at, created_at, updated_at,
   locality:localities(id, name, slug),
   builder:builders(id, name, slug, verification_status),
+  project:builder_projects(id, qr_code_url),
   property_images(id, property_id, storage_path, alt_text, display_order, is_featured, created_at),
   property_amenities(id, property_id, amenity_name)
 `;
@@ -62,8 +64,10 @@ export async function fetchPublishedLocalities(): Promise<Locality[]> {
         .select('*')
         .eq('publication_status', 'published')
         .order('display_order', { ascending: true });
-      if (!error && data && data.length > 0) {
-        return data as Locality[];
+      // Retired Central Mumbai areas are hidden even if the archive migration has not run yet.
+      const current = ((data ?? []) as Locality[]).filter((loc) => !isLegacyLocalitySlug(loc.slug));
+      if (!error && current.length > 0) {
+        return current;
       }
     } catch {
       // Fall back to curated editorial defaults below
@@ -79,6 +83,7 @@ export async function fetchPublishedLocalities(): Promise<Locality[]> {
 }
 
 export async function fetchLocalityBySlug(slug: string): Promise<Locality | null> {
+  if (isLegacyLocalitySlug(slug)) return null;
   const supabase = createPublicSupabaseClient();
   if (supabase) {
     try {
@@ -283,6 +288,10 @@ export async function fetchPublishedBuilderProjects(limit = 12): Promise<Builder
       )
       .eq('publication_status', 'published')
       .eq('is_demo', false)
+      // MahaRERA agent condition: never show a project without its registration, verification and QR code.
+      .eq('rera_verified', true)
+      .not('rera_number', 'is', null)
+      .not('qr_code_url', 'is', null)
       .order('updated_at', { ascending: false })
       .limit(limit);
     if (error || !data) return [];

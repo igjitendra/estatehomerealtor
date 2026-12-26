@@ -1,321 +1,321 @@
 import type { Locality } from '@/types/database';
 
 /**
- * Baseline editorial content for the 8 core Central Mumbai localities.
+ * Baseline editorial content for the 8 areas we serve in Mumbai’s Central Suburbs & Thane.
  * Used as fallback when Supabase is not yet connected OR merged with DB edits.
- * Facts requiring field verification (exact distances, price trends, landmarks)
- * are intentionally NOT invented.
+ * Facts requiring field verification (exact distances, travel times, price trends,
+ * landmarks, future infrastructure dates) are intentionally NOT included.
  */
 export const CORE_LOCALITIES: Omit<Locality, 'id' | 'created_at' | 'updated_at'>[] = [
   {
-    name: 'Parel',
-    slug: 'parel',
+    name: 'Thane',
+    slug: 'thane',
     description:
-      'A central residential and healthcare hub blending redeveloped towers with established housing societies.',
+      'A large, established city on Mumbai’s northern edge with gated towers, older societies and steady new-launch supply.',
     overview:
-      'Parel sits at the geographic heart of Central Mumbai and has evolved from a historic textile-mill belt into a prominent residential and institutional neighbourhood. Homebuyers exploring Parel typically weigh high-rise gated complexes with amenities against established cooperative housing societies with larger legacy floor plates.',
+      'Thane is a separate city in Thane district that borders Mumbai’s eastern suburbs. Its housing ranges from long-standing cooperative societies near the station to large gated towers with clubhouse amenities further out. Buyers often compare a mature, walkable neighbourhood with a newer project that offers more amenities but a longer daily commute.',
     connectivity_content:
-      'Parel lies along the Central Railway spine with access to both eastern and western arterial corridors. Because actual door-to-door travel times vary sharply by lane and peak hour, our advisors share verified station, Eastern Express Highway, and workplace commute checks during property shortlisting rather than quoting generic averages.',
+      'Thane is served by Thane station on the Central Railway and by the Eastern Express Highway towards Mumbai. Travel times differ widely by pocket and time of day, so we check your actual daily route during shortlisting instead of quoting averages.',
     lifestyle_content:
-      'The neighbourhood is anchored by major hospitals, established schools, everyday grocery markets, and proximity to Lower Parel offices. Families generally inspect immediate approach roads, podium noise levels, parking ratios, and society rules before finalizing a shortlist.',
+      'The city has its own schools, hospitals, malls and lakes, so many families can manage daily life without travelling into Mumbai. Buyers usually look closely at the approach road, water supply and how far the project is from the station.',
     buyer_considerations:
-      'Focus on RERA carpet area efficiency (not super built-up claims), society maintenance schedules, redevelopment status, parking allocation (covered vs stack), and water-supply reliability. For under-construction towers, confirm the verified MahaRERA registration number and quarterly filing history.',
+      'Compare RERA carpet area, not super built-up area. For under-construction projects, check the MahaRERA registration, the promised possession date and the developer’s past delivery record. For older buildings, check the Occupation Certificate and the society’s redevelopment plans.',
     verified_landmarks: [],
     faqs: [
       {
-        question: 'What property types are commonly available in Parel?',
+        question: 'What kind of homes are available in Thane?',
         answer:
-          'Parel offers a mix of ready-to-move resale apartments in cooperative societies, under-construction residential towers, and selective commercial units along main corridors.',
+          'Thane has new-launch and under-construction gated towers as well as ready homes in established societies, mostly in 1, 2 and 3 BHK configurations.',
       },
       {
-        question: 'Does Parel fit the ₹1 Cr to ₹3 Cr buyer budget?',
+        question: 'What should I check before buying in Thane?',
         answer:
-          'Availability within ₹1 Cr to ₹3 Cr depends on building age, carpet area, floor level, and configuration. Request current verified listings to see what matches your exact requirement.',
+          'Check the project’s MahaRERA registration and quarterly updates, the RERA carpet area, the approved plan, parking allotment and the exact distance from the station or highway you will use every day.',
       },
       {
-        question: 'What should I verify before buying a resale flat in Parel?',
+        question: 'How do I book a site visit in Thane?',
         answer:
-          'Verify the Occupation Certificate (OC), chain of title agreements, society share certificate, pending maintenance dues, parking allotment letter, and any ongoing structural repair or redevelopment notices with a qualified property lawyer.',
+          'Share your budget and preferred pocket using the requirement form or WhatsApp. We shortlist suitable projects and fix a visit time with you; NRI buyers can ask for a video-call presentation instead.',
       },
     ],
-    related_locality_slugs: ['lower-parel', 'wadala', 'sewri', 'byculla'],
+    related_locality_slugs: ['new-thane', 'mulund', 'bhandup', 'vikhroli'],
     price_band_note: 'Verified current asking prices are shared per active listing or on enquiry.',
-    seo_title: 'Properties in Parel, Central Mumbai | Flats, Resale & New Projects',
+    seo_title: 'Properties in Thane | New Launch & Under-Construction Homes',
     seo_description:
-      'Explore verified residential apartments, resale flats, and builder projects in Parel, Central Mumbai. Compare buyer considerations and request site visits.',
+      'Explore new-launch, under-construction and ready homes in Thane. Compare carpet area, MahaRERA status and possession timelines, and book a site visit.',
     publication_status: 'published',
     display_order: 1,
   },
   {
-    name: 'Lower Parel',
-    slug: 'lower-parel',
+    name: 'New Thane',
+    slug: 'new-thane',
     description:
-      'Prime business and residential district bridging Central Mumbai with South Mumbai.',
+      'Thane’s newer growth pockets, where large gated projects and townships are being planned and built.',
     overview:
-      'Lower Parel is one of Central Mumbai’s most active commercial-residential corridors, combining corporate office parks with high-rise residential towers and selective resale homes. Buyers often shortlist Lower Parel to minimize daily commutes to central business districts while remaining well connected to South Mumbai.',
+      'New Thane is the name commonly used for Thane’s newer residential growth areas, where much of the city’s fresh project supply is concentrated. Projects here tend to be larger gated developments with more open space and amenities. Because the term is used loosely, we always confirm the exact village or road a project is on before you decide.',
     connectivity_content:
-      'Positioned between Western and Central suburban corridors and traversed by Senapati Bapat Marg, Lower Parel offers strong regional access. Travel times fluctuate significantly during weekday office peaks, so inspect exit routes and nearby junction congestion during your visit.',
+      'Access depends heavily on the specific pocket, and several road and transit projects in the wider region are still in progress. We only share connectivity that is in place today and check your daily route during shortlisting.',
     lifestyle_content:
-      'Lower Parel features office campuses, retail malls, dining spaces, and fitness infrastructure. Residential buyers should distinguish between busy commercial-adjacent towers and quieter internal residential pockets.',
+      'These areas suit buyers who want newer construction, larger layouts and township amenities. Social infrastructure such as schools, hospitals and markets is still developing in some pockets, so it is worth visiting at different times of day.',
     buyer_considerations:
-      'Total acquisition cost matters carefully in Lower Parel: factor in stamp duty, registration, floor-rise charges, GST (on applicable under-construction units), parking fees, and long-term society maintenance. Higher-budget properties above ₹3 Cr are also common for larger 2 BHK and 3 BHK layouts.',
+      'Confirm the project’s MahaRERA registration, land title and approved layout, and read the possession timeline carefully. Do not rely on future infrastructure promises when deciding; judge the location as it is today.',
     verified_landmarks: [],
     faqs: [
       {
-        question: 'Is Lower Parel suitable for both residential and commercial buyers?',
+        question: 'What kind of homes are available in New Thane?',
         answer:
-          'Yes. Lower Parel has established commercial office inventory alongside residential towers and resale apartments catering to end-users and long-term buyers.',
+          'Mostly new-launch and under-construction apartments in large gated projects and townships, typically 1, 2 and 3 BHK.',
       },
       {
-        question: 'How do I check if a project in Lower Parel is MahaRERA registered?',
+        question: 'What should I check before buying in New Thane?',
         answer:
-          'Eligible new and under-construction projects must display a MahaRERA registration number. Always cross-verify project filings, completion dates, and approved plans directly on the official MahaRERA portal.',
+          'Confirm the exact location and approach road, the MahaRERA registration and possession date, the approved layout and the developer’s delivery record. Base your decision on infrastructure that exists today.',
       },
       {
-        question: 'Are visitor parking and peak-hour egress important here?',
+        question: 'How do I book a site visit in New Thane?',
         answer:
-          'Yes. Because Lower Parel hosts dense office developments, visit your shortlisted lane between 6 pm and 8 pm on a weekday to evaluate real-world traffic and parking logistics.',
+          'Send us your budget and configuration on WhatsApp or through the requirement form. We will shortlist projects and arrange a visit, or a virtual presentation if you are abroad.',
       },
     ],
-    related_locality_slugs: ['parel', 'byculla', 'dadar', 'sewri'],
-    price_band_note: 'Pricing varies widely by tower grade, carpet area, and view; verify per listing.',
-    seo_title: 'Properties in Lower Parel, Central Mumbai | Flats & Commercial Spaces',
+    related_locality_slugs: ['thane', 'mulund', 'bhandup', 'powai'],
+    price_band_note: 'Verified current asking prices are shared per active listing or on enquiry.',
+    seo_title: 'Properties in New Thane | New Launch & Township Projects',
     seo_description:
-      'Discover verified residential flats, resale options, and commercial spaces in Lower Parel, Central Mumbai. Request pricing details and schedule a site visit.',
+      'New-launch and township projects in New Thane. Check MahaRERA registration, carpet area and possession timelines, then book a site visit or virtual tour.',
     publication_status: 'published',
     display_order: 2,
   },
   {
-    name: 'Wadala',
-    slug: 'wadala',
+    name: 'Mulund',
+    slug: 'mulund',
     description:
-      'Modern township-style residential pocket with eastern corridor connectivity.',
+      'A well-settled eastern suburb at Mumbai’s border with Thane, popular with families for its everyday convenience.',
     overview:
-      'Wadala attracts Central Mumbai buyers who value newer gated communities, podium amenities, and relatively planned internal layouts compared to older high-density pockets. It comprises distinct micro-markets across Wadala East and Wadala West, each with different housing stock and price profiles.',
+      'Mulund is the last suburb of Mumbai on the Central line before Thane and is split into Mulund East and Mulund West. It is known as a settled family neighbourhood with a mix of older societies, redevelopment projects and newer towers. Many buyers choose Mulund for a Mumbai address with easy access to Thane.',
     connectivity_content:
-      'Wadala connects to the Harbour Line suburban network, the Monorail corridor, and major eastern road links. Exact commute durations to South Mumbai, Lower Parel, or BKC should be verified from the specific project gate you are evaluating.',
+      'Mulund station is on the Central Railway. Mulund West runs along LBS Marg, and Mulund East is close to the Eastern Express Highway. We check your actual daily route as part of shortlisting.',
     lifestyle_content:
-      'Larger residential campuses often provide landscaped zones, children’s play areas, and internal security, while nearby Matunga and Sion broaden access to schools, colleges, and everyday shopping.',
+      'Mulund has established schools, hospitals, markets and green spaces close to residential areas. Buyers usually compare the quieter inner lanes with projects on the main roads, and look at parking and redevelopment status.',
     buyer_considerations:
-      'Compare Wadala East vs Wadala West carefully, verify exact carpet area and usable balcony space, check whether podium amenities are already operational, and confirm full Occupation Certificate status before paying final consideration for ready-to-move units.',
+      'Many Mulund buildings are being redeveloped, so check the redevelopment agreement, the developer’s track record and the MahaRERA registration of the new building. For resale homes, check the Occupation Certificate and society dues.',
     verified_landmarks: [],
     faqs: [
       {
-        question: 'What is the difference between Wadala East and Wadala West for buyers?',
+        question: 'What kind of homes are available in Mulund?',
         answer:
-          'Wadala East tends to feature larger modern gated developments and township phases, while Wadala West includes more established cooperative societies and compact residential streets. Inspect both before deciding.',
+          'Mulund offers redevelopment and new projects in Mulund East and West, along with ready homes in established societies, mostly 1, 2 and 3 BHK.',
       },
       {
-        question: 'Can NRIs buy residential property in Wadala?',
+        question: 'What should I check before buying in Mulund?',
         answer:
-          'Non-Resident Indians generally evaluate residential properties in Wadala with remote consultation and site visit coordination. Legal, tax, FEMA, and repatriation compliance should always be confirmed with a qualified CA and legal advisor.',
+          'For new and redevelopment projects, check the MahaRERA registration, carpet area and possession date. For ready homes, check the Occupation Certificate, title papers, society dues and parking allotment.',
       },
       {
-        question: 'Should I choose a resale flat or a new builder project in Wadala?',
+        question: 'How do I book a site visit in Mulund?',
         answer:
-          'Ready resale flats let you inspect the exact unit, natural light, and society functioning immediately, whereas new launches may offer phased payment structures with construction-timeline risk. Compare total landed cost side by side.',
+          'Our office is in Mulund East. Send us your requirement on WhatsApp or through the form and we will arrange visits at a time that suits you.',
       },
     ],
-    related_locality_slugs: ['sion', 'matunga', 'sewri', 'parel'],
-    price_band_note: 'Verify current asking rates and floor-rise schedules on active listings.',
-    seo_title: 'Properties in Wadala, Central Mumbai | Flats & Builder Projects',
+    related_locality_slugs: ['thane', 'bhandup', 'new-thane', 'kanjurmarg'],
+    price_band_note: 'Verified current asking prices are shared per active listing or on enquiry.',
+    seo_title: 'Properties in Mulund East & West | New Projects & Flats',
     seo_description:
-      'Browse verified apartments, resale homes, and new launch projects in Wadala, Central Mumbai. Compare Wadala East and West buyer considerations.',
+      'New-launch, redevelopment and ready flats in Mulund East and Mulund West. Compare carpet area and MahaRERA status, and book a site visit with our Mulund team.',
     publication_status: 'published',
     display_order: 3,
   },
   {
-    name: 'Sewri',
-    slug: 'sewri',
+    name: 'Bhandup',
+    slug: 'bhandup',
     description:
-      'Eastern waterfront neighbourhood evolving through residential redevelopment and corridor links.',
+      'An eastern suburb between Mulund and Kanjurmarg where former industrial land is turning into new residential projects.',
     overview:
-      'Sewri occupies a strategic stretch along Mumbai’s eastern harbour front between Parel and Wadala. Historically shaped by port and industrial land uses, select pockets now attract residential buyers monitoring eastern infrastructure and redevelopment supply.',
+      'Bhandup lies on the Central line between Mulund and Kanjurmarg and is divided into Bhandup East and West. Parts of the area that were once industrial are being redeveloped into gated residential projects, alongside older housing. It often attracts buyers looking for newer construction within Mumbai’s eastern suburbs.',
     connectivity_content:
-      'Sewri is served by the Harbour Line and offers road links toward the eastern corridor and major harbour crossings. Always confirm exact gate-to-road access and surrounding heavy-vehicle movement at different hours of the day.',
+      'Bhandup station is on the Central Railway, with LBS Marg on the west side and the Eastern Express Highway on the east. Travel times vary by pocket, so we check your route during shortlisting.',
     lifestyle_content:
-      'Because the neighbourhood is transitioning unevenly pocket by pocket, buyers should inspect nearby grocery retail, schools, medical facilities, and evening street lighting directly around the building.',
+      'Daily needs such as markets, schools and hospitals are available, and newer projects add amenities inside the complex. Buyers should look at the immediate surroundings, since some pockets are still changing from industrial to residential use.',
     buyer_considerations:
-      'Perform extra diligence on surrounding land-use zoning, future development plans on adjoining plots, coastal/environmental clearances where applicable, MahaRERA filings, and realistic completion schedules. Do not rely on unverified appreciation projections.',
+      'Check the project’s MahaRERA registration, land title and approved plans, and look at what is being built around the site. Compare RERA carpet area and the payment schedule across projects.',
     verified_landmarks: [],
     faqs: [
       {
-        question: 'Is Sewri right for end-user families or long-term buyers?',
+        question: 'What kind of homes are available in Bhandup?',
         answer:
-          'Suitability depends heavily on the exact micro-pocket. Established residential lanes offer quieter living today, while transitioning zones require careful inspection of surrounding infrastructure and amenities.',
+          'Mainly new-launch and under-construction gated projects, along with some ready homes in older buildings, mostly 1, 2 and 3 BHK.',
       },
       {
-        question: 'Are appreciation or rental yield returns guaranteed in Sewri?',
+        question: 'What should I check before buying in Bhandup?',
         answer:
-          'No. Real estate appreciation and rental yields depend on market cycles, supply, interest rates, and local infrastructure delivery. Evaluate every property on current utility and verified fundamentals.',
+          'Check the MahaRERA registration, land title and approvals, the surrounding land use and the RERA carpet area, and compare payment plans.',
       },
       {
-        question: 'What documents should I review before booking an under-construction unit in Sewri?',
+        question: 'How do I book a site visit in Bhandup?',
         answer:
-          'Review the MahaRERA registration certificate, sanctioned layout plans, Commencement Certificate (CC) status, draft Agreement for Sale, and payment schedule tied to construction milestones.',
+          'Share your budget and configuration on WhatsApp or via the requirement form, and we will shortlist projects and schedule visits with you.',
       },
     ],
-    related_locality_slugs: ['parel', 'wadala', 'byculla', 'matunga'],
-    price_band_note: 'Exact project quotes are shared upon verification with the seller or developer.',
-    seo_title: 'Properties in Sewri, Central Mumbai | Residential & Resale Guide',
+    related_locality_slugs: ['mulund', 'kanjurmarg', 'vikhroli', 'powai'],
+    price_band_note: 'Verified current asking prices are shared per active listing or on enquiry.',
+    seo_title: 'Properties in Bhandup East & West | New Launch Projects',
     seo_description:
-      'Explore residential property options and buyer checklists for Sewri, Central Mumbai. Request verified project details and arrange a guided site visit.',
+      'New-launch and under-construction homes in Bhandup East and West. Compare MahaRERA status, carpet area and payment plans, and book a site visit.',
     publication_status: 'published',
     display_order: 4,
   },
   {
-    name: 'Byculla',
-    slug: 'byculla',
+    name: 'Kanjurmarg',
+    slug: 'kanjurmarg',
     description:
-      'Heritage Central Mumbai precinct uniting established neighbourhoods with new high-rise towers.',
+      'A compact eastern suburb between Bhandup and Vikhroli, close to Powai, with a growing number of new projects.',
     overview:
-      'Byculla forms a historic bridge between South Mumbai and Central Mumbai. Its housing market mixes long-established residential enclaves with newer gated high-rise developments, appealing to families who want central positioning and strong cultural roots.',
+      'Kanjurmarg sits on the Central line between Bhandup and Vikhroli, with Kanjurmarg East and West on either side of the tracks. Its location near Powai makes it a common choice for buyers who work in that area but want a different budget. New residential projects sit alongside older buildings and commercial spaces.',
     connectivity_content:
-      'Byculla sits on the Central Railway line with direct north-south road links toward Fort, Parel, and Dadar. Check micro-location access carefully, as certain internal lanes experience higher congestion during market hours.',
+      'Kanjurmarg station is on the Central Railway, and the area has road access towards Powai and the Eastern Express Highway. We check actual daily travel for your workplace during shortlisting.',
     lifestyle_content:
-      'Buyers appreciate Byculla’s heritage landmarks, traditional markets, long-standing schools, and proximity to South Mumbai civic institutions. Inspect sunlight, cross-ventilation, and open views on lower vs upper floors.',
+      'Residents use nearby Powai and Vikhroli for shopping and leisure, while daily needs are available locally. Buyers usually compare projects on the main roads with quieter inner pockets.',
     buyer_considerations:
-      'For older buildings, confirm structural stability audits, lift upgrades, society corpus fund health, and clear chain of title. For newer towers, verify MahaRERA status, handover timelines, and approved parking ratios.',
+      'Check the MahaRERA registration, approved plans and possession timeline, and compare RERA carpet area between projects. Visit the site at peak hours to understand traffic on the approach road.',
     verified_landmarks: [],
     faqs: [
       {
-        question: 'Does Byculla offer both heritage resale flats and new high-rises?',
+        question: 'What kind of homes are available in Kanjurmarg?',
         answer:
-          'Yes. Buyers can compare older spacious resale apartments against newer amenitized high-rises, depending on budget, preferred layout, and possession timeline.',
+          'Mostly new-launch and under-construction apartments in Kanjurmarg East and West, with some ready homes in older buildings.',
       },
       {
-        question: 'What extra checks apply to older resale buildings in Byculla?',
+        question: 'What should I check before buying in Kanjurmarg?',
         answer:
-          'Ask your lawyer and structural engineer to check the building’s age, Occupation Certificate, society repair history, sinking fund balance, and any pending municipal or redevelopment notices.',
+          'Check the MahaRERA registration, approvals, possession date and RERA carpet area, and visit at peak hours to see how busy the approach road gets.',
       },
       {
-        question: 'Can sellers list their Byculla property through your agency?',
+        question: 'How do I book a site visit in Kanjurmarg?',
         answer:
-          'Yes. Owners can submit property details confidentially via our Sell Property form. Private contact numbers are never published publicly.',
+          'Tell us your budget and preferred configuration on WhatsApp or through the form. We will shortlist options and fix a visit time.',
       },
     ],
-    related_locality_slugs: ['parel', 'lower-parel', 'sewri', 'dadar'],
-    price_band_note: 'Verify current pricing for specific buildings and floor configurations.',
-    seo_title: 'Properties in Byculla, Central Mumbai | Flats & Resale Homes',
+    related_locality_slugs: ['bhandup', 'vikhroli', 'powai', 'mulund'],
+    price_band_note: 'Verified current asking prices are shared per active listing or on enquiry.',
+    seo_title: 'Properties in Kanjurmarg East & West | New Projects',
     seo_description:
-      'Find verified flats, resale apartments, and new developments in Byculla, Central Mumbai. Review buyer considerations and enquire for private viewings.',
+      'New-launch and under-construction flats in Kanjurmarg near Powai. Compare MahaRERA status and carpet area, and book a site visit or virtual tour.',
     publication_status: 'published',
     display_order: 5,
   },
   {
-    name: 'Matunga',
-    slug: 'matunga',
+    name: 'Vikhroli',
+    slug: 'vikhroli',
     description:
-      'Tree-lined educational and family neighbourhood with enduring end-user demand.',
+      'An eastern suburb with large planned developments, business parks and residential projects on both sides of the railway.',
     overview:
-      'Matunga is widely regarded as one of Central Mumbai’s most cohesive residential neighbourhoods, spanning Matunga East and Matunga West. It is particularly favored by families who value established educational institutions, walkable civic life, and boutique redevelopment buildings.',
+      'Vikhroli lies on the Central line between Kanjurmarg and Ghatkopar, with Vikhroli East and West. Large parts of the area have been developed in a planned way, and it includes business parks, older residential colonies and newer gated projects. Its central position in the eastern suburbs appeals to buyers who travel to different parts of the city.',
     connectivity_content:
-      'Matunga provides direct connectivity across Central and Western suburban rail options as well as arterial road corridors. Confirm exact walking routes to your preferred station and school/office stops during a visit.',
+      'Vikhroli station is on the Central Railway, the Eastern Express Highway passes on the east side, and the area connects towards Powai and the western suburbs by road. We check your real route during shortlisting.',
     lifestyle_content:
-      'Known for calm residential lanes, parks, temples, colleges, and heritage eateries. Supply tends to be tighter than large township belts, with many options coming from cooperative society redevelopments.',
+      'There are schools, hospitals and offices within the area, and newer projects offer in-house amenities. Buyers often compare the planned, greener pockets with busier main-road locations.',
     buyer_considerations:
-      'Compare usable carpet area vs older society floor plans, inspect car parking mechanisms (many compact plots use automated/puzzle parking), and confirm redevelopment handover documents and OC status before committing.',
+      'Check the MahaRERA registration, land title, approvals and the developer’s delivery record. Compare RERA carpet area and confirm which side of the railway the project is on, as this affects daily travel.',
     verified_landmarks: [],
     faqs: [
       {
-        question: 'Why do families frequently prioritize Matunga?',
+        question: 'What kind of homes are available in Vikhroli?',
         answer:
-          'Families often look at Matunga for its established educational institutions, neighbourhood walkability, parks, and long-term residential community character.',
+          'Vikhroli has new-launch and under-construction gated projects as well as ready homes in established colonies, mostly 1, 2 and 3 BHK.',
       },
       {
-        question: 'Is inventory mostly resale or new redevelopment in Matunga?',
+        question: 'What should I check before buying in Vikhroli?',
         answer:
-          'Both exist, though large greenfield townships are rare. Much of the newer supply originates from single-plot or society redevelopment buildings.',
+          'Check the MahaRERA registration, land title, approvals and possession date, compare RERA carpet area, and confirm whether East or West suits your daily travel.',
       },
       {
-        question: 'What parking details should I verify in Matunga redevelopment towers?',
+        question: 'How do I book a site visit in Vikhroli?',
         answer:
-          'Confirm whether parking is conventional covered, stilt, stack, or mechanized tower parking, and verify the exact car dimensions permitted in your allotment letter.',
+          'Share your requirement on WhatsApp or through the requirement form and we will arrange a visit, or a video-call presentation for NRI buyers.',
       },
     ],
-    related_locality_slugs: ['dadar', 'sion', 'wadala', 'parel'],
-    price_band_note: 'Micro-pocket premiums vary sharply; confirm exact asking price per listing.',
-    seo_title: 'Properties in Matunga, Central Mumbai | Family Flats & Resale',
+    related_locality_slugs: ['kanjurmarg', 'powai', 'chembur', 'bhandup'],
+    price_band_note: 'Verified current asking prices are shared per active listing or on enquiry.',
+    seo_title: 'Properties in Vikhroli East & West | New Launch Homes',
     seo_description:
-      'Explore residential apartments and redevelopment flats in Matunga East & West, Central Mumbai. Request verified details and guided visits.',
+      'New-launch and under-construction homes in Vikhroli. Compare MahaRERA status, carpet area and possession timelines, and book a site visit.',
     publication_status: 'published',
     display_order: 6,
   },
   {
-    name: 'Dadar',
-    slug: 'dadar',
+    name: 'Powai',
+    slug: 'powai',
     description:
-      'Central Mumbai’s historic transit and cultural junction for homes and commercial spaces.',
+      'A lakeside neighbourhood known for planned high-rise living, business parks and IIT Bombay.',
     overview:
-      'Dadar sits at the crossroads of Central and South Mumbai, anchored by major suburban rail connectivity, bustling retail streets, and deeply rooted residential neighbourhoods. Demand spans family residences, compact resale flats, and commercial premises.',
+      'Powai is built around Powai Lake and is home to IIT Bombay, several business parks and large planned residential areas. It is popular with working professionals and families who want high-rise living with nearby offices, schools and restaurants. Homes range from established towers to new launches nearby.',
     connectivity_content:
-      'With major rail interchange access across Central and Western lines plus arterial north-south road corridors, Dadar offers some of the broadest public transit reach in Mumbai. Expect lively pedestrian and market traffic near station approaches.',
+      'Powai connects by road to both the eastern and western suburbs, and the nearest suburban railway stations are on the Central line. Peak-hour traffic varies a lot, so we check your actual daily route during shortlisting.',
     lifestyle_content:
-      'High street walkability, iconic markets, cultural venues, schools, and dining give Dadar strong daily convenience. Buyers seeking quieter interiors typically prioritize higher floors or internal residential lanes.',
+      'Powai offers schools, hospitals, malls, restaurants and lakeside walks within a short distance. Buyers usually compare the established planned areas with newer projects on the edges of Powai.',
     buyer_considerations:
-      'Assess street noise and acoustic glazing, building maintenance history for older societies, redevelopment eligibility, and verified commercial zoning when evaluating office or retail premises.',
+      'Compare RERA carpet area and maintenance charges, which can be higher in amenity-rich complexes. For new projects, check the MahaRERA registration and possession date; for resale homes, check the Occupation Certificate and society dues.',
     verified_landmarks: [],
     faqs: [
       {
-        question: 'Are commercial properties also available in Dadar?',
+        question: 'What kind of homes are available in Powai?',
         answer:
-          'Yes, selective retail and office spaces become available in Dadar. Always verify permissible commercial use, society NOCs, and fire-safety compliance before purchase.',
+          'Powai has high-rise apartments in established complexes and new-launch projects nearby, mostly 2 and 3 BHK, with some larger homes.',
       },
       {
-        question: 'How does Dadar East compare to Dadar West?',
+        question: 'What should I check before buying in Powai?',
         answer:
-          'Both sides offer established residential and retail corridors with distinct street layouts, heritage character, and inventory profiles. Shortlist specific lanes based on commute and noise preference.',
+          'Check RERA carpet area, monthly maintenance, the MahaRERA registration and possession date for new projects, and the Occupation Certificate and society dues for ready homes.',
       },
       {
-        question: 'Can I request a tailored property search in Dadar?',
+        question: 'How do I book a site visit in Powai?',
         answer:
-          'Yes. Share your budget, configuration, and timeline through our Property Requirement form so our team can contact you with matching verified options.',
+          'Send us your budget and configuration on WhatsApp or through the form. We will shortlist options and schedule visits, or a virtual presentation if you are overseas.',
       },
     ],
-    related_locality_slugs: ['matunga', 'parel', 'lower-parel', 'sion'],
-    price_band_note: 'Dadar pricing depends on East/West lane, floor height, view, and building age.',
-    seo_title: 'Properties in Dadar, Central Mumbai | Residential & Commercial',
+    related_locality_slugs: ['kanjurmarg', 'vikhroli', 'chembur', 'bhandup'],
+    price_band_note: 'Verified current asking prices are shared per active listing or on enquiry.',
+    seo_title: 'Properties in Powai | Lakeside Apartments & New Projects',
     seo_description:
-      'Browse verified flats, resale apartments, and commercial property options in Dadar, Central Mumbai. Connect with our local consultancy team.',
+      'Apartments and new-launch projects in Powai. Compare carpet area, maintenance and MahaRERA status, and book a site visit or virtual tour.',
     publication_status: 'published',
     display_order: 7,
   },
   {
-    name: 'Sion',
-    slug: 'sion',
+    name: 'Chembur',
+    slug: 'chembur',
     description:
-      'Accessible northern gateway to Central Mumbai linking Eastern corridors and BKC approaches.',
+      'A well-established eastern suburb with leafy residential lanes, good schools and steady redevelopment.',
     overview:
-      'Sion anchors the northern edge of Central Mumbai, offering practical access toward the eastern suburbs, Dadar, Matunga, and BKC-bound road corridors. It appeals strongly to buyers looking in the ₹1 Cr–₹3 Cr range across established societies and redevelopment buildings.',
+      'Chembur is one of the older, well-established suburbs in eastern Mumbai, with a mix of bungalow-era lanes, cooperative societies and newer towers. Redevelopment has brought many new projects to the area. It suits buyers who want an established neighbourhood with good access to the island city.',
     connectivity_content:
-      'Positioned along the Central Railway corridor and major north-south highway arteries, Sion is frequently evaluated by commuters splitting travel between South Mumbai, Lower Parel, and business districts to the north-east.',
+      'Chembur station is on the Harbour line, and the area has road access via the Eastern Express Highway and the Eastern Freeway. We check your actual daily route during shortlisting rather than quoting averages.',
     lifestyle_content:
-      'Sion combines longstanding hospitals, colleges, parks, and neighbourhood retail. During property visits, buyers often check street elevation, seasonal drainage history, and immediate building approach width.',
+      'Chembur has well-known schools, hospitals, markets and restaurants, and many residential lanes are tree-lined. Buyers usually look at parking, the condition of the approach road and the status of nearby redevelopment.',
     buyer_considerations:
-      'Evaluate redevelopment stage, OC/CC certificates, exact RERA carpet area, natural ventilation, and future construction activity on neighbouring plots. Always complete independent legal due diligence before signing.',
+      'Many projects in Chembur are redevelopments, so check the redevelopment agreement, the MahaRERA registration of the new building and the developer’s track record. For ready homes, check the Occupation Certificate, title papers and society dues.',
     verified_landmarks: [],
     faqs: [
       {
-        question: 'Is Sion a good option for buyers targeting ₹1 Cr to ₹3 Cr?',
+        question: 'What kind of homes are available in Chembur?',
         answer:
-          'Sion frequently features resale and redevelopment inventory aligned with the ₹1 Cr–₹3 Cr range, depending on configuration, building age, and carpet area.',
+          'Chembur offers redevelopment and new projects alongside ready homes in established societies, mostly 1, 2 and 3 BHK.',
       },
       {
-        question: 'What should buyers check during monsoon or field visits in Sion?',
+        question: 'What should I check before buying in Chembur?',
         answer:
-          'Inspect building compound elevation, basement/stilt drainage provisions, approach road history, and lift/power-backup maintenance records directly with society residents.',
+          'For redevelopment projects, check the agreement, MahaRERA registration and possession date. For ready homes, check the Occupation Certificate, title papers, society dues and parking.',
       },
       {
-        question: 'Do you assist with site visits for out-of-town or NRI buyers in Sion?',
+        question: 'How do I book a site visit in Chembur?',
         answer:
-          'Yes. We coordinate scheduled property viewings and remote status updates for out-of-city and NRI buyers, subject to seller/developer access permissions.',
+          'Share your budget and configuration on WhatsApp or via the requirement form, and we will shortlist projects and arrange visits.',
       },
     ],
-    related_locality_slugs: ['wadala', 'matunga', 'dadar', 'parel'],
-    price_band_note: 'Confirm live asking prices and negotiation scope directly with our team.',
-    seo_title: 'Properties in Sion, Central Mumbai | Flats, Resale & New Projects',
+    related_locality_slugs: ['vikhroli', 'powai', 'kanjurmarg', 'mulund'],
+    price_band_note: 'Verified current asking prices are shared per active listing or on enquiry.',
+    seo_title: 'Properties in Chembur | New Projects & Redevelopment Homes',
     seo_description:
-      'Discover residential flats, resale apartments, and redevelopment projects in Sion, Central Mumbai. Request verified listings and site visits.',
+      'New-launch and redevelopment homes in Chembur. Compare carpet area and MahaRERA status, and book a site visit or virtual presentation.',
     publication_status: 'published',
     display_order: 8,
   },
@@ -338,45 +338,45 @@ export interface LocalityHighlight {
  * Strictly avoids fabricated price-per-sqft averages or travel-time minutes.
  */
 export const LOCALITY_HIGHLIGHTS: Record<string, LocalityHighlight> = {
-  parel: {
-    corridor: 'Central Railway spine & arterial avenues',
-    stock: 'Redeveloped high-rise towers & cooperative societies',
-    diligenceFocus: 'RERA carpet efficiency & parking allotment',
+  thane: {
+    corridor: 'Central Railway & Eastern Express Highway',
+    stock: 'Gated towers & established societies',
+    diligenceFocus: 'MahaRERA status & daily commute route',
   },
-  'lower-parel': {
-    corridor: 'Senapati Bapat Marg business-residential belt',
-    stock: 'Corporate-adjacent towers, resale flats & offices',
-    diligenceFocus: 'All-in acquisition cost & weekday egress',
+  'new-thane': {
+    corridor: 'Thane’s newer residential pockets',
+    stock: 'Large gated projects & townships',
+    diligenceFocus: 'Exact location & possession timeline',
   },
-  wadala: {
-    corridor: 'Harbour Line, Monorail & eastern corridor links',
-    stock: 'Gated township campuses & Wadala East/West homes',
-    diligenceFocus: 'Full Occupation Certificate & East/West pocket fit',
+  mulund: {
+    corridor: 'Central Railway, LBS Marg & Eastern Express Highway',
+    stock: 'Redevelopment projects & settled societies',
+    diligenceFocus: 'Redevelopment papers & MahaRERA',
   },
-  sewri: {
-    corridor: 'Eastern Harbour front & coastal corridor access',
-    stock: 'Transitioning redevelopment towers & older pockets',
-    diligenceFocus: 'Surrounding zoning & MahaRERA milestone progress',
+  bhandup: {
+    corridor: 'Central Railway & LBS Marg',
+    stock: 'New gated projects on redeveloped land',
+    diligenceFocus: 'Land title & surrounding land use',
   },
-  byculla: {
-    corridor: 'Central Line linking South & Central Mumbai',
-    stock: 'Heritage residential enclaves & newer high-rises',
-    diligenceFocus: 'Structural stability audits & society corpus health',
+  kanjurmarg: {
+    corridor: 'Central Railway, close to Powai',
+    stock: 'New projects & older buildings',
+    diligenceFocus: 'Approach road & possession timeline',
   },
-  matunga: {
-    corridor: 'Matunga East & West rail and education enclave',
-    stock: 'Walkable co-op societies & boutique redevelopments',
-    diligenceFocus: 'Mechanized/covered parking fit & OC handover',
+  vikhroli: {
+    corridor: 'Central Railway & Eastern Express Highway',
+    stock: 'Planned developments & business parks',
+    diligenceFocus: 'East/West fit & developer record',
   },
-  dadar: {
-    corridor: 'Central–Western rail junction & commercial core',
-    stock: 'Legacy family apartments, compact flats & retail',
-    diligenceFocus: 'Street noise profile, repairs & commercial NOCs',
+  powai: {
+    corridor: 'Road links to eastern & western suburbs',
+    stock: 'High-rise complexes & new launches',
+    diligenceFocus: 'Carpet area & maintenance costs',
   },
-  sion: {
-    corridor: 'Northern Central Line & BKC highway approaches',
-    stock: 'Established housing societies & redevelopment units',
-    diligenceFocus: 'Compound elevation, drainage & carpet-area checks',
+  chembur: {
+    corridor: 'Harbour Line & Eastern Freeway',
+    stock: 'Redevelopment projects & leafy societies',
+    diligenceFocus: 'Redevelopment agreement & MahaRERA',
   },
 };
 

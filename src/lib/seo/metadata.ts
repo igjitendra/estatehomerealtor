@@ -1,5 +1,5 @@
 import { CORE_LOCALITIES } from '@/config/localities';
-import { OWNER_PORTRAIT_URL, type BusinessConfig } from '@/config/site';
+import { CONFIRMED_MAHARERA_AGENT_NAME, OWNER_PORTRAIT_URL, type BusinessConfig } from '@/config/site';
 import type { BlogPost, FaqItem, Property } from '@/types/database';
 
 export interface SeoMetaInput {
@@ -39,7 +39,7 @@ export function buildOrganizationJsonLd(config: BusinessConfig): Record<string, 
     name: config.siteName,
     url: config.siteUrl,
     description:
-      'Real estate advisory for buying, selling and renting residential and commercial property in Central Mumbai.',
+      'Real estate advisory and channel partner for buying homes in Mumbai’s Central Suburbs & Thane.',
     image: buildCanonicalUrl(config.siteUrl, '/images/hero-central-mumbai.webp'),
     logo: buildCanonicalUrl(config.siteUrl, '/images/logo-ehr.png'),
     areaServed: [
@@ -65,9 +65,20 @@ export function buildOrganizationJsonLd(config: BusinessConfig): Record<string, 
       '@type': 'Person',
       name: config.ownerName,
       ...(OWNER_PORTRAIT_URL ? { image: buildCanonicalUrl(config.siteUrl, OWNER_PORTRAIT_URL) } : {}),
+      // The MahaRERA registration belongs to the individual agent, not the agency.
+      ...(config.mahareraAgentId
+        ? {
+            identifier: {
+              '@type': 'PropertyValue',
+              name: `MahaRERA Agent Registration (${CONFIRMED_MAHARERA_AGENT_NAME})`,
+              value: config.mahareraAgentId,
+            },
+          }
+        : {}),
     };
   }
-  if (config.businessHours) node.openingHours = config.businessHours;
+  const openingHours = toSchemaOpeningHours(config.businessHours);
+  if (openingHours) node.openingHours = openingHours;
   if (config.phone) {
     node.contactPoint = {
       '@type': 'ContactPoint',
@@ -86,13 +97,6 @@ export function buildOrganizationJsonLd(config: BusinessConfig): Record<string, 
       addressRegion: config.officeState,
       ...(config.officePincode ? { postalCode: config.officePincode } : {}),
       addressCountry: 'IN',
-    };
-  }
-  if (config.mahareraAgentId) {
-    node.identifier = {
-      '@type': 'PropertyValue',
-      name: 'MahaRERA Agent Registration',
-      value: config.mahareraAgentId,
     };
   }
   return node;
@@ -246,4 +250,57 @@ export function buildItemListJsonLd(
       name: item.title,
     })),
   };
+}
+
+const DAY_CODES: Record<string, string> = {
+  mon: 'Mo', monday: 'Mo', tue: 'Tu', tues: 'Tu', tuesday: 'Tu', wed: 'We', wednesday: 'We',
+  thu: 'Th', thur: 'Th', thurs: 'Th', thursday: 'Th', fri: 'Fr', friday: 'Fr',
+  sat: 'Sa', saturday: 'Sa', sun: 'Su', sunday: 'Su',
+};
+
+function to24h(hour: number, minute: number, meridiem?: string): string | null {
+  let h = hour;
+  const m = meridiem?.toLowerCase();
+  if (m === 'pm' && h < 12) h += 12;
+  if (m === 'am' && h === 12) h = 0;
+  if (h > 23 || minute > 59) return null;
+  return `${String(h).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+/**
+ * Convert admin text such as "9 AM – 5 PM, Mon–Sun" or "Mon-Sat 10:00-19:00" into the
+ * schema.org form "Mo-Su 09:00-17:00". Returns null when the text cannot be parsed safely.
+ */
+export function toSchemaOpeningHours(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const text = raw.trim();
+  if (/^(Mo|Tu|We|Th|Fr|Sa|Su)(-(Mo|Tu|We|Th|Fr|Sa|Su))? \d{2}:\d{2}-\d{2}:\d{2}$/.test(text)) return text;
+
+  const time = text.match(
+    /(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\s*(?:-|–|—|to)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?/i,
+  );
+  if (!time) return null;
+  const endMer = time[6];
+  const startMer = time[3] ?? (endMer && Number(time[1]) <= Number(time[4]) ? endMer : undefined);
+  const open = to24h(Number(time[1]), Number(time[2] ?? 0), startMer);
+  const close = to24h(Number(time[4]), Number(time[5] ?? 0), endMer);
+  if (!open || !close) return null;
+
+  const days = text
+    .replace(time[0], ' ')
+    .match(/\b(mon(?:day)?|tues?(?:day)?|wed(?:nesday)?|thu(?:rs?)?(?:day)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/gi);
+  let dayPart = 'Mo-Su';
+  if (days && days.length >= 2) {
+    const first = DAY_CODES[days[0]!.toLowerCase()];
+    const last = DAY_CODES[days[days.length - 1]!.toLowerCase()];
+    if (!first || !last) return null;
+    dayPart = first === last ? first : `${first}-${last}`;
+  } else if (days && days.length === 1) {
+    const only = DAY_CODES[days[0]!.toLowerCase()];
+    if (!only) return null;
+    dayPart = only;
+  } else if (!/daily|all days|every day|7 days/i.test(text)) {
+    return null;
+  }
+  return `${dayPart} ${open}-${close}`;
 }
