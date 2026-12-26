@@ -33,6 +33,7 @@
   --font-serif: "Cormorant Garamond", "Noto Serif Devanagari", Georgia, Cambria, serif;
   --font-sans: "Poppins", "Noto Sans Devanagari", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-hindi: "Noto Serif Devanagari", "Noto Sans Devanagari", serif;
+  --font-accent: "Instrument Serif", "Cormorant Garamond", Georgia, serif;
 }
 
 @layer base {
@@ -931,4 +932,18 @@ html[data-consent-open="true"] [data-compare-bar] {
   .eyebrow {
     letter-spacing: 0.13em;
   }
+}
+
+/* Home hero heading: a small plain line followed by a tall italic serif phrase */
+.hero-heading,
+.hero-heading > span {
+  font-size-adjust: none;
+}
+.hero-accent {
+  font-family: var(--font-accent);
+  font-style: italic;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: -0.01em;
+  color: var(--color-gold-400);
 }
