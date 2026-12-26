@@ -1,7 +1,7 @@
 ---
 /**
- * EHR logo mark: glossy 3D house + EHR monogram in the site palette (metallic gold on a navy house).
- * tone="light" for white/cream backgrounds, tone="dark" for navy backgrounds (lighter house body).
+ * EHR logo mark: glossy 3D roof + EHR monogram in metallic gold, on a transparent background.
+ * tone is kept for API compatibility (gradient ids stay unique per tone).
  */
 interface Props {
   tone?: 'light' | 'dark';
@@ -11,7 +11,6 @@ interface Props {
 
 const { tone = 'light', class: className = '', title } = Astro.props;
 const id = (name: string) => `ehr-${tone}-${name}`;
-const body = tone === 'dark' ? ['#34598a', '#1c3858', '#132945'] : ['#1f3c61', '#0b192c', '#081322'];
 const letters = 'M31 37.75H9.75V66.25H31M9.75 52H27M48.75 28V70M71.25 28V70M48.75 49.5H71.25M87.75 72V37.75H100a8 8 0 0 1 0 16H91.5M97 53.75Q107.5 56 114 72';
 const roof = '13,32 60,1.5 107,32 97,32 60,10 23,32';
 ---
@@ -37,11 +36,6 @@ const roof = '13,32 60,1.5 107,32 97,32 60,10 23,32';
       <stop offset="0.5" stop-color="#d4b06a" />
       <stop offset="1" stop-color="#9a7638" />
     </linearGradient>
-    <linearGradient id={id('body')} x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color={body[0]} />
-      <stop offset="0.55" stop-color={body[1]} />
-      <stop offset="1" stop-color={body[2]} />
-    </linearGradient>
     <linearGradient id={id('gloss')} x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#ffffff" stop-opacity="0.55" />
       <stop offset="0.5" stop-color="#ffffff" stop-opacity="0" />
@@ -59,8 +53,6 @@ const roof = '13,32 60,1.5 107,32 97,32 60,10 23,32';
   </defs>
 
   <g filter={`url(#${id('shadow')})`}>
-    <!-- house body behind the monogram -->
-    <polygon points="25,31.5 60,9.6 95,31.5 95,70 25,70" fill={`url(#${id('body')})`} />
     <!-- roof: extrusion, metallic face, gloss -->
     <polygon points={roof} fill="#6e5426" transform="translate(0 1.6)" />
     <polygon points={roof} fill={`url(#${id('roof')})`} />
