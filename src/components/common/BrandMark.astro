@@ -1,7 +1,7 @@
 ---
 /**
- * EHR logo mark (house roof + EHR monogram), redrawn as a flat vector in the site palette.
- * tone="light" for white/cream backgrounds (navy letters), tone="dark" for navy backgrounds.
+ * EHR logo mark: glossy 3D house + EHR monogram in the site palette (metallic gold on a navy house).
+ * tone="light" for white/cream backgrounds, tone="dark" for navy backgrounds (lighter house body).
  */
 interface Props {
   tone?: 'light' | 'dark';
@@ -10,14 +10,15 @@ interface Props {
 }
 
 const { tone = 'light', class: className = '', title } = Astro.props;
-const letters = tone === 'dark' ? '#f6efe2' : '#0b192c';
-const roof = tone === 'dark' ? '#c8a96e' : '#a68446';
-const clipId = `ehr-clip-${tone}`;
+const id = (name: string) => `ehr-${tone}-${name}`;
+const body = tone === 'dark' ? ['#34598a', '#1c3858', '#132945'] : ['#1f3c61', '#0b192c', '#081322'];
+const letters = 'M31 37.75H9.75V66.25H31M9.75 52H27M48.75 28V70M71.25 28V70M48.75 49.5H71.25M87.75 72V37.75H100a8 8 0 0 1 0 16H91.5M97 53.75Q107.5 56 114 72';
+const roof = '13,32 60,1.5 107,32 97,32 60,10 23,32';
 ---
 
 <svg
   xmlns="http://www.w3.org/2000/svg"
-  viewBox="0 0 120 72"
+  viewBox="0 -4 120 80"
   class={className}
   role={title ? 'img' : undefined}
   aria-label={title}
@@ -25,18 +26,65 @@ const clipId = `ehr-clip-${tone}`;
   focusable="false"
 >
   <defs>
-    <clipPath id={clipId}><rect x="0" y="0" width="120" height="70" /></clipPath>
+    <linearGradient id={id('gold')} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf0cf" />
+      <stop offset="0.35" stop-color="#e2c27f" />
+      <stop offset="0.62" stop-color="#b8924d" />
+      <stop offset="1" stop-color="#8a6a32" />
+    </linearGradient>
+    <linearGradient id={id('roof')} x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7e6b8" />
+      <stop offset="0.5" stop-color="#d4b06a" />
+      <stop offset="1" stop-color="#9a7638" />
+    </linearGradient>
+    <linearGradient id={id('body')} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color={body[0]} />
+      <stop offset="0.55" stop-color={body[1]} />
+      <stop offset="1" stop-color={body[2]} />
+    </linearGradient>
+    <linearGradient id={id('gloss')} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55" />
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <radialGradient id={id('spark')}>
+      <stop offset="0" stop-color="#ffffff" />
+      <stop offset="0.35" stop-color="#fff3cf" stop-opacity="0.9" />
+      <stop offset="1" stop-color="#f3d58a" stop-opacity="0" />
+    </radialGradient>
+    <clipPath id={id('base')}><rect x="0" y="-4" width="120" height="74" /></clipPath>
+    <clipPath id={id('base3d')}><rect x="0" y="-4" width="120" height="75.6" /></clipPath>
+    <filter id={id('shadow')} x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.2" flood-color="#081322" flood-opacity="0.28" />
+    </filter>
   </defs>
-  <polygon points="13,32 60,1.5 107,32 97,32 60,10 23,32" fill={roof} />
-  <g fill={roof}>
-    <rect x="55.6" y="15.2" width="4" height="4" />
-    <rect x="60.4" y="15.2" width="4" height="4" />
-    <rect x="55.6" y="20" width="4" height="4" />
-    <rect x="60.4" y="20" width="4" height="4" />
+
+  <g filter={`url(#${id('shadow')})`}>
+    <!-- house body behind the monogram -->
+    <polygon points="25,31.5 60,9.6 95,31.5 95,70 25,70" fill={`url(#${id('body')})`} />
+    <!-- roof: extrusion, metallic face, gloss -->
+    <polygon points={roof} fill="#6e5426" transform="translate(0 1.6)" />
+    <polygon points={roof} fill={`url(#${id('roof')})`} />
+    <polygon points="13,32 60,1.5 107,32 102,32 60,5.8 18,32" fill={`url(#${id('gloss')})`} />
+    <!-- lit window -->
+    <g fill={`url(#${id('gold')})`}>
+      <rect x="55.6" y="15.2" width="4" height="4" />
+      <rect x="60.4" y="15.2" width="4" height="4" />
+      <rect x="55.6" y="20" width="4" height="4" />
+      <rect x="60.4" y="20" width="4" height="4" />
+    </g>
+    <!-- monogram: extrusion, metallic face, top gloss -->
+    <g fill="none" stroke-width="7.5">
+      <path d={letters} stroke="#5c4520" transform="translate(1.1 1.6)" clip-path={`url(#${id('base3d')})`} />
+      <path d={letters} stroke={`url(#${id('gold')})`} clip-path={`url(#${id('base')})`} />
+      <path d={letters} stroke={`url(#${id('gloss')})`} stroke-width="2.6" clip-path={`url(#${id('base')})`} />
+    </g>
   </g>
-  <g fill="none" stroke={letters} stroke-width="7.5" clip-path={`url(#${clipId})`}>
-    <path d="M31 37.75H9.75V66.25H31M9.75 52H27" />
-    <path d="M48.75 28V70M71.25 28V70M48.75 49.5H71.25" />
-    <path d="M87.75 72V37.75H100a8 8 0 0 1 0 16H91.5M97 53.75Q107.5 56 114 72" />
+
+  <!-- sparkles, like the original logo -->
+  <g>
+    <circle cx="60" cy="2.6" r="4.2" fill={`url(#${id('spark')})`} />
+    <path d="M60 -1.6L60.7 1.9 64.2 2.6 60.7 3.3 60 6.8 59.3 3.3 55.8 2.6 59.3 1.9Z" fill="#ffffff" />
+    <circle cx="113.2" cy="68.6" r="3.4" fill={`url(#${id('spark')})`} />
+    <path d="M113.2 65.4L113.7 68.1 116.4 68.6 113.7 69.1 113.2 71.8 112.7 69.1 110 68.6 112.7 68.1Z" fill="#ffffff" />
   </g>
 </svg>
