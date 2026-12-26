@@ -4,6 +4,7 @@ import LeadForm from '@/components/forms/LeadForm.astro';
 import LocalityCard from '@/components/locality/LocalityCard.astro';
 import PropertyCard from '@/components/property/PropertyCard.astro';
 import { getLocalityHighlight } from '@/config/localities';
+import { isLegacyLocalitySlug } from '@/config/redirects';
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import { buildFaqJsonLd } from '@/lib/seo/metadata';
 import {
@@ -14,6 +15,9 @@ import {
 } from '@/lib/supabase/queries';
 
 const slug = Astro.params.locality ?? '';
+if (isLegacyLocalitySlug(slug)) {
+  return Astro.redirect('/buy/', 301);
+}
 const locality = await fetchLocalityBySlug(slug);
 
 if (!locality) {
@@ -41,7 +45,7 @@ const breadcrumbs = [
 
 <PublicLayout
   meta={{
-    title: locality.seo_title || `Properties in ${locality.name}, Central Mumbai`,
+    title: locality.seo_title || `Properties in ${locality.name} | New Launch & Ready Homes`,
     description: locality.seo_description || locality.description,
     canonicalPath: `/properties-in-${locality.slug}/`,
   }}
@@ -52,7 +56,7 @@ const breadcrumbs = [
     <div class="container-site">
       <Breadcrumbs items={breadcrumbs} />
       <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-gold-600)]">
-        Central Mumbai Locality Guide
+        Area Guide · Mumbai &amp; Thane
       </p>
       <h1 class="mt-2 font-display text-3xl font-semibold text-[var(--color-navy-900)] sm:text-4xl lg:text-5xl">
         Properties in {locality.name}
@@ -229,7 +233,7 @@ const breadcrumbs = [
     <section class="border-t border-[var(--color-sand-border)] bg-[var(--color-sand)] py-14">
       <div class="container-site">
         <h2 class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
-          Nearby Central Mumbai Localities
+          Nearby Areas
         </h2>
         <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {relatedLocalities.map((loc) => (

@@ -1,0 +1,43 @@
+---
+/**
+ * MahaRERA project registration panel: number, official QR code and the portal link,
+ * shown on project cards and on new-launch / under-construction listings.
+ */
+import { MAHARERA_PORTAL_URL } from '@/config/site';
+
+interface Props {
+  reraNumber: string;
+  qrCodeUrl?: string | null;
+  projectName?: string;
+  compact?: boolean;
+}
+
+const { reraNumber, qrCodeUrl = null, projectName = 'this project', compact = false } = Astro.props;
+const safeQr = qrCodeUrl && (/^https:\/\//i.test(qrCodeUrl) || /^\/[^/]/.test(qrCodeUrl)) ? qrCodeUrl : null;
+---
+
+<div class={`flex items-center gap-3 rounded-lg border border-[#cfe5d8] bg-[#f1faf5] ${compact ? 'p-2.5' : 'p-3.5'}`}>
+  {safeQr && (
+    <img
+      src={safeQr}
+      alt={`MahaRERA QR code for ${projectName}`}
+      width={compact ? 72 : 96}
+      height={compact ? 72 : 96}
+      loading="lazy"
+      decoding="async"
+      class={`shrink-0 rounded bg-white p-1 ${compact ? 'h-[72px] w-[72px]' : 'h-24 w-24'}`}
+    />
+  )}
+  <div class="min-w-0 text-sm leading-snug text-[var(--color-charcoal)]">
+    <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-status-ok)]">MahaRERA Registration</p>
+    <p class="mt-0.5 break-all font-semibold tabular-nums">{reraNumber}</p>
+    <a
+      href={MAHARERA_PORTAL_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="mt-1 inline-block text-[0.8125rem] font-medium text-[var(--color-navy-900)] underline underline-offset-2"
+    >
+      Verify on maharera.maharashtra.gov.in
+    </a>
+  </div>
+</div>

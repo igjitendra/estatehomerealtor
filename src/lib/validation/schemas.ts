@@ -517,13 +517,35 @@ export const projectUpsertSchema = z
         )
         .optional(),
     ),
+    qr_code_url: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z
+        .string()
+        .trim()
+        .max(500)
+        .refine(
+          (v) => /^https:\/\//i.test(v) || /^\/[^/]/.test(v),
+          'MahaRERA QR code must be an https:// image URL or a site path like /images/qr/project.png.',
+        )
+        .optional(),
+    ),
     description: z.string().trim().max(4000).default(''),
     publication_status: z.enum(['draft', 'published', 'archived']).default('draft'),
   })
   .refine((data) => Boolean(data.builder_id || data.builder_name), {
     message: 'Select an existing builder or enter a new builder name.',
     path: ['builder_id'],
-  });
+  })
+  .refine(
+    (data) =>
+      data.publication_status !== 'published' ||
+      Boolean(data.rera_number && data.rera_verified && data.qr_code_url),
+    {
+      message:
+        'Cannot publish: a project needs its MahaRERA registration number, the "RERA verified" tick and the MahaRERA QR code. Save it as a draft until all three are available.',
+      path: ['publication_status'],
+    },
+  );
 
 export const blogUpsertSchema = z.object({
   title: z.string().trim().min(5).max(180),

@@ -71,7 +71,7 @@ const activeMode =
           Locality
         </label>
         <select id={`${variant}-locality`} name="locality" class="w-full">
-          <option value="">All Central Mumbai</option>
+          <option value="">All Areas</option>
           {CORE_LOCALITIES.map((loc) => (
             <option value={loc.slug} selected={filters.locality === loc.slug}>
               {loc.name}

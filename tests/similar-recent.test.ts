@@ -19,7 +19,7 @@ function prop(id: string, overrides: Partial<P> = {}): P {
     price: 20000000,
     price_visibility: 'exact',
     availability_status: 'available',
-    locality: { slug: 'parel' },
+    locality: { slug: 'thane' },
     ...overrides,
   };
 }
@@ -36,7 +36,7 @@ describe('similar properties', () => {
 
   it('prefers same locality, type, BHK and budget band', () => {
     const ranked = rankSimilarProperties(current, [
-      prop('far', { locality: { slug: 'sion' }, listing_type: 'new_launch', bedrooms: 4, price: 90000000 }),
+      prop('far', { locality: { slug: 'chembur' }, listing_type: 'new_launch', bedrooms: 4, price: 90000000 }),
       prop('exact'),
       prop('pricey', { price: 40000000 }),
       prop('exact'), // duplicate id ignored
@@ -58,7 +58,7 @@ function item(i: number, overrides: Partial<ShortlistItem> = {}): ShortlistItem 
     slug: `p-${i}`,
     referenceCode: `CM-${i}`,
     title: `Home ${i}`,
-    locality: 'Parel',
+    locality: 'Thane',
     listingTypeLabel: 'Resale',
     price: 10000000,
     priceVisibility: 'exact',

@@ -3,7 +3,7 @@
 ## 1. Prepare Supabase
 1. Create a Supabase project (select **Mumbai `ap-south-1`** region for low latency).
 2. Run both SQL migrations in `supabase/migrations/` in order.
-3. Run `supabase/seed.sql` to populate the 8 Central Mumbai localities.
+3. Run `supabase/seed.sql` to populate the 8 service-area localities (Mumbai’s Central Suburbs & Thane).
 4. Create your admin user in Supabase Auth and promote to `super_admin` in `public.profiles`.
 
 ## 2. Configure Cloudflare Environment Variables & Secrets

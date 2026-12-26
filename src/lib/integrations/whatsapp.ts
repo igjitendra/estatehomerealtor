@@ -27,7 +27,7 @@ export function buildPropertyWhatsAppMessage(params: {
   referenceCode: string;
 }): string {
   return [
-    'Hello, I would like details about this Central Mumbai property:',
+    'Hello, I would like details about this property:',
     `• Property: ${params.title}`,
     `• Locality: ${params.locality}`,
     `• Ref ID: ${params.referenceCode}`,
@@ -38,9 +38,9 @@ export function buildPropertyWhatsAppMessage(params: {
 
 export function buildGeneralWhatsAppMessage(context?: string): string {
   if (context) {
-    return `Hello, I am enquiring regarding ${context} in Central Mumbai. Please connect with me.`;
+    return `Hello, I am enquiring regarding ${context}. Please connect with me.`;
   }
-  return 'Hello, I would like assistance with property options in Central Mumbai.';
+  return 'Hello, I would like assistance with property options in Mumbai’s Central Suburbs & Thane.';
 }
 
 /**

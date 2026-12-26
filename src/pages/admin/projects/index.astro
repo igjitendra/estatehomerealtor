@@ -18,7 +18,7 @@ const [projRes, locsRes, buildersRes] = await Promise.all([
     .from('builder_projects')
     .select('*, builder:builders(id, name), locality:localities(id, name)')
     .order('updated_at', { ascending: false }),
-  session.supabase.from('localities').select('id, name, slug').order('display_order'),
+  session.supabase.from('localities').select('id, name, slug').neq('publication_status', 'archived').order('display_order'),
   session.supabase.from('builders').select('id, name').order('name', { ascending: true }),
 ]);
 
@@ -97,6 +97,10 @@ const builders = (buildersRes.data ?? []) as Array<Pick<Builder, 'id' | 'name'>>
         <input name="rera_verified" type="checkbox" /> MahaRERA Verified
       </label>
       <input name="official_website_url" type="url" placeholder="Official project URL (optional)" aria-label="Official URL" class="min-h-12 sm:col-span-2 lg:col-span-3" />
+      <input name="qr_code_url" type="text" maxlength="500" placeholder="MahaRERA QR code image URL (https://… or /images/qr/…)" aria-label="MahaRERA QR code image URL" class="min-h-12 sm:col-span-2 lg:col-span-3" />
+      <p class="text-xs text-[var(--color-slate-muted)] sm:col-span-2 lg:col-span-3">
+        To publish, a project needs all three: MahaRERA number, the “MahaRERA Verified” tick and the project’s MahaRERA QR code. Without them, save it as a draft.
+      </p>
       <textarea name="description" rows="2" maxlength="4000" placeholder="Verified project summary..." aria-label="Description" class="sm:col-span-2 lg:col-span-3"></textarea>
       <div class="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-3">
         <button id="proj-submit-btn" type="submit" class="btn-primary min-h-12">Save Project</button>
@@ -175,6 +179,7 @@ const builders = (buildersRes.data ?? []) as Array<Pick<Builder, 'id' | 'name'>>
       starting_price: number | null;
       possession_date: string | null;
       official_website_url: string | null;
+      qr_code_url: string | null;
       description: string;
       publication_status: string;
     }
@@ -259,6 +264,7 @@ const builders = (buildersRes.data ?? []) as Array<Pick<Builder, 'id' | 'name'>>
         setField('rera_number', p.rera_number);
         setCheckbox('rera_verified', Boolean(p.rera_verified));
         setField('official_website_url', p.official_website_url);
+        setField('qr_code_url', p.qr_code_url);
         setField('description', p.description);
         setField('publication_status', p.publication_status);
 
@@ -289,6 +295,7 @@ const builders = (buildersRes.data ?? []) as Array<Pick<Builder, 'id' | 'name'>>
         rera_number: String(fd.get('rera_number') ?? '').trim() || undefined,
         rera_verified: fd.get('rera_verified') === 'on',
         official_website_url: String(fd.get('official_website_url') ?? '').trim() || undefined,
+        qr_code_url: String(fd.get('qr_code_url') ?? '').trim() || undefined,
         description: fd.get('description') || '',
         publication_status: fd.get('publication_status'),
       };

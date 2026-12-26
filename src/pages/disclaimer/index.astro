@@ -1,4 +1,5 @@
 ---
+import { CONFIRMED_MAHARERA_AGENT_NAME, MAHARERA_PORTAL_URL } from '@/config/site';
 import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import { fetchSiteConfig } from '@/lib/supabase/queries';
@@ -39,7 +40,8 @@ const breadcrumbs = [
       </p>
       {config.mahareraAgentId && (
         <p>
-          <strong>Configured MahaRERA Agent Registration:</strong> {config.mahareraAgentId}
+          <strong>MahaRERA Agent Registration:</strong> {config.mahareraAgentId} ({CONFIRMED_MAHARERA_AGENT_NAME}, individual agent).
+          Verify on <a href={MAHARERA_PORTAL_URL} target="_blank" rel="noopener noreferrer">maharera.maharashtra.gov.in</a>.
         </p>
       )}
       <h2>No Guarantee of Returns or Legal Advice</h2>

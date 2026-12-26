@@ -205,7 +205,7 @@ export const POST: APIRoute = async ({ request }) => {
       utm_campaign: insertRow.utm_campaign,
     }),
     sendLeadEmailNotification({
-      subject: `New ${data.lead_type.replace('_', ' ')} enquiry — ${createdLead.preferred_locality ?? 'Central Mumbai'}`,
+      subject: `New ${data.lead_type.replace('_', ' ')} enquiry — ${createdLead.preferred_locality ?? 'Mumbai & Thane'}`,
       text: `Lead ID: ${createdLead.id}\nType: ${data.lead_type}\nName: ${data.full_name}\nPhone: ${data.phone}\nLocality: ${createdLead.preferred_locality ?? 'Not specified'}`,
     }),
   ]);

@@ -25,7 +25,7 @@ const sortedImages = [...(property.property_images ?? [])].sort((a, b) => {
 });
 const primaryImage = sortedImages[0] ?? null;
 const imageUrl = primaryImage ? getPublicStorageUrl('property-images', primaryImage.storage_path) : null;
-const localityName = property.locality?.name ?? 'Central Mumbai';
+const localityName = property.locality?.name ?? 'Mumbai & Thane';
 const priceLabel = formatInrPrice(property.price, property.price_visibility);
 const bhkLabel = formatBhk(property.bedrooms, property.property_category);
 const href = `/property/${property.slug}/`;

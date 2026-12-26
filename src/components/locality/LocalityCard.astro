@@ -8,7 +8,7 @@ interface Props {
 }
 
 const { locality } = Astro.props;
-const tag = LOCALITY_TAGS[locality.slug] ?? 'Central Mumbai';
+const tag = LOCALITY_TAGS[locality.slug] ?? 'Mumbai & Thane';
 const highlight = getLocalityHighlight(locality.slug);
 // Real locality photos go in /public/images/localities/<slug>.webp and are listed in LOCALITY_IMAGES.
 const image = LOCALITY_IMAGES[locality.slug] ?? null;

@@ -26,7 +26,7 @@ describe('Lead validation schemas', () => {
       lead_type: 'buyer',
       full_name: 'Aarav Mehta',
       phone: '+91 98200 12345',
-      preferred_locality: 'Wadala',
+      preferred_locality: 'Mulund',
       budget_max: '25000000',
       consent: 'on',
     });
@@ -57,7 +57,7 @@ describe('Lead validation schemas', () => {
       full_name: 'Priya Shah',
       phone: '+91 98200 12345',
       email: 'priya@example.com',
-      preferred_locality: 'Parel',
+      preferred_locality: 'Thane',
       property_type: 'Residential — Resale',
       consent: true,
     });
@@ -92,11 +92,11 @@ describe('Lead validation schemas', () => {
 
 describe('Property search & upload validation', () => {
   it('parses valid URL query parameters', () => {
-    const params = new URLSearchParams('locality=parel&bedrooms=2&min_price=15000000&sort=price_asc&page=2');
+    const params = new URLSearchParams('locality=thane&bedrooms=2&min_price=15000000&sort=price_asc&page=2');
     const res = parseSearchParams(params);
     expect(res.success).toBe(true);
     if (res.success) {
-      expect(res.data.locality).toBe('parel');
+      expect(res.data.locality).toBe('thane');
       expect(res.data.bedrooms).toBe(2);
       expect(res.data.min_price).toBe(15000000);
       expect(res.data.page).toBe(2);
@@ -105,7 +105,7 @@ describe('Property search & upload validation', () => {
 
   it('requires price when visibility is exact', () => {
     const res = propertyUpsertSchema.safeParse({
-      title: '2 BHK Apartment in Wadala',
+      title: '2 BHK Apartment in Mulund',
       property_category: 'residential',
       listing_type: 'resale',
       locality_id: '11111111-1111-4111-8111-111111111111',
@@ -122,7 +122,7 @@ describe('Property search & upload validation', () => {
 
   it('accepts empty or allowlisted video_url and rejects non-allowlisted URLs', () => {
     const baseProperty = {
-      title: '3 BHK Sea-View Apartment in Parel',
+      title: '3 BHK Lake-View Apartment in Thane',
       property_category: 'residential' as const,
       listing_type: 'resale' as const,
       locality_id: '11111111-1111-4111-8111-111111111111',
@@ -155,14 +155,14 @@ describe('Property search & upload validation', () => {
 
   it('accepts full edit payload and rejects invalid floor_number or built_up_area bounds', () => {
     const validEdit = propertyUpsertSchema.safeParse({
-      title: '2 BHK Corner Residence in Wadala East',
+      title: '2 BHK Corner Residence in Mulund East',
       property_category: 'residential',
       listing_type: 'resale',
       locality_id: '11111111-1111-4111-8111-111111111111',
       price_visibility: 'exact',
       price: 24500000,
       availability_status: 'under_offer',
-      address: 'Bhakti Park, Wadala East',
+      address: 'Sane Guruji Nagar, Mulund East',
       address_public: true,
       bedrooms: 2,
       bathrooms: 2,
@@ -188,7 +188,7 @@ describe('Property search & upload validation', () => {
     }
 
     const equalBounds = propertyUpsertSchema.safeParse({
-      title: '2 BHK Equal Bounds Listing in Matunga',
+      title: '2 BHK Equal Bounds Listing in Powai',
       property_category: 'residential',
       listing_type: 'ready_to_move',
       locality_id: '11111111-1111-4111-8111-111111111111',
@@ -201,7 +201,7 @@ describe('Property search & upload validation', () => {
     expect(equalBounds.success).toBe(true);
 
     const floorTooHigh = propertyUpsertSchema.safeParse({
-      title: 'Invalid Floor Listing in Dadar',
+      title: 'Invalid Floor Listing in Chembur',
       property_category: 'residential',
       listing_type: 'resale',
       locality_id: '11111111-1111-4111-8111-111111111111',
@@ -215,7 +215,7 @@ describe('Property search & upload validation', () => {
     }
 
     const builtUpTooSmall = propertyUpsertSchema.safeParse({
-      title: 'Invalid Area Listing in Parel',
+      title: 'Invalid Area Listing in Thane',
       property_category: 'residential',
       listing_type: 'resale',
       locality_id: '11111111-1111-4111-8111-111111111111',
@@ -232,7 +232,7 @@ describe('Property search & upload validation', () => {
 
 describe('buildPropertyPatchUpdate', () => {
   const baseBody = {
-    title: '2 BHK Resale Flat in Wadala East',
+    title: '2 BHK Resale Flat in Mulund East',
     locality_id: '11111111-1111-4111-8111-111111111111',
     property_category: 'residential',
     listing_type: 'resale',
@@ -306,9 +306,9 @@ describe('buildPropertyPatchUpdate', () => {
       possession_date: '2027-06-30',
       builder_id: undefined,
       connectivity_details: '5 min from Monorail',
-      canonical_url: 'https://estatehomerealtor.in/property/wadala-2bhk/',
+      canonical_url: 'https://estatehomerealtor.in/property/mulund-2bhk/',
       robots_index: false,
-      slug: 'wadala-2bhk',
+      slug: 'mulund-2bhk',
     };
     const parsedWithValues = propertyUpsertSchema.safeParse(rawBodyWithValues);
     expect(parsedWithValues.success).toBe(true);
@@ -326,9 +326,9 @@ describe('buildPropertyPatchUpdate', () => {
     expect(Object.prototype.hasOwnProperty.call(updateValues, 'builder_id')).toBe(true);
     expect(updateValues.builder_id).toBeNull();
     expect(updateValues.connectivity_details).toBe('5 min from Monorail');
-    expect(updateValues.canonical_url).toBe('https://estatehomerealtor.in/property/wadala-2bhk/');
+    expect(updateValues.canonical_url).toBe('https://estatehomerealtor.in/property/mulund-2bhk/');
     expect(updateValues.robots_index).toBe(false);
-    expect(updateValues.slug).toBe('wadala-2bhk');
+    expect(updateValues.slug).toBe('mulund-2bhk');
 
     const rawBodyClearBuilder = {
       ...baseBody,
@@ -499,7 +499,7 @@ describe('Admin site visit & builder project schemas', () => {
     const badLocalityUuid = projectUpsertSchema.safeParse({
       builder_id: builderId,
       project_name: 'Bad Locality ID',
-      locality_id: 'wadala',
+      locality_id: 'mulund',
     });
     expect(badLocalityUuid.success).toBe(false);
 
@@ -745,14 +745,14 @@ describe('didLeadStatusChange & resolveLeadSideEffects', () => {
 
     const changedWithNote = leadUpdateSchema.parse({
       lead_status: 'qualified',
-      note_to_log: 'Qualified for 3 BHK in Parel',
+      note_to_log: 'Qualified for 3 BHK in Thane',
     });
     expect(resolveLeadSideEffects(changedWithNote, existingLead)).toEqual({
       statusChanged: true,
       shouldDispatchStatusWebhook: true,
       activityLog: {
         activity_type: 'status_change',
-        description: 'Qualified for 3 BHK in Parel',
+        description: 'Qualified for 3 BHK in Thane',
       },
     });
   });
@@ -761,16 +761,16 @@ describe('didLeadStatusChange & resolveLeadSideEffects', () => {
 describe('mergeLockedPropertyFilters', () => {
   it('clears user listing_type outside locked listing_types while preserving allowed values', () => {
     const outside = mergeLockedPropertyFilters(
-      { locality: 'wadala', listing_type: 'resale', page: 1, sort: 'latest' },
+      { locality: 'mulund', listing_type: 'resale', page: 1, sort: 'latest' },
       { listing_types: ['new_launch', 'builder_project'] },
     );
     expect(outside.listing_type).toBeUndefined();
     expect(Object.prototype.hasOwnProperty.call(outside, 'listing_type')).toBe(false);
     expect(outside.listing_types).toEqual(['new_launch', 'builder_project']);
-    expect(outside.locality).toBe('wadala');
+    expect(outside.locality).toBe('mulund');
 
     const allowed = mergeLockedPropertyFilters(
-      { locality: 'parel', listing_type: 'new_launch', page: 1, sort: 'latest' },
+      { locality: 'thane', listing_type: 'new_launch', page: 1, sort: 'latest' },
       { listing_types: ['new_launch', 'builder_project'] },
     );
     expect(allowed.listing_type).toBe('new_launch');

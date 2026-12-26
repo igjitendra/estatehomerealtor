@@ -19,8 +19,8 @@ function makeItem(index: number, overrides: Partial<ShortlistItem> = {}): Shortl
     id: `prop-${index}`,
     slug: `luxury-residence-${index}`,
     referenceCode: `CM-10${index}`,
-    title: `Sea-View Residence ${index}`,
-    locality: index % 2 === 0 ? 'Wadala' : 'Parel',
+    title: `Lake-View Residence ${index}`,
+    locality: index % 2 === 0 ? 'Mulund' : 'Thane',
     listingTypeLabel: 'Resale',
     price: 32500000 + index * 1000000,
     priceVisibility: 'exact',
@@ -160,14 +160,14 @@ describe('buildShortlistWhatsAppMessage', () => {
       makeItem(1, {
         referenceCode: 'CM-PRL-101',
         title: 'Crescent Bay 3 BHK',
-        locality: 'Parel',
+        locality: 'Thane',
         price: 45000000,
         carpetArea: 1450,
       }),
       makeItem(2, {
         referenceCode: 'CM-WDL-202',
         title: 'Dosti Eastern Bay',
-        locality: 'Wadala',
+        locality: 'Mulund',
         price: null,
         priceVisibility: 'contact_for_price',
         carpetArea: 1120,
@@ -178,10 +178,10 @@ describe('buildShortlistWhatsAppMessage', () => {
 
     expect(message).toContain('CM-PRL-101');
     expect(message).toContain('Crescent Bay 3 BHK');
-    expect(message).toContain('Parel');
+    expect(message).toContain('Thane');
     expect(message).toContain('CM-WDL-202');
     expect(message).toContain('Dosti Eastern Bay');
-    expect(message).toContain('Wadala');
+    expect(message).toContain('Mulund');
     expect(message).toContain('₹4.5 Cr');
     expect(message).toContain('Contact for Price');
     expect(message).not.toMatch(/wa\.me|\+91|\b\d{10,}\b/);

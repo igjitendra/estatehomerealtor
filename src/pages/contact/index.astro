@@ -1,4 +1,5 @@
 ---
+import MahaReraAgentLine from '@/components/common/MahaReraAgentLine.astro';
 import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
 import LeadForm from '@/components/forms/LeadForm.astro';
 import PublicLayout from '@/layouts/PublicLayout.astro';
@@ -20,7 +21,7 @@ const breadcrumbs = [
   meta={{
     title: `Contact ${config.siteName} | +91 83819 57745`,
     description:
-      'Contact Vikash Kushwaha at Estate Home Realtor for residential, resale, commercial, or NRI property enquiries in Central Mumbai.',
+      'Contact Vikash Kushwaha at Estate Home Realtor for residential, resale, commercial, or NRI property enquiries in Mumbai’s Central Suburbs & Thane.',
     canonicalPath: '/contact/',
   }}
   breadcrumbs={breadcrumbs}
@@ -71,8 +72,12 @@ const breadcrumbs = [
           <div>
             <h2 class="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-gold-400)]">Service Area</h2>
             <p class="mt-1 leading-relaxed text-[#d9d4c9]">
-              Parel · Lower Parel · Wadala · Sewri · Byculla · Matunga · Dadar · Sion (Central Mumbai)
+              Thane · New Thane · Mulund · Bhandup · Kanjurmarg · Vikhroli · Powai · Chembur
             </p>
+          </div>
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-gold-400)]">MahaRERA</h2>
+            <MahaReraAgentLine config={config} tone="dark" class="mt-1" />
           </div>
           {config.officeAddress && (
             <div>

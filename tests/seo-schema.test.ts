@@ -10,7 +10,7 @@ describe('RealEstateAgent JSON-LD', () => {
     const areas = node.areaServed as Array<{ name: string; url?: string }>;
     expect(areas[0]).toMatchObject({ '@type': 'City', name: 'Mumbai' });
     expect(areas).toHaveLength(9);
-    expect(areas.map((a) => a.name)).toContain('Lower Parel, Mumbai');
+    expect(areas.map((a) => a.name)).toContain('New Thane, Mumbai');
     expect(areas[1]!.url).toMatch(/\/properties-in-[a-z-]+\/$/);
   });
 
@@ -25,13 +25,13 @@ describe('ItemList JSON-LD', () => {
   it('returns null for empty results and absolute URLs otherwise', () => {
     expect(buildItemListJsonLd('https://example.com', 'Resale', [])).toBeNull();
     const list = buildItemListJsonLd('https://example.com', 'Resale', [
-      { slug: 'a-2bhk-parel', title: '2 BHK Parel' },
-      { slug: 'b-3bhk-dadar', title: '3 BHK Dadar' },
+      { slug: 'a-2bhk-thane', title: '2 BHK Thane' },
+      { slug: 'b-3bhk-chembur', title: '3 BHK Chembur' },
     ])!;
     expect(list.numberOfItems).toBe(2);
     expect(list.itemListElement).toEqual([
-      { '@type': 'ListItem', position: 1, url: 'https://example.com/property/a-2bhk-parel/', name: '2 BHK Parel' },
-      { '@type': 'ListItem', position: 2, url: 'https://example.com/property/b-3bhk-dadar/', name: '3 BHK Dadar' },
+      { '@type': 'ListItem', position: 1, url: 'https://example.com/property/a-2bhk-thane/', name: '2 BHK Thane' },
+      { '@type': 'ListItem', position: 2, url: 'https://example.com/property/b-3bhk-chembur/', name: '3 BHK Chembur' },
     ]);
   });
 });

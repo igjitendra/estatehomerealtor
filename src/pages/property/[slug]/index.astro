@@ -4,6 +4,7 @@ import CalculatorWidget from '@/components/calculators/CalculatorWidget.astro';
 import LeadForm from '@/components/forms/LeadForm.astro';
 import PropertyCard from '@/components/property/PropertyCard.astro';
 import RecentlyViewed from '@/components/property/RecentlyViewed.astro';
+import MahaReraBlock from '@/components/property/MahaReraBlock.astro';
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import { computeCarpetPricePerSqft, type ShortlistItem } from '@/lib/compare';
 import {
@@ -36,7 +37,7 @@ if (!property) {
 }
 
 const config = await fetchSiteConfig(Astro.request.url);
-const localityName = property?.locality?.name ?? 'Central Mumbai';
+const localityName = property?.locality?.name ?? 'Mumbai & Thane';
 const localitySlug = property?.locality?.slug ?? '';
 const canonicalUrl = property
   ? buildCanonicalUrl(config.siteUrl, `/property/${property.slug}/`)
@@ -239,7 +240,7 @@ const breadcrumbs = property
       title: property.seo_title || `${property.title} | ${localityName}`,
       description:
         property.seo_description ||
-        `${formatBhk(property.bedrooms, property.property_category)} ${LISTING_TYPE_LABELS[property.listing_type]} property in ${localityName}, Central Mumbai. View carpet area, status, and request a site visit.`,
+        `${formatBhk(property.bedrooms, property.property_category)} ${LISTING_TYPE_LABELS[property.listing_type]} property in ${localityName}. View carpet area, status, and request a site visit.`,
       canonicalPath: `/property/${property.slug}/`,
       canonicalUrl: property.canonical_url,
       robotsIndex: property.robots_index && !property.is_demo,
@@ -323,7 +324,7 @@ const breadcrumbs = property
               {property.title}
             </h1>
             <p class="mt-2 text-sm text-[var(--color-slate-muted)]">
-              {localityName}, Central Mumbai
+              {localityName}
               {property.address_public && property.address ? ` · ${property.address}` : ''}
             </p>
             <p class="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -451,8 +452,14 @@ const breadcrumbs = property
               )}
               {property.rera_verified && property.rera_number && (
                 <div class="col-span-2 sm:col-span-3">
-                  <dt class="text-xs text-[var(--color-slate-muted)]">Verified MahaRERA Registration</dt>
-                  <dd class="font-semibold text-[var(--color-status-ok)]">{property.rera_number}</dd>
+                  <dt class="visually-hidden">Verified MahaRERA Registration</dt>
+                  <dd>
+                    <MahaReraBlock
+                      reraNumber={property.rera_number}
+                      qrCodeUrl={isUnderConstruction ? property.project?.qr_code_url ?? null : null}
+                      projectName={property.title}
+                    />
+                  </dd>
                 </div>
               )}
             </dl>
@@ -850,7 +857,7 @@ const breadcrumbs = property
         Property listing not found
       </h1>
       <p class="mx-auto mt-3 max-w-lg text-sm text-[var(--color-slate-muted)]">
-        This listing may have been sold, archived, or not yet published. Explore active Central Mumbai
+        This listing may have been sold, archived, or not yet published. Explore active Mumbai’s Central Suburbs & Thane
         listings or share your requirement with us.
       </p>
       <div class="mt-6 flex flex-wrap justify-center gap-3">

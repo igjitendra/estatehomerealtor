@@ -34,7 +34,7 @@ describe('formatArea & formatBhk', () => {
 
 describe('slugify', () => {
   it('produces clean SEO slugs with optional suffix', () => {
-    expect(slugify('2 BHK Apartment in Wadala!')).toBe('2-bhk-apartment-in-wadala');
-    expect(slugify('3 BHK Flat — Parel', 'ab12')).toBe('3-bhk-flat-parel-ab12');
+    expect(slugify('2 BHK Apartment in Mulund!')).toBe('2-bhk-apartment-in-mulund');
+    expect(slugify('3 BHK Flat — Thane', 'ab12')).toBe('3-bhk-flat-thane-ab12');
   });
 });
