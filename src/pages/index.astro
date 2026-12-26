@@ -7,7 +7,7 @@ import LeadForm from '@/components/forms/LeadForm.astro';
 import RecentlyViewed from '@/components/property/RecentlyViewed.astro';
 import MahaReraBlock from '@/components/property/MahaReraBlock.astro';
 import { OWNER_PORTRAIT_URL } from '@/config/site';
-import { GOOGLE_BUSINESS_PROFILE_URL, GOOGLE_REVIEWS } from '@/config/testimonials';
+import { GOOGLE_BUSINESS_PROFILE_URL, GOOGLE_REVIEWS, GOOGLE_WRITE_REVIEW_URL } from '@/config/testimonials';
 import { listPermittedDevelopers } from '@/config/developers';
 import {
   fetchFeaturedProperties,
@@ -754,6 +754,11 @@ const buyingSteps = [
         <div class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {reviews.map((review) => (
             <figure class="flex flex-col rounded-xl border border-[var(--color-sand-border)] bg-[var(--color-cream)] p-6">
+              {review.rating && (
+                <p class="mb-3 text-base leading-none tracking-wider text-[var(--color-gold-500)]" aria-label={`${review.rating} out of 5 stars on Google`}>
+                  <span aria-hidden="true">{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</span>
+                </p>
+              )}
               <blockquote class="flex-1 text-sm leading-relaxed text-[var(--color-charcoal)]">“{review.quote}”</blockquote>
               <figcaption class="mt-4 text-sm font-semibold text-[var(--color-navy-900)]">
                 {review.name}{review.area ? <span class="font-normal text-[var(--color-slate-muted)]"> · {review.area}</span> : null}
@@ -761,15 +766,29 @@ const buyingSteps = [
             </figure>
           ))}
         </div>
-        {GOOGLE_BUSINESS_PROFILE_URL && (
-          <a
-            href={GOOGLE_BUSINESS_PROFILE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="mt-6 inline-block text-sm font-semibold text-[var(--color-navy-900)] underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4"
-          >
-            Read all reviews on Google
-          </a>
+        {(GOOGLE_BUSINESS_PROFILE_URL || GOOGLE_WRITE_REVIEW_URL) && (
+          <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+            {GOOGLE_BUSINESS_PROFILE_URL && (
+              <a
+                href={GOOGLE_BUSINESS_PROFILE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-block text-sm font-semibold text-[var(--color-navy-900)] underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4"
+              >
+                Read all reviews on Google
+              </a>
+            )}
+            {GOOGLE_WRITE_REVIEW_URL && (
+              <a
+                href={GOOGLE_WRITE_REVIEW_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center rounded-full border border-[var(--color-navy-900)] px-4 py-2 text-sm font-semibold text-[var(--color-navy-900)] transition-colors hover:bg-[var(--color-navy-900)] hover:text-white"
+              >
+                Write a review on Google
+              </a>
+            )}
+          </div>
         )}
       </div>
     </section>

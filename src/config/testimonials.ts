@@ -14,9 +14,36 @@ export interface Testimonial {
   quote: string;
   /** Optional area the reviewer bought in, only if they stated it. */
   area?: string;
+  /** Star rating exactly as shown on Google (1-5). */
+  rating?: 1 | 2 | 3 | 4 | 5;
 }
 
-export const GOOGLE_REVIEWS: Testimonial[] = [];
+/** Google Maps place ID of the agency's public Business Profile (Mulund East). */
+const GOOGLE_PLACE_ID = 'ChIJqZcrMpYeXKoRRvLlRemap9I';
 
-/** Public Google Business Profile link ("Read all reviews on Google"). Leave empty until confirmed. */
-export const GOOGLE_BUSINESS_PROFILE_URL = '';
+/** Copied from the public Google Maps listing on 26 Dec 2026 (all three public reviews). */
+export const GOOGLE_REVIEWS: Testimonial[] = [
+  {
+    name: 'Aditya',
+    quote:
+      'Very responsive team. They answered every query patiently and helped us get a better deal from the developer.',
+    rating: 5,
+  },
+  {
+    name: 'Abhishek',
+    quote:
+      'A big thank you to Vikas ji and the entire EHR Team. They were available at every stage and made sure all concerns were addressed before booking',
+    rating: 5,
+  },
+  {
+    name: 'Anurag',
+    quote: 'Very knowledgeable team with excellent understanding of Mumbai real estate.',
+    rating: 5,
+  },
+];
+
+/** Public Google Business Profile link ("Read all reviews on Google"). */
+export const GOOGLE_BUSINESS_PROFILE_URL = `https://www.google.com/maps/place/?q=place_id:${GOOGLE_PLACE_ID}`;
+
+/** Google's own "write a review" link for the same profile. */
+export const GOOGLE_WRITE_REVIEW_URL = `https://search.google.com/local/writereview?placeid=${GOOGLE_PLACE_ID}`;

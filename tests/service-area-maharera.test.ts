@@ -7,7 +7,7 @@ import {
 } from '@/config/site';
 import { isLegacyLocalitySlug, LEGACY_BLOG_SLUG_REDIRECTS, LEGACY_LOCALITY_SLUGS } from '@/config/redirects';
 import { listPermittedDevelopers } from '@/config/developers';
-import { GOOGLE_REVIEWS } from '@/config/testimonials';
+import { GOOGLE_BUSINESS_PROFILE_URL, GOOGLE_REVIEWS, GOOGLE_WRITE_REVIEW_URL } from '@/config/testimonials';
 import { buildOrganizationJsonLd, toSchemaOpeningHours } from '@/lib/seo/metadata';
 import { buildGeneralWhatsAppMessage } from '@/lib/integrations/whatsapp';
 import { projectUpsertSchema } from '@/lib/validation/schemas';
@@ -118,8 +118,15 @@ describe('builder project publishing requires MahaRERA details', () => {
 });
 
 describe('homepage sections stay hidden until confirmed', () => {
-  it('ships with no reviews and filters blocked developer names', () => {
-    expect(GOOGLE_REVIEWS).toHaveLength(0);
+  it('shows only complete Google reviews and filters blocked developer names', () => {
+    for (const review of GOOGLE_REVIEWS) {
+      expect(review.name.trim()).not.toBe('');
+      expect(review.quote.trim()).not.toBe('');
+      expect(review.quote).not.toMatch(/\.\.\.|…$/);
+      if (review.rating !== undefined) expect(review.rating).toBeGreaterThanOrEqual(1);
+    }
+    expect(GOOGLE_BUSINESS_PROFILE_URL).toMatch(/^https:\/\/www\.google\.com\/maps\//);
+    expect(GOOGLE_WRITE_REVIEW_URL).toMatch(/^https:\/\/search\.google\.com\/local\/writereview\?placeid=/);
     expect(listPermittedDevelopers()).toHaveLength(0);
     expect(listPermittedDevelopers(['Tata Housing', 'Acme Builders', ' '])).toEqual(['Acme Builders']);
   });
