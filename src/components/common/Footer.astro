@@ -1,4 +1,5 @@
 ---
+import BrandMark from '@/components/common/BrandMark.astro';
 import MahaReraAgentLine from '@/components/common/MahaReraAgentLine.astro';
 import { CORE_LOCALITIES } from '@/config/localities';
 import { PROPERTY_CATEGORY_NAV, type BusinessConfig } from '@/config/site';
@@ -21,15 +22,13 @@ const waUrl = buildWhatsAppUrl(config.whatsappNumber, buildGeneralWhatsAppMessag
     <!-- Brand Column -->
     <div class="space-y-4 lg:col-span-4">
       <div>
-        <img
-          src="/images/logo-ehr.webp"
-          alt={`${config.siteName} logo`}
-          width="400"
-          height="332"
-          loading="lazy"
-          decoding="async"
-          class="h-auto w-[150px] sm:w-[168px]"
-        />
+        <a href="/" class="inline-flex items-center gap-3 no-underline" aria-label={`${config.siteName} — Home`}>
+          <BrandMark tone="dark" class="h-14 w-auto shrink-0" />
+          <span class="flex flex-col border-l border-white/15 pl-3 leading-tight">
+            <span class="font-display text-xl font-semibold text-white">{config.siteName}</span>
+            <span class="mt-0.5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-gold-400)]">Mumbai &amp; Thane Real Estate</span>
+          </span>
+        </a>
         <div class="mt-3">
           <p class="text-xs uppercase tracking-[0.16em] text-[var(--color-gold-400)]">
             Owner: {config.ownerName}
