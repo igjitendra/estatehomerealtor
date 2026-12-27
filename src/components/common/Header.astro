@@ -1,5 +1,4 @@
 ---
-import BrandMark from '@/components/common/BrandMark.astro';
 import { PRIMARY_NAV_ITEMS, type BusinessConfig } from '@/config/site';
 import { buildGeneralWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integrations/whatsapp';
 
@@ -75,16 +74,25 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
       class="flex items-center gap-2.5 text-[var(--color-navy-900)] no-underline focus-visible:rounded sm:gap-3"
       aria-label={`${config.siteName} — Home`}
     >
-      <BrandMark class="h-11 w-auto shrink-0 sm:h-12" />
-      <!-- Mobile: logo mark only (name is in aria-label). Desktop/tablet: mark + wordmark. -->
-      <span class="hidden min-w-0 flex-col justify-center border-l border-[var(--color-sand-border)] pl-3 leading-tight sm:flex">
-        <span class="truncate font-display text-[1.2rem] font-semibold tracking-tight text-[var(--color-navy-900)]">
-          {config.siteName}
-        </span>
-        <span class="mt-0.5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-gold-600)]">
-          Mumbai &amp; Thane Real Estate
-        </span>
-      </span>
+      <!-- Official logo: mark only on mobile, full horizontal logo (with name) from sm up -->
+      <img
+        src="/images/logo-ehr-mark.svg"
+        alt=""
+        width="815"
+        height="514"
+        fetchpriority="high"
+        decoding="async"
+        class="h-11 w-auto shrink-0 sm:hidden"
+      />
+      <img
+        src="/images/logo-ehr-horizontal.svg"
+        alt=""
+        width="1965"
+        height="524"
+        fetchpriority="high"
+        decoding="async"
+        class="hidden h-12 w-auto shrink-0 sm:block lg:h-14"
+      />
     </a>
 
     <nav class="site-nav flex items-center" aria-label="Primary">
