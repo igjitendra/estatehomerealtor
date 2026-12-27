@@ -1,6 +1,22 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getBusinessConfig } from '@/config/site';
 import { formatDate, formatInrPrice, LEAD_STATUS_LABELS, LEAD_TYPE_LABELS } from '@/lib/format';
+import { isTelegramConfigured, isWhatsAppAlertConfigured } from '@/lib/integrations/lead-alerts';
+import {
+  addDaysIso,
+  CLOSED_LEAD_STATUSES,
+  followUpState,
+  LEAD_SOURCE_OPTIONS,
+  LEAD_VIEWS,
+  leadGreetingMessage,
+  leadSourceLabel,
+  parseLeadView,
+  type LeadView,
+  telHref,
+  todayInIndia,
+  waMeHref,
+} from '@/lib/leads';
 import { getAuthenticatedStaff } from '@/lib/supabase/client';
 import type { ActivityLog, Lead, LeadStatus, LeadType, Profile } from '@/types/database';
 
@@ -12,258 +28,788 @@ const session = await getAuthenticatedStaff(Astro.request, Astro.cookies, [
 if (!session) return Astro.redirect('/admin/login/');
 
 const isAdmin = session.profile.role === 'super_admin' || session.profile.role === 'admin';
+const business = getBusinessConfig(null, Astro.url);
+const PAGE_SIZE = 40;
+const today = todayInIndia();
+const weekAgo = addDaysIso(today, -7);
 
-const url = Astro.url;
-const q = url.searchParams.get('q')?.trim() ?? '';
-const filterType = url.searchParams.get('type')?.trim() ?? '';
-const filterStatus = url.searchParams.get('status')?.trim() ?? '';
-const filterLocality = url.searchParams.get('locality')?.trim() ?? '';
+const sp = Astro.url.searchParams;
+// PostgREST .or() syntax breaks on commas/parentheses, so strip them from free text.
+const cleanText = (v: string | null) => (v ?? '').replace(/[,()*%\\]/g, ' ').trim().slice(0, 80);
+const q = cleanText(sp.get('q'));
+const view = parseLeadView(sp.get('view'));
+const filterType = sp.get('type')?.trim() ?? '';
+const filterStatus = sp.get('status')?.trim() ?? '';
+const filterSource = cleanText(sp.get('source'));
+const filterLocality = cleanText(sp.get('locality'));
+const filterAssigned = sp.get('assigned')?.trim() ?? '';
+const isoDate = (v: string | null) => (/^\d{4}-\d{2}-\d{2}$/.test(v ?? '') ? (v as string) : '');
+const dateFrom = isoDate(sp.get('from'));
+const dateTo = isoDate(sp.get('to'));
+const sortRaw = sp.get('sort') ?? '';
+const sort = ['newest', 'oldest', 'followup', 'name'].includes(sortRaw) ? sortRaw : 'newest';
+const page = Math.max(1, Math.min(500, Number.parseInt(sp.get('page') ?? '1', 10) || 1));
 
-let query = session.supabase
-  .from('leads')
-  .select('*')
-  .order('created_at', { ascending: false })
-  .limit(100);
+let query = session.supabase.from('leads').select('*', { count: 'exact' });
 
-if (filterType) query = query.eq('lead_type', filterType);
-if (filterStatus) query = query.eq('lead_status', filterStatus);
+const closedList = `(${CLOSED_LEAD_STATUSES.join(',')})`;
+if (view === 'new') query = query.eq('lead_status', 'new');
+if (view === 'today') query = query.eq('follow_up_date', today).not('lead_status', 'in', closedList);
+if (view === 'overdue') query = query.lt('follow_up_date', today).not('lead_status', 'in', closedList);
+if (view === 'week') query = query.gte('created_at', `${weekAgo}T00:00:00+05:30`);
+if (view === 'won') query = query.eq('lead_status', 'closed_won');
+
+if (filterType && filterType in LEAD_TYPE_LABELS) query = query.eq('lead_type', filterType);
+if (filterStatus && filterStatus in LEAD_STATUS_LABELS) query = query.eq('lead_status', filterStatus);
+if (filterSource) query = query.eq('source', filterSource);
 if (filterLocality) query = query.ilike('preferred_locality', `%${filterLocality}%`);
-if (q) query = query.or(`full_name.ilike.%${q}%,phone.ilike.%${q}%,email.ilike.%${q}%`);
+if (filterAssigned === 'me') query = query.eq('assigned_to', session.userId);
+if (filterAssigned === 'none') query = query.is('assigned_to', null);
+if (dateFrom) query = query.gte('created_at', `${dateFrom}T00:00:00+05:30`);
+if (dateTo) query = query.lte('created_at', `${dateTo}T23:59:59+05:30`);
+if (q) query = query.or(`full_name.ilike.%${q}%,phone.ilike.%${q}%,email.ilike.%${q}%,message.ilike.%${q}%`);
 
-const [leadsRes, profilesRes] = await Promise.all([
+if (sort === 'oldest') query = query.order('created_at', { ascending: true });
+else if (sort === 'followup')
+  query = query.order('follow_up_date', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
+else if (sort === 'name') query = query.order('full_name', { ascending: true });
+else query = query.order('created_at', { ascending: false });
+
+const offset = (page - 1) * PAGE_SIZE;
+query = query.range(offset, offset + PAGE_SIZE - 1);
+
+const [leadsRes, summaryRes, profilesRes] = await Promise.all([
   query,
-  isAdmin
-    ? session.supabase
-        .from('profiles')
-        .select('id, full_name, role')
-        .neq('role', 'pending')
-        .order('full_name', { ascending: true })
-    : Promise.resolve({ data: [] }),
+  // Lightweight snapshot for the pipeline counters and repeat-enquiry detection.
+  session.supabase
+    .from('leads')
+    .select('lead_status, follow_up_date, created_at, phone')
+    .order('created_at', { ascending: false })
+    .limit(5000),
+  session.supabase
+    .from('profiles')
+    .select('id, full_name, role')
+    .neq('role', 'pending')
+    .order('full_name', { ascending: true }),
 ]);
 
 const leads = (leadsRes.data ?? []) as Lead[];
-const staffProfiles = isAdmin
-  ? ((profilesRes.data ?? []) as Array<Pick<Profile, 'id' | 'full_name' | 'role'>>)
-  : [];
+const totalMatching = leadsRes.count ?? leads.length;
+const totalPages = Math.max(1, Math.ceil(totalMatching / PAGE_SIZE));
+const staffProfiles = (profilesRes.data ?? []) as Array<Pick<Profile, 'id' | 'full_name' | 'role'>>;
+const staffName = new Map(staffProfiles.map((p) => [p.id, p.full_name]));
+
+type Snapshot = Pick<Lead, 'lead_status' | 'follow_up_date' | 'created_at' | 'phone'>;
+const snapshot = (summaryRes.data ?? []) as Snapshot[];
+const statusCounts = Object.fromEntries(
+  (Object.keys(LEAD_STATUS_LABELS) as LeadStatus[]).map((s) => [s, 0]),
+) as Record<LeadStatus, number>;
+const viewCounts: Record<LeadView, number> = { all: snapshot.length, new: 0, today: 0, overdue: 0, week: 0, won: 0 };
+const phoneCounts = new Map<string, number>();
+const weekStartMs = new Date(`${weekAgo}T00:00:00+05:30`).getTime();
+for (const row of snapshot) {
+  statusCounts[row.lead_status] = (statusCounts[row.lead_status] ?? 0) + 1;
+  if (row.lead_status === 'new') viewCounts.new += 1;
+  if (row.lead_status === 'closed_won') viewCounts.won += 1;
+  const fu = followUpState(row.follow_up_date, row.lead_status, today);
+  if (fu === 'today') viewCounts.today += 1;
+  if (fu === 'overdue') viewCounts.overdue += 1;
+  if (new Date(row.created_at).getTime() >= weekStartMs) viewCounts.week += 1;
+  const digits = (row.phone ?? '').replace(/\D/g, '').slice(-10);
+  if (digits) phoneCounts.set(digits, (phoneCounts.get(digits) ?? 0) + 1);
+}
+const pipeline = Object.keys(LEAD_STATUS_LABELS) as LeadStatus[];
+const activeTotal = snapshot.filter((r) => !CLOSED_LEAD_STATUSES.includes(r.lead_status)).length;
+const decided = statusCounts.closed_won + statusCounts.closed_lost;
+const winRate = decided > 0 ? Math.round((statusCounts.closed_won / decided) * 100) : null;
 
 const leadIds = leads.map((l) => l.id);
-const logsRes =
-  leadIds.length > 0
-    ? await session.supabase
+const propertyIds = [...new Set(leads.map((l) => l.property_id).filter((v): v is string => Boolean(v)))];
+const [logsRes, propsRes, visitsRes] = await Promise.all([
+  leadIds.length
+    ? session.supabase
         .from('activity_logs')
         .select('id, lead_id, user_id, activity_type, description, created_at')
         .in('lead_id', leadIds)
         .order('created_at', { ascending: false })
-        .limit(200)
-    : { data: [] };
+        .limit(400)
+    : Promise.resolve({ data: [] }),
+  propertyIds.length
+    ? session.supabase.from('properties').select('id, title, slug').in('id', propertyIds)
+    : Promise.resolve({ data: [] }),
+  leadIds.length
+    ? session.supabase
+        .from('site_visits')
+        .select('lead_id, requested_date, requested_time, visit_status')
+        .in('lead_id', leadIds)
+    : Promise.resolve({ data: [] }),
+]);
 
 const logsByLead = new Map<string, ActivityLog[]>();
 for (const log of (logsRes.data ?? []) as ActivityLog[]) {
   if (!log.lead_id) continue;
-  const existing = logsByLead.get(log.lead_id) ?? [];
-  existing.push(log);
-  logsByLead.set(log.lead_id, existing);
+  const list = logsByLead.get(log.lead_id) ?? [];
+  list.push(log);
+  logsByLead.set(log.lead_id, list);
 }
+const propertyById = new Map(
+  ((propsRes.data ?? []) as Array<{ id: string; title: string; slug: string }>).map((p) => [p.id, p]),
+);
+type VisitRow = { lead_id: string; requested_date: string; requested_time: string | null; visit_status: string };
+const visitByLead = new Map(((visitsRes.data ?? []) as VisitRow[]).map((v) => [v.lead_id, v]));
 
 const leadTypes = Object.keys(LEAD_TYPE_LABELS) as LeadType[];
 const leadStatuses = Object.keys(LEAD_STATUS_LABELS) as LeadStatus[];
+const statusTone: Record<LeadStatus, string> = {
+  new: 'new',
+  contacted: 'warn',
+  qualified: 'warn',
+  site_visit_scheduled: 'new',
+  negotiation: 'warn',
+  closed_won: 'good',
+  closed_lost: 'bad',
+  spam: 'bad',
+};
+const localities = ['Thane', 'New Thane', 'Mulund', 'Bhandup', 'Kanjurmarg', 'Vikhroli', 'Powai', 'Chembur'];
+const quickNotes = [
+  'Called – spoke to customer',
+  'Called – no answer',
+  'WhatsApp sent',
+  'Details shared',
+  'Site visit done',
+  'Not interested',
+];
+const followUpPresets: Array<[string, number]> = [['Today', 0], ['+1d', 1], ['+3d', 3], ['+7d', 7]];
+const telegramOn = isTelegramConfigured();
+const whatsappOn = isWhatsAppAlertConfigured();
+
+function linkWith(overrides: Record<string, string | null>): string {
+  const next = new URLSearchParams(sp);
+  for (const [k, v] of Object.entries(overrides)) {
+    if (v === null || v === '') next.delete(k);
+    else next.set(k, v);
+  }
+  if (!('page' in overrides)) next.delete('page');
+  const s = next.toString();
+  return `/admin/leads/${s ? `?${s}` : ''}`;
+}
+
+const exportParams = new URLSearchParams();
+if (filterType) exportParams.set('type', filterType);
+if (filterStatus) exportParams.set('status', filterStatus);
+if (dateFrom) exportParams.set('from', dateFrom);
+if (dateTo) exportParams.set('to', dateTo);
+const exportQs = exportParams.toString();
+const exportHref = `/api/admin/leads/export/${exportQs ? `?${exportQs}` : ''}`;
+const hasFilters = Boolean(
+  q || filterType || filterStatus || filterSource || filterLocality || filterAssigned || dateFrom || dateTo || sort !== 'newest',
+);
+
+function budgetLine(l: Lead): string {
+  if (l.expected_selling_price) return `Asking ${formatInrPrice(l.expected_selling_price)}`;
+  if (l.budget_min && l.budget_max) return `${formatInrPrice(l.budget_min)} – ${formatInrPrice(l.budget_max)}`;
+  if (l.budget_max) return `Up to ${formatInrPrice(l.budget_max)}`;
+  if (l.budget_min) return `From ${formatInrPrice(l.budget_min)}`;
+  return '';
+}
+function timeAgo(iso: string): string {
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs} hr ago`;
+  const days = Math.round(hrs / 24);
+  return days < 30 ? `${days} day${days === 1 ? '' : 's'} ago` : formatDate(iso);
+}
+const istDateTime = (iso: string) =>
+  new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
 ---
 
-<AdminLayout title="Lead Management" profile={session.profile}>
+<AdminLayout title="Leads" profile={session.profile}>
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">
-        Lead Management
-      </h1>
+      <p class="admin-section-title">Enquiries</p>
+      <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">Leads</h1>
       <p class="mt-1 text-sm text-[var(--color-slate-muted)]">
-        Search, filter, update follow-up status, manage internal notes, review activity history, and export CSV safely.
+        {activeTotal} active · {snapshot.length} total{winRate !== null && ` · ${winRate}% win rate`}
       </p>
     </div>
-    <a href="/api/admin/leads/export/" class="btn-outline min-h-12 text-sm">
-      Export CSV
-    </a>
+    <a href={exportHref} class="btn-outline !min-h-[42px] !w-auto shrink-0 !px-4 !text-sm">Export CSV</a>
   </div>
 
-  <search aria-label="Filter leads" class="mt-6">
-    <form method="GET" action="/admin/leads/" class="grid gap-3 rounded-md border border-[var(--color-sand-border)] bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
-      <input type="search" name="q" value={q} placeholder="Search name, phone, email" aria-label="Search leads" class="min-h-12" />
-      <select name="type" aria-label="Lead type" class="min-h-12">
+  <!-- Pipeline -->
+  <nav aria-label="Lead pipeline" class="lead-pipeline mt-6">
+    {pipeline.map((s) => (
+      <a
+        href={linkWith({ status: filterStatus === s ? null : s, view: null })}
+        class="lead-stage"
+        aria-current={filterStatus === s ? 'true' : undefined}
+        data-tone={statusTone[s]}
+      >
+        <span class="lead-stage-count">{statusCounts[s]}</span>
+        <span class="lead-stage-label">{LEAD_STATUS_LABELS[s]}</span>
+      </a>
+    ))}
+  </nav>
+
+  <!-- Add lead manually -->
+  <section class="mt-6 rounded-md border border-[var(--color-sand-border)] bg-white p-6" data-admin-editor aria-labelledby="add-lead-title">
+    <div class="admin-editor-bar">
+      <h2 id="add-lead-title" class="font-display text-xl font-semibold text-[var(--color-navy-900)]">Add lead manually</h2>
+      <button type="button" class="btn-primary !min-h-[42px] !px-4 !text-sm" data-editor-toggle data-open-label="Add lead" aria-expanded="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        <span data-toggle-label>Add lead</span>
+      </button>
+    </div>
+    <form id="manual-lead-form" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <label class="flex flex-col gap-1 text-sm font-medium">Customer name *
+        <input name="full_name" required minlength="2" maxlength="120" class="min-h-12" autocomplete="off" />
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">Phone *
+        <input name="phone" type="tel" required inputmode="tel" maxlength="24" placeholder="+91 98200 00000" class="min-h-12" autocomplete="off" />
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">Email
+        <input name="email" type="email" maxlength="160" class="min-h-12" autocomplete="off" />
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">Enquiry type
+        <select name="lead_type" class="min-h-12">
+          {leadTypes.map((t) => <option value={t}>{LEAD_TYPE_LABELS[t]}</option>)}
+        </select>
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">Source
+        <select name="source" class="min-h-12">
+          {LEAD_SOURCE_OPTIONS.filter((o) => o.value !== 'website').map((o) => <option value={o.value}>{o.label}</option>)}
+        </select>
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">Locality
+        <input name="preferred_locality" list="lead-localities" maxlength="120" class="min-h-12" />
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">Property type
+        <input name="property_type" list="lead-property-types" maxlength="80" class="min-h-12" />
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">BHK / size
+        <input name="bhk" list="lead-bhk" maxlength="40" class="min-h-12" />
+      </label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="flex flex-col gap-1 text-sm font-medium">Budget min (₹ Lakh)
+          <input name="budget_min_lakh" type="number" min="0" step="0.5" inputmode="decimal" class="min-h-12" />
+        </label>
+        <label class="flex flex-col gap-1 text-sm font-medium">Budget max (₹ Lakh)
+          <input name="budget_max_lakh" type="number" min="0" step="0.5" inputmode="decimal" class="min-h-12" />
+        </label>
+      </div>
+      <label class="flex flex-col gap-1 text-sm font-medium">Purpose
+        <select name="purchase_purpose" class="min-h-12">
+          <option value="">—</option>
+          <option value="self_use">Self use</option>
+          <option value="investment">Investment</option>
+          <option value="rental">Rental income</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">First follow-up
+        <input name="follow_up_date" type="date" value={addDaysIso(today, 1)} class="min-h-12" />
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium sm:col-span-2 lg:col-span-3">Requirement / notes
+        <textarea name="message" rows="3" maxlength="2000" class="min-h-12"></textarea>
+      </label>
+      <div class="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-3">
+        <label class="inline-flex items-center gap-2 text-sm">
+          <input type="checkbox" name="notify" /> Also send Telegram / WhatsApp alert
+        </label>
+        <p class="text-xs text-[var(--color-slate-muted)]">Add only customers who agreed to be contacted.</p>
+        <button type="submit" class="btn-primary !min-h-[44px] !px-5 !text-sm sm:ml-auto">Save lead</button>
+      </div>
+      <p id="manual-lead-status" role="status" aria-live="polite" class="text-sm font-medium sm:col-span-2 lg:col-span-3"></p>
+    </form>
+    <datalist id="lead-localities">{localities.map((l) => <option value={l} />)}</datalist>
+    <datalist id="lead-property-types">{['Apartment', 'Villa', 'Row house', 'Plot', 'Shop', 'Office', 'Under-construction project'].map((v) => <option value={v} />)}</datalist>
+    <datalist id="lead-bhk">{['1 RK', '1 BHK', '2 BHK', '3 BHK', '4 BHK', '4+ BHK'].map((v) => <option value={v} />)}</datalist>
+  </section>
+
+  {isAdmin && (
+    <section class="lead-alerts mt-4" aria-labelledby="alerts-title">
+      <div class="min-w-0">
+        <h2 id="alerts-title" class="text-sm font-semibold text-[var(--color-navy-900)]">New-lead alerts on your phone</h2>
+        <p class="mt-0.5 text-xs text-[var(--color-slate-muted)]">
+          Telegram: <strong style={`color:${telegramOn ? '#1b6346' : '#8c5a18'}`}>{telegramOn ? 'On' : 'Not set up'}</strong>
+          {' · '}WhatsApp: <strong style={`color:${whatsappOn ? '#1b6346' : '#8c5a18'}`}>{whatsappOn ? 'On' : 'Not set up'}</strong>
+          {!telegramOn && !whatsappOn && ' — add the bot secrets in Cloudflare to get every enquiry instantly.'}
+        </p>
+      </div>
+      <button type="button" id="test-alert-btn" class="btn-outline !min-h-[38px] !px-3 !text-xs" disabled={!telegramOn && !whatsappOn}>Send test alert</button>
+    </section>
+  )}
+
+  <!-- Quick views -->
+  <nav aria-label="Quick views" class="lead-views mt-6">
+    {LEAD_VIEWS.map((v) => (
+      <a
+        href={linkWith({ view: v.value === 'all' ? null : v.value })}
+        class="lead-view"
+        aria-current={view === v.value ? 'page' : undefined}
+        data-tone={v.value === 'overdue' && viewCounts.overdue > 0 ? 'bad' : undefined}
+      >
+        {v.label}<span>{viewCounts[v.value]}</span>
+      </a>
+    ))}
+  </nav>
+
+  <!-- Filters -->
+  <search aria-label="Filter leads" class="mt-3 block">
+    <form method="GET" action="/admin/leads/" class="lead-filters rounded-md border border-[var(--color-sand-border)] bg-white p-4">
+      {view !== 'all' && <input type="hidden" name="view" value={view} />}
+      <input type="search" name="q" value={q} placeholder="Search name, phone, email, message" aria-label="Search leads" class="lead-filter-search min-h-11" />
+      <select name="type" aria-label="Lead type" class="min-h-11">
         <option value="">All types</option>
         {leadTypes.map((t) => <option value={t} selected={filterType === t}>{LEAD_TYPE_LABELS[t]}</option>)}
       </select>
-      <select name="status" aria-label="Lead status" class="min-h-12">
+      <select name="status" aria-label="Lead status" class="min-h-11">
         <option value="">All statuses</option>
         {leadStatuses.map((s) => <option value={s} selected={filterStatus === s}>{LEAD_STATUS_LABELS[s]}</option>)}
       </select>
-      <input type="text" name="locality" value={filterLocality} placeholder="Locality filter" aria-label="Locality filter" class="min-h-12" />
-      <button type="submit" class="btn-primary min-h-12">Apply</button>
+      <select name="source" aria-label="Source" class="min-h-11">
+        <option value="">All sources</option>
+        {LEAD_SOURCE_OPTIONS.map((o) => <option value={o.value} selected={filterSource === o.value}>{o.label}</option>)}
+      </select>
+      <input type="text" name="locality" value={filterLocality} list="lead-localities" placeholder="Locality" aria-label="Locality" class="min-h-11" />
+      <select name="assigned" aria-label="Assigned to" class="min-h-11">
+        <option value="">Anyone</option>
+        <option value="me" selected={filterAssigned === 'me'}>Assigned to me</option>
+        <option value="none" selected={filterAssigned === 'none'}>Unassigned</option>
+      </select>
+      <label class="lead-date-field">From<input type="date" name="from" value={dateFrom} class="min-h-11" /></label>
+      <label class="lead-date-field">To<input type="date" name="to" value={dateTo} class="min-h-11" /></label>
+      <select name="sort" aria-label="Sort" class="min-h-11">
+        <option value="newest" selected={sort === 'newest'}>Newest first</option>
+        <option value="oldest" selected={sort === 'oldest'}>Oldest first</option>
+        <option value="followup" selected={sort === 'followup'}>Follow-up date</option>
+        <option value="name" selected={sort === 'name'}>Name A–Z</option>
+      </select>
+      <div class="flex gap-2">
+        <button type="submit" class="btn-primary !min-h-11 flex-1 !text-sm">Apply</button>
+        {hasFilters && (
+          <a
+            href={linkWith({ q: null, type: null, status: null, source: null, locality: null, assigned: null, from: null, to: null, sort: null })}
+            class="btn-outline !min-h-11 !px-3 !text-sm"
+          >Clear</a>
+        )}
+      </div>
     </form>
   </search>
 
-  <section class="mt-6">
-    <div tabindex="0" role="region" aria-label="Leads directory" class="table-wrapper">
-      <table class="data-table">
-        <caption class="visually-hidden">Captured enquiries and lead tracking</caption>
-        <thead>
-          <tr>
-            <th scope="col">Contact</th>
-            <th scope="col">Type / Source</th>
-            <th scope="col">Locality &amp; Budget</th>
-            <th scope="col">Status &amp; Follow-up</th>
-            <th scope="col">Notes &amp; Activity</th>
-            <th scope="col">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {leads.length === 0 ? (
-            <tr><td colspan="6" class="text-center text-sm text-[var(--color-slate-muted)]">No matching leads found.</td></tr>
-          ) : (
-            leads.map((l) => {
-              const leadLogs = logsByLead.get(l.id) ?? [];
-              return (
-                <tr data-lead-row={l.id}>
-                  <th scope="row">
-                    <span class="block font-semibold text-[var(--color-navy-900)]">{l.full_name}</span>
-                    <span class="block text-xs font-normal text-[var(--color-charcoal)]">{l.phone}</span>
-                    {l.email && <span class="block text-xs font-normal text-[var(--color-slate-muted)]">{l.email}</span>}
-                    <span class="block text-[0.6875rem] font-normal text-[var(--color-slate-muted)]">{formatDate(l.created_at)}</span>
-                  </th>
-                  <td data-label="Type">
-                    <span class="font-medium">{LEAD_TYPE_LABELS[l.lead_type]}</span>
-                    <span class="block text-xs text-[var(--color-slate-muted)]">
-                      {l.utm_source ? `UTM: ${l.utm_source}` : l.source}
-                      {l.utm_campaign ? ` / ${l.utm_campaign}` : ''}
-                    </span>
-                  </td>
-                  <td data-label="Requirement">
-                    <span>{l.preferred_locality ?? '—'}</span>
-                    <span class="block text-xs text-[var(--color-slate-muted)]">
-                      {l.bhk ?? ''} {l.budget_max ? `· up to ${formatInrPrice(l.budget_max)}` : ''}
-                      {l.expected_selling_price ? `· Ask ${formatInrPrice(l.expected_selling_price)}` : ''}
-                    </span>
-                  </td>
-                  <td data-label="Status">
-                    <select data-lead-status-select class="min-h-12 w-full text-xs" aria-label={`Status for ${l.full_name}`}>
-                      {leadStatuses.map((s) => (
-                        <option value={s} selected={l.lead_status === s}>{LEAD_STATUS_LABELS[s]}</option>
-                      ))}
-                    </select>
-                    <input
-                      data-lead-followup
-                      type="date"
-                      value={l.follow_up_date ?? ''}
-                      aria-label={`Follow-up date for ${l.full_name}`}
-                      class="mt-1.5 block min-h-12 w-full text-xs"
-                    />
-                    {isAdmin && (
-                      <select
-                        data-lead-assigned
-                        aria-label={`Assign ${l.full_name} to staff member`}
-                        class="mt-1.5 block min-h-12 w-full text-xs"
-                      >
-                        <option value="">Unassigned</option>
-                        {staffProfiles.map((member) => (
-                          <option value={member.id} selected={l.assigned_to === member.id}>
-                            {member.full_name} ({member.role})
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </td>
-                  <td data-label="Notes & Activity">
-                    <textarea
-                      data-lead-notes
-                      rows="2"
-                      maxlength="4000"
-                      placeholder="Internal notes..."
-                      aria-label={`Internal notes for ${l.full_name}`}
-                      class="min-h-12 w-full min-w-[180px] text-xs"
-                    >{l.internal_notes ?? ''}</textarea>
-                    <details class="mt-1 text-xs">
-                      <summary class="inline-flex min-h-12 cursor-pointer items-center font-medium text-[var(--color-navy-900)] underline">
-                        Activity ({leadLogs.length})
-                      </summary>
-                      {leadLogs.length === 0 ? (
-                        <p class="pb-1 text-[var(--color-slate-muted)]">No activity logged yet.</p>
-                      ) : (
-                        <ul class="max-w-[260px] space-y-1.5 pb-2 text-[var(--color-charcoal)]">
-                          {leadLogs.map((log) => (
-                            <li class="border-l-2 border-[var(--color-sand-border)] pl-2">
-                              <span class="block text-[0.6875rem] font-semibold text-[var(--color-navy-900)]">
-                                {formatDate(log.created_at)} · {log.activity_type}
-                              </span>
-                              <span class="block">{log.description}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </details>
-                  </td>
-                  <td data-label="Save">
-                    <button type="button" data-save-lead={l.id} class="btn-outline min-h-12 px-3 text-xs">
-                      Save
-                    </button>
-                  </td>
-                </tr>
-              );
-            })
-          )}
-        </tbody>
-      </table>
+  <!-- Bulk bar -->
+  <div id="bulk-bar" class="lead-bulk" hidden>
+    <span><strong data-bulk-count>0</strong> selected</span>
+    <select id="bulk-status" aria-label="Set status for selected leads" class="min-h-10 text-sm">
+      <option value="">Set status…</option>
+      {leadStatuses.map((s) => <option value={s}>{LEAD_STATUS_LABELS[s]}</option>)}
+    </select>
+    <button type="button" id="bulk-apply" class="btn-primary !min-h-10 !px-3 !text-sm">Apply</button>
+    {isAdmin && <button type="button" id="bulk-delete" class="btn-outline !min-h-10 !px-3 !text-sm" style="color:#962b2b">Delete</button>}
+    <button type="button" id="bulk-clear" class="text-sm underline">Clear</button>
+  </div>
+
+  <p id="lead-update-status" role="status" aria-live="polite" class="mt-3 min-h-5 text-sm font-medium"></p>
+
+  <section aria-label="Lead list" class="mt-1 space-y-3">
+    <div class="flex items-center justify-between gap-3 text-xs text-[var(--color-slate-muted)]">
+      <label class="inline-flex items-center gap-2"><input type="checkbox" id="select-all" /> Select all on page</label>
+      <span>{totalMatching === 0 ? 'No leads' : `Showing ${offset + 1}–${Math.min(offset + PAGE_SIZE, totalMatching)} of ${totalMatching}`}</span>
     </div>
-    <p id="lead-update-status" role="status" aria-live="polite" class="mt-3 text-sm font-medium"></p>
+
+    {leads.length === 0 && (
+      <div class="rounded-md border border-dashed border-[var(--color-sand-border)] bg-white p-8 text-center text-sm text-[var(--color-slate-muted)]">
+        No matching leads. {hasFilters || view !== 'all' ? 'Try clearing the filters.' : 'New website enquiries will appear here.'}
+      </div>
+    )}
+
+    {leads.map((l) => {
+      const logs = logsByLead.get(l.id) ?? [];
+      const fu = followUpState(l.follow_up_date, l.lead_status, today);
+      const repeat = (phoneCounts.get(l.phone.replace(/\D/g, '').slice(-10)) ?? 0) > 1;
+      const wa = waMeHref(
+        l.whatsapp_number || l.phone,
+        leadGreetingMessage({ leadName: l.full_name, ownerName: business.ownerName, siteName: business.siteName, locality: l.preferred_locality }),
+      );
+      const tel = telHref(l.phone);
+      const prop = l.property_id ? propertyById.get(l.property_id) : undefined;
+      const visit = visitByLead.get(l.id);
+      const summary = [l.preferred_locality, l.bhk, l.property_type, budgetLine(l)].filter(Boolean).join(' · ');
+      return (
+        <article class="lead-card" data-lead-row={l.id} data-lead-name={l.full_name} data-status={l.lead_status}>
+          <div class="lead-card-head">
+            <input type="checkbox" data-lead-select value={l.id} aria-label={`Select ${l.full_name}`} class="mt-1.5" />
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-base font-semibold text-[var(--color-navy-900)]">{l.full_name}</h3>
+                <span class="admin-badge" data-tone={statusTone[l.lead_status]} data-status-badge>{LEAD_STATUS_LABELS[l.lead_status]}</span>
+                <span class="admin-badge">{LEAD_TYPE_LABELS[l.lead_type]}</span>
+                {fu === 'overdue' && <span class="admin-badge" data-tone="bad">Follow-up overdue</span>}
+                {fu === 'today' && <span class="admin-badge" data-tone="warn">Follow-up today</span>}
+                {repeat && <span class="admin-badge" title="This phone number has enquired more than once">Repeat enquiry</span>}
+              </div>
+              <p class="mt-1 text-sm text-[var(--color-charcoal)]">
+                <span class="font-medium">{l.phone}</span>
+                {l.email && <span class="text-[var(--color-slate-muted)]"> · {l.email}</span>}
+              </p>
+              {summary && <p class="mt-0.5 text-sm text-[var(--color-slate-muted)]">{summary}</p>}
+              <p class="mt-0.5 text-xs text-[var(--color-slate-muted)]">
+                <time datetime={l.created_at} title={istDateTime(l.created_at)}>{timeAgo(l.created_at)}</time>
+                {' · '}{leadSourceLabel(l.source)}{l.utm_campaign ? ` / ${l.utm_campaign}` : ''}
+                {l.assigned_to && ` · ${staffName.get(l.assigned_to) ?? 'Assigned'}`}
+                {l.follow_up_date && fu === 'upcoming' && ` · Follow-up ${formatDate(l.follow_up_date)}`}
+              </p>
+            </div>
+            <div class="lead-contact">
+              {tel && (
+                <a href={tel} class="admin-action-btn" aria-label={`Call ${l.full_name}`} title="Call">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" /></svg>
+                </a>
+              )}
+              {wa && (
+                <a href={wa} target="_blank" rel="noopener noreferrer" class="admin-action-btn" aria-label={`WhatsApp ${l.full_name}`} title="WhatsApp (pre-filled greeting)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.4-1.5-.9-.8-1.5-1.8-1.6-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5 2.5 1 3 .8 3.6.7.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.3-.6-.4zM12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z" /></svg>
+                </a>
+              )}
+              {l.email && (
+                <a href={`mailto:${l.email}`} class="admin-action-btn" aria-label={`Email ${l.full_name}`} title="Email">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
+                </a>
+              )}
+              <button type="button" class="admin-action-btn" data-copy={l.phone} aria-label={`Copy phone number of ${l.full_name}`} title="Copy phone">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+              </button>
+            </div>
+          </div>
+
+          {l.message && <p class="lead-message">“{l.message}”</p>}
+
+          <details class="lead-more">
+            <summary>Manage lead{logs.length > 0 && ` · ${logs.length} activit${logs.length === 1 ? 'y' : 'ies'}`}</summary>
+            <div class="lead-manage">
+              <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <label class="flex flex-col gap-1 text-xs font-semibold">Status
+                  <select data-lead-status-select class="min-h-11 text-sm">
+                    {leadStatuses.map((s) => <option value={s} selected={l.lead_status === s}>{LEAD_STATUS_LABELS[s]}</option>)}
+                  </select>
+                </label>
+                <div class="flex flex-col gap-1 text-xs font-semibold">
+                  <label for={`fu-${l.id}`}>Next follow-up</label>
+                  <input id={`fu-${l.id}`} data-lead-followup type="date" value={l.follow_up_date ?? ''} class="min-h-11 text-sm" />
+                  <div class="flex flex-wrap gap-1">
+                    {followUpPresets.map(([label, days]) => (
+                      <button type="button" class="lead-chip" data-fu-set={addDaysIso(today, days)}>{label}</button>
+                    ))}
+                    <button type="button" class="lead-chip" data-fu-set="">None</button>
+                  </div>
+                </div>
+                {isAdmin ? (
+                  <label class="flex flex-col gap-1 text-xs font-semibold">Assigned to
+                    <select data-lead-assigned class="min-h-11 text-sm">
+                      <option value="">Unassigned</option>
+                      {staffProfiles.map((m) => <option value={m.id} selected={l.assigned_to === m.id}>{m.full_name} ({m.role})</option>)}
+                    </select>
+                  </label>
+                ) : (
+                  <div class="text-xs font-semibold">Assigned to
+                    <p class="mt-2 text-sm font-normal">{l.assigned_to ? staffName.get(l.assigned_to) ?? 'Staff' : 'Unassigned'}</p>
+                  </div>
+                )}
+                <label class="flex flex-col gap-1 text-xs font-semibold">Internal notes
+                  <textarea data-lead-notes rows="2" maxlength="4000" class="min-h-11 text-sm" placeholder="Private notes for the team">{l.internal_notes ?? ''}</textarea>
+                </label>
+              </div>
+
+              <div class="mt-3">
+                <label class="text-xs font-semibold" for={`log-${l.id}`}>Log a call / activity</label>
+                <div class="mt-1 flex flex-wrap gap-1">
+                  {quickNotes.map((n) => <button type="button" class="lead-chip" data-note-fill={n}>{n}</button>)}
+                </div>
+                <input id={`log-${l.id}`} data-lead-log type="text" maxlength="1000" placeholder="What happened? (saved to activity history)" class="mt-2 min-h-11 w-full text-sm" />
+              </div>
+
+              <div class="mt-3 flex flex-wrap items-center gap-2">
+                <button type="button" data-save-lead={l.id} class="btn-primary !min-h-[42px] !px-5 !text-sm">Save changes</button>
+                {isAdmin && <button type="button" data-delete-lead={l.id} class="btn-outline !min-h-[42px] !px-4 !text-sm" style="color:#962b2b">Delete</button>}
+              </div>
+
+              <dl class="lead-details">
+                {l.budget_min !== null && <div><dt>Budget min</dt><dd>{formatInrPrice(l.budget_min)}</dd></div>}
+                {l.budget_max !== null && <div><dt>Budget max</dt><dd>{formatInrPrice(l.budget_max)}</dd></div>}
+                {l.expected_selling_price !== null && <div><dt>Expected selling price</dt><dd>{formatInrPrice(l.expected_selling_price)}</dd></div>}
+                {l.purchase_purpose && <div><dt>Purpose</dt><dd>{l.purchase_purpose.replace(/_/g, ' ')}</dd></div>}
+                {l.country_of_residence && <div><dt>Country</dt><dd>{l.country_of_residence}</dd></div>}
+                {l.whatsapp_number && <div><dt>WhatsApp no.</dt><dd>{l.whatsapp_number}</dd></div>}
+                {prop && <div><dt>Property</dt><dd><a class="underline" href={`/properties/${prop.slug}/`} target="_blank" rel="noopener">{prop.title}</a></dd></div>}
+                {visit && <div><dt>Site visit</dt><dd>{formatDate(visit.requested_date)}{visit.requested_time ? `, ${visit.requested_time}` : ''} ({visit.visit_status})</dd></div>}
+                {(l.utm_source || l.utm_medium || l.utm_campaign) && (
+                  <div><dt>UTM</dt><dd>{[l.utm_source, l.utm_medium, l.utm_campaign, l.utm_content, l.utm_term].filter(Boolean).join(' / ')}</dd></div>
+                )}
+                {l.campaign && <div><dt>Campaign</dt><dd>{l.campaign}</dd></div>}
+                <div><dt>Received</dt><dd>{istDateTime(l.created_at)}</dd></div>
+                <div><dt>Consent</dt><dd>{l.consent_status ? `Yes · ${formatDate(l.consent_timestamp)}` : 'No'}</dd></div>
+              </dl>
+
+              <div class="mt-3">
+                <p class="text-xs font-semibold text-[var(--color-navy-900)]">Activity history</p>
+                <ul class="lead-timeline" data-lead-timeline>
+                  {logs.length === 0 && <li class="text-[var(--color-slate-muted)]" data-empty>No activity logged yet.</li>}
+                  {logs.map((log) => (
+                    <li>
+                      <span class="block text-[0.6875rem] font-semibold text-[var(--color-navy-900)]">
+                        {istDateTime(log.created_at)} · {log.activity_type.replace(/_/g, ' ')}
+                        {log.user_id && staffName.get(log.user_id) && ` · ${staffName.get(log.user_id)}`}
+                      </span>
+                      <span class="block">{log.description}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </details>
+        </article>
+      );
+    })}
+
+    {totalPages > 1 && (
+      <nav aria-label="Pagination" class="flex items-center justify-between pt-2 text-sm">
+        {page > 1 ? <a class="btn-outline !min-h-10 !px-4 !text-sm" href={linkWith({ page: String(page - 1) })}>← Previous</a> : <span></span>}
+        <span class="text-[var(--color-slate-muted)]">Page {page} of {totalPages}</span>
+        {page < totalPages ? <a class="btn-outline !min-h-10 !px-4 !text-sm" href={linkWith({ page: String(page + 1) })}>Next →</a> : <span></span>}
+      </nav>
+    )}
   </section>
 
   <script>
-    const statusMsg = document.getElementById('lead-update-status');
+    import { LEAD_STATUS_LABELS } from '@/lib/format';
+    import type { LeadStatus } from '@/types/database';
 
-    function setLeadStatus(message: string, kind: 'ok' | 'error' | 'neutral') {
+    const TONES: Record<string, string> = {
+      new: 'new', contacted: 'warn', qualified: 'warn', site_visit_scheduled: 'new',
+      negotiation: 'warn', closed_won: 'good', closed_lost: 'bad', spam: 'bad',
+    };
+    const statusMsg = document.getElementById('lead-update-status');
+    function say(message: string, kind: 'ok' | 'error' | 'neutral' = 'neutral') {
       if (!statusMsg) return;
       statusMsg.textContent = message;
-      if (kind === 'ok') statusMsg.className = 'mt-3 text-sm font-medium text-[#1f5f46]';
-      else if (kind === 'error') statusMsg.className = 'mt-3 text-sm font-medium text-[#962b2b]';
-      else statusMsg.className = 'mt-3 text-sm font-medium text-[var(--color-slate-muted)]';
+      statusMsg.style.color = kind === 'ok' ? '#1f5f46' : kind === 'error' ? '#962b2b' : '';
     }
 
+    async function patchLead(id: string, payload: Record<string, unknown>) {
+      const res = await fetch(`/api/admin/leads/${encodeURIComponent(id)}/`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !json.ok) throw new Error(json.error ?? 'Failed to update lead.');
+    }
+
+    async function deleteLead(id: string) {
+      const res = await fetch(`/api/admin/leads/${encodeURIComponent(id)}/`, { method: 'DELETE' });
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !json.ok) throw new Error(json.error ?? 'Delete failed.');
+    }
+
+    function addTimeline(card: Element, text: string) {
+      const list = card.querySelector('[data-lead-timeline]');
+      if (!list) return;
+      list.querySelector('[data-empty]')?.remove();
+      const li = document.createElement('li');
+      const head = document.createElement('span');
+      head.className = 'block text-[0.6875rem] font-semibold text-[var(--color-navy-900)]';
+      head.textContent = 'Just now';
+      const body = document.createElement('span');
+      body.className = 'block';
+      body.textContent = text;
+      li.append(head, body);
+      list.prepend(li);
+    }
+
+    // Save one lead
     for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-save-lead]')) {
       btn.addEventListener('click', async () => {
         const id = btn.dataset.saveLead;
-        const row = btn.closest('tr');
-        const sel = row?.querySelector<HTMLSelectElement>('[data-lead-status-select]');
-        const fu = row?.querySelector<HTMLInputElement>('[data-lead-followup]');
-        const notes = row?.querySelector<HTMLTextAreaElement>('[data-lead-notes]');
-        const assigned = row?.querySelector<HTMLSelectElement>('[data-lead-assigned]');
-        if (!id || !sel) return;
-
+        const card = btn.closest<HTMLElement>('[data-lead-row]');
+        if (!id || !card) return;
+        const sel = card.querySelector<HTMLSelectElement>('[data-lead-status-select]');
+        const fu = card.querySelector<HTMLInputElement>('[data-lead-followup]');
+        const notes = card.querySelector<HTMLTextAreaElement>('[data-lead-notes]');
+        const assigned = card.querySelector<HTMLSelectElement>('[data-lead-assigned]');
+        const log = card.querySelector<HTMLInputElement>('[data-lead-log]');
         const payload: Record<string, unknown> = {
-          lead_status: sel.value,
+          lead_status: sel?.value,
           follow_up_date: fu?.value || null,
-          internal_notes: notes ? (notes.value.trim() || null) : undefined,
+          internal_notes: notes ? notes.value.trim() || null : undefined,
         };
-        if (assigned) {
-          payload.assigned_to = assigned.value || null;
-        }
+        if (assigned) payload.assigned_to = assigned.value || null;
+        const note = log?.value.trim();
+        if (note) payload.note_to_log = note;
 
         btn.disabled = true;
-        setLeadStatus('Saving lead...', 'neutral');
+        say('Saving…');
         try {
-          const res = await fetch(`/api/admin/leads/${encodeURIComponent(id)}/`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          });
-          const json = (await res.json()) as { ok?: boolean; error?: string };
-          if (!res.ok || !json.ok) {
-            setLeadStatus(json.error ?? 'Failed to update lead.', 'error');
-            return;
+          await patchLead(id, payload);
+          if (sel && sel.value !== card.dataset.status) {
+            const label = LEAD_STATUS_LABELS[sel.value as LeadStatus];
+            addTimeline(card, note || `Status updated to ${label}`);
+            card.dataset.status = sel.value;
+            const badge = card.querySelector<HTMLElement>('[data-status-badge]');
+            if (badge) {
+              badge.textContent = label;
+              badge.dataset.tone = TONES[sel.value] ?? '';
+            }
+          } else if (note) {
+            addTimeline(card, note);
           }
-          setLeadStatus('Lead updated.', 'ok');
-        } catch {
-          setLeadStatus('Network error while updating lead.', 'error');
+          if (log) log.value = '';
+          say(`Saved: ${card.dataset.leadName}`, 'ok');
+        } catch (err) {
+          say((err as Error).message, 'error');
         } finally {
           btn.disabled = false;
         }
       });
     }
+
+    // Chips & copy (event delegation)
+    document.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const fuBtn = t.closest<HTMLButtonElement>('[data-fu-set]');
+      if (fuBtn) {
+        const input = fuBtn.closest('[data-lead-row]')?.querySelector<HTMLInputElement>('[data-lead-followup]');
+        if (input) input.value = fuBtn.dataset.fuSet ?? '';
+        return;
+      }
+      const noteBtn = t.closest<HTMLButtonElement>('[data-note-fill]');
+      if (noteBtn) {
+        const input = noteBtn.closest('[data-lead-row]')?.querySelector<HTMLInputElement>('[data-lead-log]');
+        if (input) {
+          input.value = noteBtn.dataset.noteFill ?? '';
+          input.focus();
+        }
+        return;
+      }
+      const copyBtn = t.closest<HTMLButtonElement>('[data-copy]');
+      if (copyBtn) {
+        const text = copyBtn.dataset.copy ?? '';
+        if (!navigator.clipboard) return say('Copy is not supported in this browser.', 'error');
+        navigator.clipboard.writeText(text).then(
+          () => say(`Copied ${text}`, 'ok'),
+          () => say('Could not copy.', 'error'),
+        );
+      }
+    });
+
+    // Delete one lead
+    for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-delete-lead]')) {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.deleteLead;
+        const card = btn.closest<HTMLElement>('[data-lead-row]');
+        if (!id || !card) return;
+        if (!confirm(`Delete lead "${card.dataset.leadName}" permanently?\nTip: set status to "Spam" if you only want to hide it.`)) return;
+        try {
+          await deleteLead(id);
+          card.remove();
+          say('Lead deleted.', 'ok');
+        } catch (err) {
+          say((err as Error).message, 'error');
+        }
+      });
+    }
+
+    // Bulk actions
+    const bulkBar = document.getElementById('bulk-bar');
+    const bulkCount = bulkBar?.querySelector('[data-bulk-count]');
+    const selectAll = document.getElementById('select-all') as HTMLInputElement | null;
+    const boxes = () => [...document.querySelectorAll<HTMLInputElement>('[data-lead-select]')];
+    const selectedIds = () => boxes().filter((b) => b.checked).map((b) => b.value);
+    function refreshBulk() {
+      const n = selectedIds().length;
+      if (bulkBar) bulkBar.hidden = n === 0;
+      if (bulkCount) bulkCount.textContent = String(n);
+    }
+    document.addEventListener('change', (e) => {
+      if ((e.target as HTMLElement).matches('[data-lead-select]')) refreshBulk();
+    });
+    selectAll?.addEventListener('change', () => {
+      for (const b of boxes()) b.checked = selectAll.checked;
+      refreshBulk();
+    });
+    document.getElementById('bulk-clear')?.addEventListener('click', () => {
+      for (const b of boxes()) b.checked = false;
+      if (selectAll) selectAll.checked = false;
+      refreshBulk();
+    });
+    document.getElementById('bulk-apply')?.addEventListener('click', async () => {
+      const status = (document.getElementById('bulk-status') as HTMLSelectElement | null)?.value;
+      const ids = selectedIds();
+      if (!status || ids.length === 0) return say('Choose a status first.', 'error');
+      say(`Updating ${ids.length} lead(s)…`);
+      const results = await Promise.allSettled(ids.map((id) => patchLead(id, { lead_status: status })));
+      const failed = results.filter((r) => r.status === 'rejected').length;
+      if (failed) say(`${ids.length - failed} updated, ${failed} failed.`, 'error');
+      else window.location.reload();
+    });
+    document.getElementById('bulk-delete')?.addEventListener('click', async () => {
+      const ids = selectedIds();
+      if (ids.length === 0 || !confirm(`Delete ${ids.length} lead(s) permanently?`)) return;
+      const results = await Promise.allSettled(ids.map((id) => deleteLead(id)));
+      const failed = results.filter((r) => r.status === 'rejected').length;
+      if (failed) say(`${ids.length - failed} deleted, ${failed} failed.`, 'error');
+      else window.location.reload();
+    });
+
+    // Manual lead form
+    const form = document.getElementById('manual-lead-form') as HTMLFormElement | null;
+    const formMsg = document.getElementById('manual-lead-status');
+    const formSay = (text: string, color = '') => {
+      if (formMsg) {
+        formMsg.textContent = text;
+        formMsg.style.color = color;
+      }
+    };
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const payload: Record<string, unknown> = {};
+      for (const [k, v] of fd.entries()) if (typeof v === 'string' && v.trim() !== '') payload[k] = v.trim();
+      payload.notify = fd.get('notify') === 'on';
+      const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      formSay('Saving…');
+      try {
+        const res = await fetch('/api/admin/leads/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+        if (!res.ok || !json.ok) throw new Error(json.error ?? 'Could not save the lead.');
+        formSay('Lead saved.', '#1f5f46');
+        window.location.href = '/admin/leads/';
+      } catch (err) {
+        formSay((err as Error).message, '#962b2b');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    // Test alert
+    document.getElementById('test-alert-btn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      btn.disabled = true;
+      say('Sending test alert…');
+      type R = { sent: boolean; skipped?: boolean };
+      try {
+        const res = await fetch('/api/admin/notifications/test/', { method: 'POST' });
+        const json = (await res.json().catch(() => ({}))) as { ok?: boolean; telegram?: R; whatsapp?: R };
+        const part = (name: string, r?: R) => `${name}: ${r?.skipped ? 'not set up' : r?.sent ? 'sent ✓' : 'failed'}`;
+        say(`${part('Telegram', json.telegram)} · ${part('WhatsApp', json.whatsapp)}`, json.ok ? 'ok' : 'error');
+      } catch {
+        say('Network error while sending test alert.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
   </script>
 </AdminLayout>

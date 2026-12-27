@@ -677,3 +677,60 @@ export function buildProjectEnquiryPrefill(
     defaultMessage: `I would like verified details, floor plans, and availability for ${projectName}.`,
   };
 }
+
+/** Staff-entered lead (walk-in, phone call, referral, portal…). Budgets are typed in ₹ Lakh. */
+export const manualLeadSchema = z
+  .object({
+    full_name: z.string().trim().min(2, 'Enter the customer name.').max(120),
+    phone: phoneSchema,
+    email: optionalEmail,
+    whatsapp_number: optionalTrimmed(24),
+    lead_type: z.enum(['buyer', 'seller', 'nri', 'site_visit', 'requirement', 'general', 'builder']),
+    source: z.string().trim().min(2).max(80).default('walk_in'),
+    preferred_locality: optionalTrimmed(120),
+    property_type: optionalTrimmed(80),
+    bhk: optionalTrimmed(40),
+    budget_min_lakh: optionalNumber(0, 1_000_000),
+    budget_max_lakh: optionalNumber(0, 1_000_000),
+    purchase_purpose: optionalTrimmed(80),
+    country_of_residence: optionalTrimmed(80),
+    message: optionalTrimmed(2000),
+    follow_up_date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    notify: z.preprocess((v) => v === true || v === 'true' || v === 'on', z.boolean()).default(false),
+  })
+  .refine(
+    (d) => d.budget_min_lakh === undefined || d.budget_max_lakh === undefined || d.budget_min_lakh <= d.budget_max_lakh,
+    { message: 'Minimum budget cannot be more than maximum budget.', path: ['budget_min_lakh'] },
+  );
+
+export type ManualLeadInput = z.infer<typeof manualLeadSchema>;
+
+export function buildManualLeadRow(d: ManualLeadInput, userId: string, nowIso: string): Record<string, unknown> {
+  const lakh = (v: number | undefined) => (v === undefined ? null : Math.round(v * 100000));
+  return {
+    full_name: d.full_name,
+    phone: d.phone,
+    email: d.email ?? null,
+    whatsapp_number: d.whatsapp_number ?? null,
+    lead_type: d.lead_type,
+    source: d.source,
+    preferred_locality: d.preferred_locality ?? null,
+    property_type: d.property_type ?? null,
+    bhk: d.bhk ?? null,
+    budget_min: lakh(d.budget_min_lakh),
+    budget_max: lakh(d.budget_max_lakh),
+    purchase_purpose: d.purchase_purpose ?? null,
+    country_of_residence: d.country_of_residence ?? null,
+    message: d.message ?? null,
+    follow_up_date: d.follow_up_date ?? null,
+    assigned_to: userId,
+    lead_status: 'new',
+    // Staff confirm verbal consent to be contacted when adding the lead manually.
+    consent_status: true,
+    consent_timestamp: nowIso,
+  };
+}
