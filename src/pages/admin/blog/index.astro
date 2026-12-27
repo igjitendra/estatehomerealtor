@@ -35,10 +35,16 @@ const posts = (data ?? []) as BlogPost[];
     id="blog-editor-section"
     data-is-admin={isAdmin ? 'true' : 'false'}
     class="mt-8 rounded-md border border-[var(--color-sand-border)] bg-white p-6"
-  >
-    <h2 id="blog-form-heading" class="font-display text-xl font-semibold text-[var(--color-navy-900)]">
+   data-admin-editor>
+    <div class="admin-editor-bar">
+      <h2 id="blog-form-heading" class="font-display text-xl font-semibold text-[var(--color-navy-900)]">
       Create or Update Article
     </h2>
+      <button type="button" class="btn-primary !min-h-[42px] !px-4 !text-sm" data-editor-toggle data-open-label="Write article" aria-expanded="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        <span data-toggle-label>Write article</span>
+      </button>
+    </div>
     <form id="blog-form" aria-labelledby="blog-form-heading" class="mt-5 grid gap-4 sm:grid-cols-2">
       <input id="blog-editing-id" name="editing_post_id" type="hidden" value="" />
       <input name="title" type="text" required minlength="5" maxlength="180" placeholder="Article Title *" aria-label="Article title" class="min-h-12 sm:col-span-2" />

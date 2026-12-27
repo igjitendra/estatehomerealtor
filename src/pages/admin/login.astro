@@ -25,13 +25,14 @@ const errorMsg = errCode ? (errMessages[errCode] ?? 'Sign-in failed. Please try 
   }}
   config={config}
 >
-  <main id="main-content" class="flex min-h-dvh items-center justify-center bg-[var(--color-navy-950)] px-4 py-12">
-    <div class="w-full max-w-md rounded-md border border-[var(--color-sand-border)] bg-white p-7 shadow-2xl sm:p-9">
+  <main id="main-content" class="flex min-h-dvh flex-col items-center justify-center bg-[radial-gradient(ellipse_at_top,#132945_0%,#081322_65%)] px-4 py-12">
+    <img src="/images/logo-ehr-horizontal-light.svg" alt="Estate Home Realtor" width="1965" height="524" class="mb-8 h-14 w-auto" />
+    <div class="w-full max-w-md rounded-2xl border border-white/10 bg-white p-7 shadow-[0_30px_80px_rgb(0_0_0/0.45)] sm:p-9">
       <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-gold-600)]">
         Restricted Access
       </p>
       <h1 class="mt-2 font-display text-2xl font-semibold text-[var(--color-navy-900)]">
-        Admin Console Sign In
+        Sign in to Admin Console
       </h1>
       <p class="mt-2 text-sm text-[var(--color-slate-muted)]">
         Sign in with your authorized Supabase staff account to manage properties, leads, localities,
