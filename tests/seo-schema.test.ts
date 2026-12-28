@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getBusinessConfig } from '@/config/site';
+import { formatFullOfficeAddress, getBusinessConfig, getPhoneNumbers } from '@/config/site';
 import { buildItemListJsonLd, buildOrganizationJsonLd } from '@/lib/seo/metadata';
 
 describe('RealEstateAgent JSON-LD', () => {
@@ -14,9 +14,36 @@ describe('RealEstateAgent JSON-LD', () => {
     expect(areas[1]!.url).toMatch(/\/properties-in-[a-z-]+\/$/);
   });
 
-  it('does not claim unconfirmed credentials or languages', () => {
+  it('includes both confirmed phone numbers and verified Jogeshwari West office address', () => {
+    expect(getPhoneNumbers(cfg)).toEqual(['+91 83819 57745', '+91 99209 41293']);
+    expect(formatFullOfficeAddress(cfg)).toBe(
+      'P10, Ajit Glass Garden Rd, Amrut Nagar, Jogeshwari West, Mumbai, Maharashtra 400102',
+    );
+    expect(node.telephone).toEqual(['+91 83819 57745', '+91 99209 41293']);
+    expect(node.contactPoint).toEqual([
+      { '@type': 'ContactPoint', telephone: '+91 83819 57745', contactType: 'sales', areaServed: 'IN' },
+      { '@type': 'ContactPoint', telephone: '+91 99209 41293', contactType: 'sales', areaServed: 'IN' },
+    ]);
+    expect(node.address).toEqual({
+      '@type': 'PostalAddress',
+      streetAddress: 'P10, Ajit Glass Garden Rd, Amrut Nagar, Jogeshwari West',
+      addressLocality: 'Mumbai',
+      addressRegion: 'Maharashtra',
+      postalCode: '400102',
+      addressCountry: 'IN',
+    });
+  });
+
+  it('deduplicates identical phones and omits address when officeAddress is null', () => {
+    expect(getPhoneNumbers({ phone: '+91 83819 57745', secondaryPhone: '+91 83819 57745' })).toEqual([
+      '+91 83819 57745',
+    ]);
+    expect(
+      getPhoneNumbers({ phone: '+91 83819 57745', secondaryPhone: '+918381957745' }),
+    ).toEqual(['+91 83819 57745']);
+    const withoutAddr = buildOrganizationJsonLd({ ...cfg, officeAddress: null })!;
+    expect(withoutAddr.address).toBeUndefined();
     if (!cfg.mahareraAgentId) expect(node.identifier).toBeUndefined();
-    if (!cfg.officeAddress) expect(node.address).toBeUndefined();
     expect(JSON.stringify(node)).not.toContain('availableLanguage');
   });
 });

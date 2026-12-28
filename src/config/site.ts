@@ -1,7 +1,7 @@
 /**
  * Centralized business & site configuration for Estate Home Realtor.
  * Only user-confirmed details are set as defaults.
- * Unknown details (office address, MahaRERA ID, Maps embed) stay null until provided.
+ * Unknown details (Maps embed, business hours) stay null until provided.
  */
 
 export interface BusinessConfig {
@@ -11,6 +11,7 @@ export interface BusinessConfig {
   ownerName: string;
   tagline: string;
   phone: string | null;
+  secondaryPhone: string | null;
   whatsappNumber: string | null;
   email: string | null;
   officeAddress: string | null;
@@ -32,7 +33,10 @@ export interface BusinessConfig {
 const CONFIRMED_BUSINESS_NAME = 'Estate Home Realtor';
 const CONFIRMED_OWNER_NAME = 'Vikash Kushwaha';
 const CONFIRMED_PHONE = '+91 83819 57745';
+const CONFIRMED_SECONDARY_PHONE = '+91 99209 41293';
 const CONFIRMED_EMAIL = 'ehrestatehomerealtor@gmail.com';
+const CONFIRMED_OFFICE_ADDRESS = 'P10, Ajit Glass Garden Rd, Amrut Nagar, Jogeshwari West';
+const CONFIRMED_OFFICE_PINCODE = '400102';
 /** From the MahaRERA certificate (Individual agent, valid 23/04/2026 – 22/04/2031). */
 export const CONFIRMED_MAHARERA_AGENT_ID = 'A011172600250';
 /** Name exactly as printed on the MahaRERA certificate (spelling differs from the site owner name). */
@@ -97,6 +101,7 @@ export function getBusinessConfig(
     business_name: string | null;
     tagline: string | null;
     phone: string | null;
+    secondary_phone: string | null;
     whatsapp_number: string | null;
     email: string | null;
     office_address: string | null;
@@ -143,6 +148,10 @@ export function getBusinessConfig(
       clean(overrides?.phone) ??
       clean(env.PUBLIC_BUSINESS_PHONE ?? penv.PUBLIC_BUSINESS_PHONE) ??
       CONFIRMED_PHONE,
+    secondaryPhone:
+      clean(overrides?.secondary_phone) ??
+      clean(env.PUBLIC_BUSINESS_PHONE_SECONDARY ?? penv.PUBLIC_BUSINESS_PHONE_SECONDARY) ??
+      CONFIRMED_SECONDARY_PHONE,
     whatsappNumber:
       clean(overrides?.whatsapp_number) ??
       clean(env.PUBLIC_WHATSAPP_NUMBER ?? penv.PUBLIC_WHATSAPP_NUMBER) ??
@@ -153,7 +162,8 @@ export function getBusinessConfig(
       CONFIRMED_EMAIL,
     officeAddress:
       clean(overrides?.office_address) ??
-      clean(env.PUBLIC_OFFICE_ADDRESS ?? penv.PUBLIC_OFFICE_ADDRESS),
+      clean(env.PUBLIC_OFFICE_ADDRESS ?? penv.PUBLIC_OFFICE_ADDRESS) ??
+      CONFIRMED_OFFICE_ADDRESS,
     officeCity:
       clean(overrides?.city) ??
       clean(env.PUBLIC_OFFICE_CITY ?? penv.PUBLIC_OFFICE_CITY) ??
@@ -163,7 +173,9 @@ export function getBusinessConfig(
       clean(env.PUBLIC_OFFICE_STATE ?? penv.PUBLIC_OFFICE_STATE) ??
       'Maharashtra',
     officePincode:
-      clean(overrides?.pincode) ?? clean(env.PUBLIC_OFFICE_PINCODE ?? penv.PUBLIC_OFFICE_PINCODE),
+      clean(overrides?.pincode) ??
+      clean(env.PUBLIC_OFFICE_PINCODE ?? penv.PUBLIC_OFFICE_PINCODE) ??
+      CONFIRMED_OFFICE_PINCODE,
     googleMapsEmbedUrl:
       clean(overrides?.google_maps_embed_url) ??
       clean(env.PUBLIC_GOOGLE_MAPS_EMBED_URL ?? penv.PUBLIC_GOOGLE_MAPS_EMBED_URL),
@@ -186,6 +198,38 @@ export function getBusinessConfig(
     turnstileSiteKey: clean(env.PUBLIC_TURNSTILE_SITE_KEY ?? penv.PUBLIC_TURNSTILE_SITE_KEY),
     allowDemoData: !isProd && allowDemoRaw === 'true',
   };
+}
+
+/** Returns unique non-empty phone numbers in display order, deduplicating formatting differences. */
+export function getPhoneNumbers(config: Pick<BusinessConfig, 'phone' | 'secondaryPhone'>): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of [config.phone, config.secondaryPhone]) {
+    const trimmed = raw?.trim();
+    if (!trimmed) continue;
+    const key = trimmed.replace(/\D/g, '') || trimmed;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(trimmed);
+  }
+  return result;
+}
+
+/** Formats a display phone number into a safe tel: URI. */
+export function toTelHref(phone: string): string {
+  return `tel:${phone.replace(/\s+/g, '')}`;
+}
+
+/** Returns the single-line full office address when configured, or null if officeAddress is missing. */
+export function formatFullOfficeAddress(
+  config: Pick<BusinessConfig, 'officeAddress' | 'officeCity' | 'officeState' | 'officePincode'>,
+): string | null {
+  if (!config.officeAddress) return null;
+  const parts = [config.officeAddress, config.officeCity, config.officeState]
+    .map((p) => p?.trim())
+    .filter((p): p is string => Boolean(p));
+  const base = parts.join(', ');
+  return config.officePincode ? `${base} ${config.officePincode}` : base;
 }
 
 /** Owner portrait, confirmed by the user on 2026-12-26. Set to null to fall back to an initials avatar. */

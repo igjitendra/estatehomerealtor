@@ -113,7 +113,7 @@ export const CORE_LOCALITIES: Omit<Locality, 'id' | 'created_at' | 'updated_at'>
       {
         question: 'How do I book a site visit in Mulund?',
         answer:
-          'Our office is in Mulund East. Send us your requirement on WhatsApp or through the form and we will arrange visits at a time that suits you.',
+          'Send us your requirement on WhatsApp, call our desk, or fill out the form and we will arrange site visits in Mulund at a time that suits you.',
       },
     ],
     related_locality_slugs: ['thane', 'bhandup', 'new-thane', 'kanjurmarg'],

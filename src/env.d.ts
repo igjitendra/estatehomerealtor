@@ -5,6 +5,7 @@ interface ImportMetaEnv {
   readonly PUBLIC_BUSINESS_NAME?: string;
   readonly PUBLIC_BUSINESS_TAGLINE?: string;
   readonly PUBLIC_BUSINESS_PHONE?: string;
+  readonly PUBLIC_BUSINESS_PHONE_SECONDARY?: string;
   readonly PUBLIC_WHATSAPP_NUMBER?: string;
   readonly PUBLIC_BUSINESS_EMAIL?: string;
   readonly PUBLIC_OFFICE_ADDRESS?: string;

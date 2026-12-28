@@ -2,6 +2,7 @@
 import MahaReraAgentLine from '@/components/common/MahaReraAgentLine.astro';
 import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
 import LeadForm from '@/components/forms/LeadForm.astro';
+import { formatFullOfficeAddress, getPhoneNumbers, toTelHref } from '@/config/site';
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import { buildGeneralWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integrations/whatsapp';
 import { fetchSiteConfig } from '@/lib/supabase/queries';
@@ -10,7 +11,8 @@ import { buildProjectEnquiryPrefill } from '@/lib/validation/schemas';
 const config = await fetchSiteConfig(Astro.request.url);
 const projectPrefill = buildProjectEnquiryPrefill(Astro.url.searchParams.get('project'));
 const waUrl = buildWhatsAppUrl(config.whatsappNumber, buildGeneralWhatsAppMessage());
-const telHref = config.phone ? `tel:${config.phone.replace(/\s+/g, '')}` : null;
+const phones = getPhoneNumbers(config);
+const fullOfficeAddress = formatFullOfficeAddress(config);
 const breadcrumbs = [
   { name: 'Home', path: '/' },
   { name: 'Contact', path: '/contact/' },
@@ -19,7 +21,7 @@ const breadcrumbs = [
 
 <PublicLayout
   meta={{
-    title: `Contact ${config.siteName} | +91 83819 57745`,
+    title: `Contact ${config.siteName}${phones.length > 0 ? ` | ${phones.join(' / ')}` : ''}`,
     description:
       'Contact Vikash Kushwaha at Estate Home Realtor for residential, resale, commercial, or NRI property enquiries in Mumbai’s Central Suburbs & Thane.',
     canonicalPath: '/contact/',
@@ -49,14 +51,26 @@ const breadcrumbs = [
             <p class="mt-1 font-display text-2xl font-semibold text-white">{config.ownerName}</p>
             <p class="text-xs text-[#c9c5bb]">{config.siteName}</p>
           </div>
-          {config.phone && telHref && (
+          {phones.length > 0 && (
             <div>
-              <h2 class="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-gold-400)]">Phone / WhatsApp</h2>
-              <p class="mt-1">
-                <a href={telHref} class="text-xl font-semibold text-white no-underline hover:text-[var(--color-gold-400)]" data-track="phone_click" data-track-label="contact">
-                  {config.phone}
-                </a>
-              </p>
+              <h2 class="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-gold-400)]">Phone</h2>
+              <div class="mt-1.5 flex flex-col gap-1.5">
+                {phones.map((num, idx) => (
+                  <a
+                    href={toTelHref(num)}
+                    class="text-xl font-semibold text-white no-underline hover:text-[var(--color-gold-400)]"
+                    data-track="phone_click"
+                    data-track-label={idx === 0 ? 'contact' : 'contact_secondary'}
+                  >
+                    {num}
+                  </a>
+                ))}
+              </div>
+              {config.whatsappNumber && (
+                <p class="mt-1.5 text-xs text-[#c9c5bb]">
+                  WhatsApp desk: {config.whatsappNumber}
+                </p>
+              )}
             </div>
           )}
           {config.email && (
@@ -79,13 +93,10 @@ const breadcrumbs = [
             <h2 class="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-gold-400)]">MahaRERA</h2>
             <MahaReraAgentLine config={config} tone="dark" class="mt-1" />
           </div>
-          {config.officeAddress && (
+          {fullOfficeAddress && (
             <div>
-              <h2 class="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-gold-400)]">Office</h2>
-              <p class="mt-1 text-[#d9d4c9]">
-                {config.officeAddress}, {config.officeCity}, {config.officeState}
-                {config.officePincode ? ` – ${config.officePincode}` : ''}
-              </p>
+              <h2 class="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-gold-400)]">Office Address</h2>
+              <p class="mt-1 leading-relaxed text-[#d9d4c9]">{fullOfficeAddress}</p>
             </div>
           )}
           {config.businessHours && (

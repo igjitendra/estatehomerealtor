@@ -1,5 +1,5 @@
 import { CORE_LOCALITIES } from '@/config/localities';
-import { CONFIRMED_MAHARERA_AGENT_NAME, OWNER_PORTRAIT_URL, type BusinessConfig } from '@/config/site';
+import { CONFIRMED_MAHARERA_AGENT_NAME, getPhoneNumbers, OWNER_PORTRAIT_URL, type BusinessConfig } from '@/config/site';
 import type { BlogPost, FaqItem, Property } from '@/types/database';
 
 export interface SeoMetaInput {
@@ -79,15 +79,24 @@ export function buildOrganizationJsonLd(config: BusinessConfig): Record<string, 
   }
   const openingHours = toSchemaOpeningHours(config.businessHours);
   if (openingHours) node.openingHours = openingHours;
-  if (config.phone) {
+  const phones = getPhoneNumbers(config);
+  if (phones.length === 1) {
     node.contactPoint = {
       '@type': 'ContactPoint',
-      telephone: config.phone,
+      telephone: phones[0],
       contactType: 'sales',
       areaServed: 'IN',
     };
+    node.telephone = phones[0];
+  } else if (phones.length > 1) {
+    node.contactPoint = phones.map((telephone) => ({
+      '@type': 'ContactPoint',
+      telephone,
+      contactType: 'sales',
+      areaServed: 'IN',
+    }));
+    node.telephone = phones;
   }
-  if (config.phone) node.telephone = config.phone;
   if (config.email) node.email = config.email;
   if (hasAddress) {
     node.address = {

@@ -1,5 +1,5 @@
 ---
-import { PRIMARY_NAV_ITEMS, type BusinessConfig } from '@/config/site';
+import { getPhoneNumbers, PRIMARY_NAV_ITEMS, toTelHref, type BusinessConfig } from '@/config/site';
 import { buildGeneralWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integrations/whatsapp';
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
 
 const { config, currentPath } = Astro.props;
 const whatsappUrl = buildWhatsAppUrl(config.whatsappNumber, buildGeneralWhatsAppMessage());
-const telHref = config.phone ? `tel:${config.phone.replace(/\s+/g, '')}` : null;
+const phones = getPhoneNumbers(config);
 const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
 ---
 
@@ -36,18 +36,27 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
             class="hidden rounded-full bg-[var(--color-gold-500)] px-1.5 py-0.5 text-xs font-bold leading-none text-white tabular-nums"
           >0</span>
         </a>
-        {telHref && config.phone && (
-          <a
-            href={telHref}
-            data-track="phone_click"
-            data-track-label="topbar"
-            class="inline-flex items-center gap-1.5 font-medium text-white no-underline hover:text-[var(--color-gold-400)]"
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z" />
-            </svg>
-            {config.phone}
-          </a>
+        {phones.length > 0 && (
+          <div class="flex items-center gap-2">
+            {phones.map((num, idx) => (
+              <>
+                {idx > 0 && <span class="text-white/30" aria-hidden="true">/</span>}
+                <a
+                  href={toTelHref(num)}
+                  data-track="phone_click"
+                  data-track-label={idx === 0 ? 'topbar' : 'topbar_secondary'}
+                  class="inline-flex items-center gap-1.5 font-medium text-white no-underline hover:text-[var(--color-gold-400)]"
+                >
+                  {idx === 0 && (
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z" />
+                    </svg>
+                  )}
+                  {num}
+                </a>
+              </>
+            ))}
+          </div>
         )}
         {config.email && (
           <a
@@ -155,11 +164,18 @@ const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}
             Contact
           </a>
         </li>
-        {telHref && (
-          <li class="mt-2 border-t border-[var(--color-sand-border)] pt-3 menu-only">
-            <a href={telHref} data-track="phone_click" data-track-label="mobile_menu" class="btn-outline !min-h-[46px] w-full !text-sm">
-              Call {config.phone}
-            </a>
+        {phones.length > 0 && (
+          <li class="mt-2 space-y-2 border-t border-[var(--color-sand-border)] pt-3 menu-only">
+            {phones.map((num, idx) => (
+              <a
+                href={toTelHref(num)}
+                data-track="phone_click"
+                data-track-label={idx === 0 ? 'mobile_menu' : 'mobile_menu_secondary'}
+                class="btn-outline !min-h-[46px] w-full !text-sm"
+              >
+                Call {num}
+              </a>
+            ))}
           </li>
         )}
         {whatsappUrl && (

@@ -1,7 +1,7 @@
 ---
 import MahaReraAgentLine from '@/components/common/MahaReraAgentLine.astro';
 import { CORE_LOCALITIES } from '@/config/localities';
-import { PROPERTY_CATEGORY_NAV, type BusinessConfig } from '@/config/site';
+import { formatFullOfficeAddress, getPhoneNumbers, PROPERTY_CATEGORY_NAV, toTelHref, type BusinessConfig } from '@/config/site';
 import { buildGeneralWhatsAppMessage, buildWhatsAppUrl } from '@/lib/integrations/whatsapp';
 
 interface Props {
@@ -11,6 +11,8 @@ interface Props {
 const { config } = Astro.props;
 const year = new Date().getFullYear();
 const waUrl = buildWhatsAppUrl(config.whatsappNumber, buildGeneralWhatsAppMessage());
+const phones = getPhoneNumbers(config);
+const fullOfficeAddress = formatFullOfficeAddress(config);
 ---
 
 <footer class="mt-auto bg-[var(--color-navy-950)] text-[#e7e4dc]">
@@ -45,16 +47,22 @@ const waUrl = buildWhatsAppUrl(config.whatsappNumber, buildGeneralWhatsAppMessag
       </p>
 
       <div class="space-y-2 pt-1 text-sm">
-        {config.phone && (
-          <p>
-            <a
-              href={`tel:${config.phone.replace(/\s+/g, '')}`}
-              data-track="phone_click"
-              data-track-label="footer"
-              class="inline-flex items-center gap-2 font-semibold text-white no-underline hover:text-[var(--color-gold-400)]"
-            >
-              <span class="text-[var(--color-gold-400)]">Call:</span> {config.phone}
-            </a>
+        {phones.length > 0 && (
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span class="text-[var(--color-gold-400)] font-medium">Call:</span>
+            {phones.map((num, idx) => (
+              <>
+                {idx > 0 && <span class="text-white/30" aria-hidden="true">/</span>}
+                <a
+                  href={toTelHref(num)}
+                  data-track="phone_click"
+                  data-track-label={idx === 0 ? 'footer' : 'footer_secondary'}
+                  class="font-semibold text-white no-underline hover:text-[var(--color-gold-400)]"
+                >
+                  {num}
+                </a>
+              </>
+            ))}
           </p>
         )}
         {config.email && (
@@ -69,10 +77,9 @@ const waUrl = buildWhatsAppUrl(config.whatsappNumber, buildGeneralWhatsAppMessag
             </a>
           </p>
         )}
-        {config.officeAddress && (
-          <p class="text-xs text-[#b8b4aa]">
-            {config.officeAddress}, {config.officeCity}, {config.officeState}
-            {config.officePincode ? ` – ${config.officePincode}` : ''}
+        {fullOfficeAddress && (
+          <p class="text-xs leading-relaxed text-[#d6d2c8]">
+            <span class="font-medium text-[var(--color-gold-400)]">Office:</span> {fullOfficeAddress}
           </p>
         )}
         <MahaReraAgentLine config={config} tone="dark" class="pt-1" />
