@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
-import { STARTER_GUIDES } from '@/config/guides';
+import { publishedContentPosts } from '@/lib/content/markdown';
+import { isPublicDbCircuitOpen } from '@/lib/supabase/client';
 import {
-  fetchPublishedBlogPosts,
   fetchPublishedLocalities,
   fetchSiteConfig,
   searchPublishedProperties,
@@ -39,12 +39,16 @@ const STATIC_PUBLIC_PATHS = [
 
 const MAX_SITEMAP_PROPERTIES = 500;
 
-export function buildStaticAndFallbackPaths(hasDbPosts = false): string[] {
-  if (hasDbPosts) return [...STATIC_PUBLIC_PATHS];
-  const starterPaths = STARTER_GUIDES.filter(
-    (guide) => guide.robots_index && guide.publication_status === 'published',
-  ).map((guide) => `/blog/${guide.slug}/`);
-  return [...STATIC_PUBLIC_PATHS, ...starterPaths];
+/** Static pages. Blog guide URLs are added separately. */
+export function buildStaticPaths(): string[] {
+  return [...STATIC_PUBLIC_PATHS];
+}
+
+/** Indexable blog guides (Git-managed Markdown, no database call). */
+export function buildBlogSitemapEntries(now: Date = new Date()): Array<{ path: string; lastmod: string }> {
+  return publishedContentPosts(now)
+    .filter((post) => post.robots_index)
+    .map((post) => ({ path: `/blog/${post.slug}/`, lastmod: post.updated_at }));
 }
 
 export const GET: APIRoute = async ({ request }) => {
@@ -52,8 +56,7 @@ export const GET: APIRoute = async ({ request }) => {
   const base = config.siteUrl.replace(/\/+$/, '');
   const urls: Array<{ loc: string; lastmod?: string }> = [];
 
-  const posts = await fetchPublishedBlogPosts(100);
-  for (const path of buildStaticAndFallbackPaths(posts.length > 0)) {
+  for (const path of buildStaticPaths()) {
     urls.push({ loc: `${base}${path}` });
   }
 
@@ -68,8 +71,13 @@ export const GET: APIRoute = async ({ request }) => {
   // Include only published, non-demo, indexable properties (paginated up to 500)
   let page = 1;
   let fetchedProperties = 0;
-  while (fetchedProperties < MAX_SITEMAP_PROPERTIES) {
+  let propertiesUnavailable = isPublicDbCircuitOpen();
+  while (!propertiesUnavailable && fetchedProperties < MAX_SITEMAP_PROPERTIES) {
     const propResult = await searchPublishedProperties({ page, pageSize: 24 });
+    if (propResult.error || isPublicDbCircuitOpen()) {
+      propertiesUnavailable = true;
+      break;
+    }
     if (propResult.items.length === 0) break;
     for (const prop of propResult.items) {
       if (fetchedProperties >= MAX_SITEMAP_PROPERTIES) break;
@@ -85,13 +93,8 @@ export const GET: APIRoute = async ({ request }) => {
     page += 1;
   }
 
-  for (const post of posts) {
-    if (post.robots_index && post.publication_status === 'published') {
-      urls.push({
-        loc: `${base}/blog/${post.slug}/`,
-        lastmod: post.updated_at,
-      });
-    }
+  for (const entry of buildBlogSitemapEntries()) {
+    urls.push({ loc: `${base}${entry.path}`, lastmod: entry.lastmod });
   }
 
   const seen = new Set<string>();
@@ -103,9 +106,11 @@ export const GET: APIRoute = async ({ request }) => {
 
   const xmlBody = uniqueUrls
     .map((u) => {
-      const lastmodTag = u.lastmod
-        ? `\n    <lastmod>${escapeXml(new Date(u.lastmod).toISOString().split('T')[0] ?? '')}</lastmod>`
-        : '';
+      const parsedDate = u.lastmod ? new Date(u.lastmod) : null;
+      const lastmodTag =
+        parsedDate && !Number.isNaN(parsedDate.getTime())
+          ? `\n    <lastmod>${escapeXml(parsedDate.toISOString().split('T')[0] ?? '')}</lastmod>`
+          : '';
       return `  <url>\n    <loc>${escapeXml(u.loc)}</loc>${lastmodTag}\n  </url>`;
     })
     .join('\n');
@@ -116,7 +121,7 @@ export const GET: APIRoute = async ({ request }) => {
     status: 200,
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=900',
+      'Cache-Control': propertiesUnavailable ? 'no-store' : 'public, max-age=900',
     },
   });
 };

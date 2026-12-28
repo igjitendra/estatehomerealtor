@@ -1,7 +1,6 @@
 ---
 import { LEGACY_BLOG_SLUG_REDIRECTS } from '@/config/redirects';
 import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
-import { getStarterGuideBySlug } from '@/config/guides';
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import { formatDate } from '@/lib/format';
 import { renderSafeMarkdown } from '@/lib/security/rate-limit';
@@ -14,22 +13,8 @@ const renamedSlug = LEGACY_BLOG_SLUG_REDIRECTS[slug];
 if (renamedSlug) {
   return Astro.redirect(`/blog/${renamedSlug}/`, 301);
 }
-let post: BlogPost | null = await fetchBlogPostBySlug(slug);
-
-if (!post) {
-  const starter = getStarterGuideBySlug(slug);
-  if (starter) {
-    const now = new Date().toISOString();
-    post = {
-      ...starter,
-      id: `guide-${starter.slug}`,
-      author_id: null,
-      created_at: starter.published_at ?? now,
-      updated_at: starter.published_at ?? now,
-    };
-  }
-}
-
+// Guides are Git-managed Markdown (src/content/blog): no database call, never a 503.
+const post: BlogPost | null = await fetchBlogPostBySlug(slug);
 if (!post) {
   Astro.response.status = 404;
 }

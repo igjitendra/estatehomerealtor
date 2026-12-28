@@ -17,7 +17,7 @@ import {
   buildRobotsContent,
   serializeJsonLd,
 } from '@/lib/seo/metadata';
-import { buildStaticAndFallbackPaths } from '@/pages/sitemap.xml';
+import { buildBlogSitemapEntries, buildStaticPaths } from '@/pages/sitemap.xml';
 import type { Property } from '@/types/database';
 
 describe('Security helpers', () => {
@@ -100,23 +100,16 @@ describe('SEO & honesty guards', () => {
 
 describe('Sitemap coverage', () => {
   it('includes /calculators/ but not the noindex /compare/ page in static public paths', () => {
-    const paths = buildStaticAndFallbackPaths(true);
+    const paths = buildStaticPaths();
     expect(paths).toContain('/');
     expect(paths).toContain('/new-projects/');
     expect(paths).toContain('/calculators/');
     expect(paths).not.toContain('/compare/');
-    for (const guide of STARTER_GUIDES) {
-      expect(paths).not.toContain(`/blog/${guide.slug}/`);
-    }
   });
 
-  it('appends starter guide blog URLs when database posts are empty', () => {
-    const paths = buildStaticAndFallbackPaths(false);
-    expect(paths).toContain('/calculators/');
-    expect(paths).not.toContain('/compare/');
-    for (const guide of STARTER_GUIDES) {
-      expect(paths).toContain(`/blog/${guide.slug}/`);
-    }
+  it('always lists every published Markdown guide (no database needed)', () => {
+    const paths = buildBlogSitemapEntries().map((e) => e.path);
+    for (const guide of STARTER_GUIDES) expect(paths).toContain(`/blog/${guide.slug}/`);
   });
 });
 
