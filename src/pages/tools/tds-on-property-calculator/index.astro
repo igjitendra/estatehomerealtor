@@ -1,0 +1,169 @@
+---
+import MoneyField from '@/components/tools/MoneyField.astro';
+import ResultActions from '@/components/tools/ResultActions.astro';
+import SegmentedField from '@/components/tools/SegmentedField.astro';
+import ToolPage from '@/components/tools/ToolPage.astro';
+import { getTool } from '@/config/tools';
+import type { FaqItem } from '@/types/database';
+
+const tool = getTool('tds-on-property-calculator');
+const faqs: FaqItem[] = [
+  {
+    question: 'When do I have to deduct TDS on buying a property?',
+    answer:
+      'If you buy immovable property (other than rural agricultural land) from a resident seller and the total consideration is ₹50 lakh or more, you must deduct 1% TDS. From 1 April 2026 this is under section 393 of the Income-tax Act, 2025 (earlier section 194-IA of the 1961 Act).',
+  },
+  {
+    question: 'Is TDS on the agreement price or the stamp duty value?',
+    answer:
+      'TDS is 1% of the agreed consideration or the stamp duty value, whichever is higher. The ₹50 lakh limit is checked on the consideration.',
+  },
+  {
+    question: 'Do I need a TAN to deduct TDS on property?',
+    answer:
+      'No, not when the seller is a resident. You pay the TDS online on the income-tax e-filing portal using your PAN and the seller’s PAN, through the challan-cum-statement Form 141 (it replaced Form 26QB). Then download the TDS certificate, Form 132 (it replaced Form 16B), and give it to the seller.',
+  },
+  {
+    question: 'What if there are two buyers or two sellers?',
+    answer:
+      'Each buyer deducts TDS on their own share of the payment and files a separate form for each seller. With two buyers paying equally, each deducts half of the total TDS. The ₹50 lakh test applies to the total consideration, not each person’s share.',
+  },
+  {
+    question: 'What if the seller is an NRI?',
+    answer:
+      'The 1% rule does not apply. TDS is deducted on the capital gain under the provisions for payments to non-residents, usually at a much higher effective rate, and the buyer needs a TAN. The seller can apply for a lower deduction certificate. Speak to a CA before you pay.',
+  },
+  {
+    question: 'Is TDS deducted on each instalment?',
+    answer:
+      'Yes. For under-construction homes paid in instalments, deduct 1% at the time of each payment to the builder (once the total consideration is ₹50 lakh or more) and file the form for each deduction.',
+  },
+];
+---
+
+<ToolPage
+  tool={tool}
+  metaTitle="TDS on Property Purchase Calculator – 1% TDS (Sec 393, ex-194-IA)"
+  metaDescription="Free TDS on property calculator: buying a flat of ₹50 lakh or more? Find the 1% TDS on the higher of price or stamp duty value, each buyer's share, and the amount to pay the seller."
+  eyebrow="Free tool · Buyers"
+  heading="TDS on property purchase"
+  intro="Buying a home for ₹50 lakh or more from a resident seller? You must deduct 1% TDS and deposit it. See the exact amount, each buyer’s share and what goes to the seller."
+  faqs={faqs}
+>
+  <div class="tool-grid">
+    <form class="tool-panel" onsubmit="return false" aria-label="Purchase details">
+      <div class="tool-panel-head">
+        <h2>Purchase details</h2>
+        <button type="button" class="tool-link-btn" data-tool-reset>↺ Reset</button>
+      </div>
+      <div class="tool-step">
+        <MoneyField
+          name="price"
+          label="Agreed sale price"
+          value={8500000}
+          slider={{ min: 1000000, max: 50000000, step: 100000 }}
+          chips={[{ label: '₹50L', value: 5000000 }, { label: '₹75L', value: 7500000 }, { label: '₹1Cr', value: 10000000 }, { label: '₹2Cr', value: 20000000 }]}
+        />
+        <MoneyField name="sdv" label="Stamp duty value (ready reckoner)" value={0} optional hint="Leave 0 if not known. TDS uses the higher of price and this value." />
+      </div>
+      <div class="tool-step">
+        <SegmentedField
+          name="seller"
+          label="Seller is"
+          value="resident"
+          options={[{ value: 'resident', label: 'Resident Indian' }, { value: 'nri', label: 'NRI' }]}
+        />
+        <SegmentedField
+          name="buyers"
+          label="Number of buyers"
+          value="1"
+          options={[{ value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }, { value: '4', label: '4' }]}
+          hint="Assumes equal shares. Each buyer files their own form."
+        />
+      </div>
+    </form>
+
+    <aside class="tool-result" data-result-card aria-live="polite" aria-label="Your result">
+      <div class="flex items-center justify-between gap-3">
+        <p class="tool-result-label">TDS to deduct</p>
+        <span class="tool-badge" data-out="status">—</span>
+      </div>
+      <strong class="tool-result-big" data-out="tds">—</strong>
+      <p class="tool-result-sub" data-out="reason">—</p>
+
+      <div data-show="applicable">
+        <div class="tool-kpis">
+          <div class="tool-kpi"><span>Each buyer deducts</span><strong data-out="perBuyer">—</strong></div>
+          <div class="tool-kpi"><span>Pay the seller</span><strong data-out="net">—</strong></div>
+        </div>
+        <div class="tool-rows">
+          <div class="tool-row"><span>Agreed price</span><strong data-out="priceOut">—</strong></div>
+          <div class="tool-row"><span>TDS base (higher value)</span><strong data-out="base">—</strong></div>
+          <div class="tool-row is-total"><span>TDS @ 1%</span><strong data-out="tds">—</strong></div>
+        </div>
+        <ol class="tool-notes" style="list-style:none">
+          <li>Pay the TDS online with Form 141 (old Form 26QB) on the income-tax e-filing portal, using your PAN and the seller’s PAN.</li>
+          <li>Download the TDS certificate, Form 132 (old Form 16B), and give it to the seller.</li>
+          <li>No TAN is needed when the seller is a resident.</li>
+        </ol>
+      </div>
+      <ResultActions waLabel="Ask about this purchase" />
+    </aside>
+
+    <div class="tool-mobile-bar is-hidden" data-mobile-result>
+      <div><small>TDS to deduct</small><strong data-out="tds">—</strong></div>
+      <button type="button">See details</button>
+    </div>
+  </div>
+
+  <section slot="explainer" class="tool-explainer" aria-label="How this works">
+    <div class="tool-explainer-card">
+      <h3>When it applies</h3>
+      <ul>
+        <li>Seller is a resident</li>
+        <li>Total price ₹50 lakh or more</li>
+        <li>Not rural agricultural land</li>
+      </ul>
+    </div>
+    <div class="tool-explainer-card">
+      <h3>How much</h3>
+      <p class="tool-formula">TDS = 1% × higher of (price, stamp duty value)</p>
+      <p>Deduct it from the payment and deposit it with the government.</p>
+    </div>
+    <div class="tool-explainer-card">
+      <h3>What changed in 2026</h3>
+      <p>The Income-tax Act, 2025 applies from 1 April 2026. Property TDS moved from section 194-IA to section 393, Form 26QB became Form 141 and Form 16B became Form 132. The 1% rate and ₹50 lakh limit stay the same.</p>
+    </div>
+  </section>
+</ToolPage>
+
+<script>
+  import { calculatePropertyTds } from '@/lib/tools/tds';
+  import { initTool, inr, inrShort } from '@/lib/tools/ui';
+
+  const root = document.querySelector<HTMLElement>('[data-tool-root]');
+  if (root) {
+    initTool(root, (v, t) => {
+      const buyers = Math.max(1, Number(v.buyers) || 1);
+      const r = calculatePropertyTds({
+        considerationInr: Number(v.price),
+        stampDutyValueInr: Number(v.sdv),
+        sellerResident: v.seller !== 'nri',
+        buyers,
+      });
+      t.out('tds', r.applicable ? inr(r.tdsInr) : r.nriSeller ? 'Higher rate' : '₹0');
+      t.out('status', r.applicable ? 'TDS applies' : r.nriSeller ? 'NRI seller' : 'No TDS');
+      t.out('reason', r.reason);
+      t.show('applicable', r.applicable);
+      t.out('perBuyer', buyers > 1 ? inr(r.perBuyerInr) : inr(r.tdsInr));
+      t.out('net', inrShort(r.netPayableToSellerInr));
+      t.out('priceOut', inrShort(Number(v.price)));
+      t.out('base', inrShort(r.baseInr));
+      t.setWhatsApp(
+        r.applicable
+          ? `Hi, I'm buying a property for ${inrShort(Number(v.price))}. TDS works out to ${inr(r.tdsInr)}. Can you help with the purchase?`
+          : `Hi, I'm buying a property for ${inrShort(Number(v.price))} and have a question about TDS.`,
+      );
+    });
+  }
+</script>

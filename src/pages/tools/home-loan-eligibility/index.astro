@@ -1,0 +1,194 @@
+---
+import MoneyField from '@/components/tools/MoneyField.astro';
+import ResultActions from '@/components/tools/ResultActions.astro';
+import SegmentedField from '@/components/tools/SegmentedField.astro';
+import ToolPage from '@/components/tools/ToolPage.astro';
+import { getTool } from '@/config/tools';
+import type { FaqItem } from '@/types/database';
+
+const tool = getTool('home-loan-eligibility');
+const faqs: FaqItem[] = [
+  {
+    question: 'How do banks decide how much home loan I can get?',
+    answer:
+      'Banks look at how much of your monthly income can go towards EMIs. This is called FOIR (fixed obligation to income ratio). Most lenders allow 40–60% of your net take-home pay, after counting EMIs you already pay. The loan amount is the one whose EMI fits that limit at the bank’s interest rate and tenure.',
+  },
+  {
+    question: 'Does the bank lend the full property price?',
+    answer:
+      'No. RBI caps the loan-to-value (LTV) ratio: up to 90% of the property value for loans up to ₹30 lakh, 80% for loans above ₹30 lakh up to ₹75 lakh, and 75% above ₹75 lakh. Stamp duty and registration are not counted in the property value, so you pay them from your own savings.',
+  },
+  {
+    question: 'How does my age affect eligibility?',
+    answer:
+      'Most banks want the loan repaid by the time you retire, usually around 60 for salaried borrowers (some allow up to 65–70). If you are 45, your tenure may be capped at about 15 years, which lowers the loan you can get on the same income.',
+  },
+  {
+    question: 'How can I increase my home loan eligibility?',
+    answer:
+      'Add an earning co-applicant (such as your spouse), close small loans or credit card dues before applying, choose a longer tenure, and keep a good credit score so you get a lower interest rate.',
+  },
+  {
+    question: 'Is this the final amount the bank will sanction?',
+    answer:
+      'No. This is an estimate. The bank also checks your credit score, job stability, the property’s legal papers and its own valuation. Use the result to plan, then get a formal sanction letter from the lender.',
+  },
+];
+---
+
+<ToolPage
+  tool={tool}
+  metaTitle="Home Loan Eligibility Calculator 2026 – Check Loan on Your Salary"
+  metaDescription="Free home loan eligibility calculator: enter your salary, existing EMIs, interest rate and age to see the loan you can get, your EMI and the property value it supports under RBI LTV rules."
+  eyebrow="Free tool · Buyers"
+  heading="How much home loan can I get?"
+  intro="Enter your take-home salary and existing EMIs. See the loan banks are likely to offer, your EMI, and the property value that loan supports."
+  faqs={faqs}
+>
+  <div class="tool-grid">
+    <form class="tool-panel" onsubmit="return false" aria-label="Your details">
+      <div class="tool-panel-head">
+        <h2>Your details</h2>
+        <button type="button" class="tool-link-btn" data-tool-reset>↺ Reset</button>
+      </div>
+
+      <div class="tool-step">
+        <p class="tool-step-title"><span>1</span> Income</p>
+        <MoneyField
+          name="income"
+          label="Your net monthly salary (in hand)"
+          value={100000}
+          slider={{ min: 15000, max: 500000, step: 5000 }}
+          chips={[{ label: '₹50K', value: 50000 }, { label: '₹75K', value: 75000 }, { label: '₹1L', value: 100000 }, { label: '₹2L', value: 200000 }]}
+          hint="Take-home pay after tax and PF. Self-employed: use average monthly income from your ITR."
+        />
+        <div class="tool-two">
+          <MoneyField name="coIncome" label="Co-applicant’s monthly income" value={0} optional hint="Spouse or parent applying with you." />
+          <MoneyField name="emis" label="EMIs you already pay" value={0} optional hint="Car, personal, education loans, etc." />
+        </div>
+      </div>
+
+      <div class="tool-step">
+        <p class="tool-step-title"><span>2</span> Loan terms</p>
+        <MoneyField
+          name="rate"
+          label="Interest rate"
+          kind="percent"
+          value={8.5}
+          min={5}
+          max={18}
+          slider={{ min: 6.5, max: 13, step: 0.05 }}
+          chips={[{ label: '7.5%', value: 7.5 }, { label: '8.5%', value: 8.5 }, { label: '9.5%', value: 9.5 }]}
+        />
+        <MoneyField
+          name="tenure"
+          label="Loan tenure"
+          kind="years"
+          value={20}
+          min={1}
+          max={30}
+          slider={{ min: 5, max: 30, step: 1 }}
+          chips={[{ label: '15 yrs', value: 15 }, { label: '20 yrs', value: 20 }, { label: '25 yrs', value: 25 }, { label: '30 yrs', value: 30 }]}
+        />
+        <div class="tool-two">
+          <MoneyField name="age" label="Your age" kind="years" value={30} min={18} max={70} hint="Loan usually has to end by 60." />
+          <SegmentedField
+            name="foir"
+            label="Share of income for EMIs"
+            value="50"
+            options={[{ value: '40', label: '40%' }, { value: '50', label: '50%' }, { value: '60', label: '60%' }]}
+            hint="50% is typical. Higher incomes may get 60%."
+          />
+        </div>
+      </div>
+    </form>
+
+    <aside class="tool-result" data-result-card aria-live="polite" aria-label="Your result">
+      <p class="tool-result-label">Estimated home loan</p>
+      <strong class="tool-result-big" data-out="loan">—</strong>
+      <p class="tool-result-sub">EMI <strong data-out="emi">—</strong> for <strong data-out="years">—</strong></p>
+
+      <div class="tool-kpis">
+        <div class="tool-kpi"><span>Property value it supports</span><strong data-out="property">—</strong></div>
+        <div class="tool-kpi"><span>Your down payment</span><strong data-out="down">—</strong></div>
+        <div class="tool-kpi"><span>Income considered</span><strong data-out="incomeTotal">—</strong></div>
+        <div class="tool-kpi"><span>Bank finances (LTV)</span><strong data-out="ltv">—</strong></div>
+      </div>
+
+      <div class="tool-stack" aria-hidden="true">
+        <i data-bar="principal" style="background:var(--color-gold-400)"></i>
+        <i data-bar="interest" style="background:#5b7aa6"></i>
+      </div>
+      <div class="tool-legend-row">
+        <span><i style="background:var(--color-gold-400)"></i>Loan <strong data-out="principal">—</strong></span>
+        <span><i style="background:#5b7aa6"></i>Total interest <strong data-out="interest">—</strong></span>
+      </div>
+
+      <ul class="tool-notes" data-notes></ul>
+      <ResultActions />
+    </aside>
+
+    <div class="tool-mobile-bar is-hidden" data-mobile-result>
+      <div><small>Loan you can get</small><strong data-out="loan">—</strong></div>
+      <button type="button">See details</button>
+    </div>
+  </div>
+
+  <section slot="explainer" class="tool-explainer" aria-label="How this works">
+    <div class="tool-explainer-card">
+      <h3>1. EMI limit</h3>
+      <p>Banks let your total EMIs use a set share of take-home income (FOIR), usually 40–60%.</p>
+      <p class="tool-formula">Max EMI = income × FOIR − existing EMIs</p>
+    </div>
+    <div class="tool-explainer-card">
+      <h3>2. Loan from EMI</h3>
+      <p>The loan is the amount whose EMI equals your limit at the chosen rate and tenure. Tenure is cut if it would run past age 60.</p>
+    </div>
+    <div class="tool-explainer-card">
+      <h3>3. RBI LTV cap</h3>
+      <ul>
+        <li>Loan up to ₹30L: 90% of value</li>
+        <li>₹30L–₹75L: 80%</li>
+        <li>Above ₹75L: 75%</li>
+      </ul>
+    </div>
+  </section>
+</ToolPage>
+
+<script>
+  import { calculateEligibility } from '@/lib/tools/loan';
+  import { initTool, inr, inrShort } from '@/lib/tools/ui';
+
+  const root = document.querySelector<HTMLElement>('[data-tool-root]');
+  if (root) {
+    const notesEl = root.querySelector<HTMLUListElement>('[data-notes]');
+    initTool(root, (v, t) => {
+      const r = calculateEligibility({
+        netMonthlyIncomeInr: Number(v.income),
+        coApplicantIncomeInr: Number(v.coIncome),
+        existingEmisInr: Number(v.emis),
+        annualRatePct: Number(v.rate),
+        tenureYears: Number(v.tenure),
+        ageYears: Number(v.age),
+        foirPct: Number(v.foir),
+      });
+      const emi = r.eligibleLoanInr > 0 ? r.maxEmiInr : 0;
+      t.out('loan', inrShort(r.eligibleLoanInr));
+      t.out('emi', `${inr(emi)}/month`);
+      t.out('years', `${r.effectiveTenureYears} years`);
+      t.out('property', inrShort(r.propertyValueInr));
+      t.out('down', inrShort(r.ownContributionInr));
+      t.out('incomeTotal', `${inr(r.totalIncomeInr)}/mo`);
+      t.out('ltv', r.eligibleLoanInr > 0 ? `${Math.round(r.ltvPct)}%` : '—');
+      t.out('principal', inrShort(r.eligibleLoanInr));
+      t.out('interest', inrShort(r.totalInterestInr));
+      const total = r.eligibleLoanInr + r.totalInterestInr;
+      t.bar('principal', total > 0 ? (r.eligibleLoanInr / total) * 100 : 0);
+      t.bar('interest', total > 0 ? (r.totalInterestInr / total) * 100 : 0);
+      if (notesEl) notesEl.replaceChildren(...r.notes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
+      t.setWhatsApp(
+        `Hi, I checked my home loan eligibility on your website.\nLoan: ${inrShort(r.eligibleLoanInr)} (EMI ${inr(emi)} for ${r.effectiveTenureYears} yrs)\nProperty budget: about ${inrShort(r.propertyValueInr)}\nPlease suggest homes in this range.`,
+      );
+    });
+  }
+</script>

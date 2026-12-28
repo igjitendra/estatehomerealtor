@@ -17,7 +17,7 @@ import {
   buildRobotsContent,
   serializeJsonLd,
 } from '@/lib/seo/metadata';
-import { buildStaticAndFallbackPaths } from '@/pages/sitemap.xml';
+import { buildBlogSitemapEntries, buildStaticPaths } from '@/pages/sitemap.xml';
 import type { Property } from '@/types/database';
 
 describe('Security helpers', () => {
@@ -54,8 +54,23 @@ describe('WhatsApp integration', () => {
 
 describe('SEO & honesty guards', () => {
   it('never emits Organization JSON-LD when business name is unconfigured', () => {
-    const cfg = getBusinessConfig({ business_name: null });
-    expect(buildOrganizationJsonLd(cfg)).toBeNull();
+    const cfg = getBusinessConfig();
+    expect(buildOrganizationJsonLd({ ...cfg, hasConfiguredName: false })).toBeNull();
+  });
+
+  it('falls back to confirmed business identity when DB site_settings columns are null', () => {
+    const cfg = getBusinessConfig({
+      business_name: null,
+      phone: null,
+      secondary_phone: null,
+      office_address: null,
+      pincode: null,
+    });
+    expect(cfg.hasConfiguredName).toBe(true);
+    expect(cfg.siteName).toBe('Estate Home Realtor');
+    const org = buildOrganizationJsonLd(cfg);
+    expect(org).toBeTruthy();
+    expect(org?.telephone).toEqual(['+91 83819 57745', '+91 99209 41293']);
   });
 
   it('never emits Property JSON-LD for demo or draft listings', () => {
@@ -85,23 +100,18 @@ describe('SEO & honesty guards', () => {
 
 describe('Sitemap coverage', () => {
   it('includes /calculators/ but not the noindex /compare/ page in static public paths', () => {
-    const paths = buildStaticAndFallbackPaths(true);
+    const paths = buildStaticPaths();
     expect(paths).toContain('/');
     expect(paths).toContain('/new-projects/');
     expect(paths).toContain('/calculators/');
+    expect(paths).toContain('/tools/');
+    expect(paths).toContain('/tools/tds-on-property-calculator/');
     expect(paths).not.toContain('/compare/');
-    for (const guide of STARTER_GUIDES) {
-      expect(paths).not.toContain(`/blog/${guide.slug}/`);
-    }
   });
 
-  it('appends starter guide blog URLs when database posts are empty', () => {
-    const paths = buildStaticAndFallbackPaths(false);
-    expect(paths).toContain('/calculators/');
-    expect(paths).not.toContain('/compare/');
-    for (const guide of STARTER_GUIDES) {
-      expect(paths).toContain(`/blog/${guide.slug}/`);
-    }
+  it('always lists every published Markdown guide (no database needed)', () => {
+    const paths = buildBlogSitemapEntries().map((e) => e.path);
+    for (const guide of STARTER_GUIDES) expect(paths).toContain(`/blog/${guide.slug}/`);
   });
 });
 
@@ -140,8 +150,8 @@ describe('resolveSiteUrl & request-origin resolution', () => {
 });
 
 describe('Navigation discovery, hero quick filters & locality highlights', () => {
-  it('exposes /calculators/ in PRIMARY_NAV_ITEMS and valid relative hero quick filters', () => {
-    expect(PRIMARY_NAV_ITEMS.some((item) => item.href === '/calculators/')).toBe(true);
+  it('exposes /tools/ in PRIMARY_NAV_ITEMS and valid relative hero quick filters', () => {
+    expect(PRIMARY_NAV_ITEMS.some((item) => item.href === '/tools/')).toBe(true);
     expect(HERO_QUICK_FILTERS.length).toBeGreaterThan(3);
     for (const item of HERO_QUICK_FILTERS) {
       expect(item.label.trim().length).toBeGreaterThan(0);

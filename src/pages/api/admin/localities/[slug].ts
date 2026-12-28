@@ -1,8 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getAuthenticatedStaff } from '@/lib/supabase/client';
-import { localityUpdateSchema } from '@/lib/validation/schemas';
 
-export const PATCH: APIRoute = async ({ params, request, cookies }) => {
+export const PATCH: APIRoute = async ({ request, cookies }) => {
   const session = await getAuthenticatedStaff(request, cookies, [
     'super_admin',
     'admin',
@@ -14,38 +13,13 @@ export const PATCH: APIRoute = async ({ params, request, cookies }) => {
       headers: { 'Content-Type': 'application/json' },
     });
   }
-  const slug = params.slug;
-  if (!slug) {
-    return new Response(JSON.stringify({ ok: false, error: 'Missing locality slug' }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }
 
-  const body = (await request.json()) as Record<string, unknown>;
-  const parsed = localityUpdateSchema.safeParse(body);
-  if (!parsed.success) {
-    return new Response(
-      JSON.stringify({ ok: false, error: parsed.error.issues[0]?.message ?? 'Validation failed' }),
-      { status: 400, headers: { 'Content-Type': 'application/json' } },
-    );
-  }
-
-  const { data, error } = await session.supabase
-    .from('localities')
-    .update(parsed.data)
-    .eq('slug', slug)
-    .select('id, slug, publication_status')
-    .single();
-
-  if (error || !data) {
-    return new Response(JSON.stringify({ ok: false, error: error?.message ?? 'Update failed' }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }
-  return new Response(JSON.stringify({ ok: true, locality: data }), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' },
-  });
+  return new Response(
+    JSON.stringify({
+      ok: false,
+      error:
+        'Locality guides are managed in Git under src/content/localities/. Edit the Markdown file and deploy via GitHub.',
+    }),
+    { status: 410, headers: { 'Content-Type': 'application/json' } },
+  );
 };

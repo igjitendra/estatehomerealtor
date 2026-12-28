@@ -1,0 +1,23 @@
+---
+interface Props {
+  name: string;
+  label: string;
+  value: string;
+  min?: string;
+  max?: string;
+  hint?: string;
+  optional?: boolean;
+}
+const { name, label, value, min = '1980-04-01', max, hint, optional } = Astro.props;
+const id = `f-${name}`;
+---
+
+<div class="tool-field" data-field={name} data-kind="date">
+  <div class="tool-field-head">
+    <label for={id}>{label}{optional && <span class="tool-optional">optional</span>}</label>
+  </div>
+  <div class="tool-input-wrap">
+    <input id={id} name={name} type="date" value={value} min={min} max={max} aria-describedby={hint ? `${id}-hint` : undefined} />
+  </div>
+  {hint && <p id={`${id}-hint`} class="tool-hint">{hint}</p>}
+</div>

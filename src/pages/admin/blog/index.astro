@@ -1,9 +1,8 @@
 ---
-import { BLOG_CATEGORIES } from '@/config/site';
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { formatDate } from '@/lib/format';
+import { CONTENT_BLOG_POSTS } from '@/lib/content/markdown';
 import { getAuthenticatedStaff } from '@/lib/supabase/client';
-import type { BlogPost } from '@/types/database';
 
 const session = await getAuthenticatedStaff(Astro.request, Astro.cookies, [
   'super_admin',
@@ -12,294 +11,79 @@ const session = await getAuthenticatedStaff(Astro.request, Astro.cookies, [
 ]);
 if (!session) return Astro.redirect('/admin/login/');
 
-const isAdmin = session.profile.role === 'super_admin' || session.profile.role === 'admin';
-
-const { data } = await session.supabase
-  .from('blog_posts')
-  .select('*')
-  .order('updated_at', { ascending: false })
-  .limit(50);
-
-const posts = (data ?? []) as BlogPost[];
+// Guides are Git-managed Markdown (src/content/blog). The old blog_posts table is not read.
+const now = Date.now();
+const posts = CONTENT_BLOG_POSTS.map((p) => {
+  const scheduled = p.publication_status === 'published' && Date.parse(p.published_at ?? '') > now;
+  const status = scheduled
+    ? 'Scheduled'
+    : p.publication_status === 'published'
+      ? 'Live'
+      : p.publication_status === 'archived'
+        ? 'Archived'
+        : p.publication_status === 'scheduled'
+          ? 'Scheduled'
+          : 'Draft';
+  const badgeClass =
+    status === 'Live'
+      ? 'bg-[#e6f4ec] text-[#1b6346]'
+      : status === 'Archived'
+        ? 'bg-[#f0ece3] text-[#4b5563]'
+        : 'bg-[#fbf1e1] text-[#8c5a18]';
+  return { ...p, status, badgeClass, live: status === 'Live' };
+});
 ---
 
-<AdminLayout title="Blog CMS" profile={session.profile}>
-  <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">
-    Blog &amp; Guide CMS
-  </h1>
+<AdminLayout title="Blog & Guides" profile={session.profile}>
+  <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">Blog &amp; Guides</h1>
   <p class="mt-1 text-sm text-[var(--color-slate-muted)]">
-    Author original, fact-checked Mumbai & Thane guides in Markdown. Raw HTML is automatically stripped for security.
+    {posts.filter((p) => p.live).length} live guides · managed in Git
   </p>
 
-  <section
-    id="blog-editor-section"
-    data-is-admin={isAdmin ? 'true' : 'false'}
-    class="mt-8 rounded-md border border-[var(--color-sand-border)] bg-white p-6"
-   data-admin-editor>
-    <div class="admin-editor-bar">
-      <h2 id="blog-form-heading" class="font-display text-xl font-semibold text-[var(--color-navy-900)]">
-      Create or Update Article
-    </h2>
-      <button type="button" class="btn-primary !min-h-[42px] !px-4 !text-sm" data-editor-toggle data-open-label="Write article" aria-expanded="false">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-        <span data-toggle-label>Write article</span>
-      </button>
-    </div>
-    <form id="blog-form" aria-labelledby="blog-form-heading" class="mt-5 grid gap-4 sm:grid-cols-2">
-      <input id="blog-editing-id" name="editing_post_id" type="hidden" value="" />
-      <input name="title" type="text" required minlength="5" maxlength="180" placeholder="Article Title *" aria-label="Article title" class="min-h-12 sm:col-span-2" />
-      <select name="category" aria-label="Category" class="min-h-12">
-        {BLOG_CATEGORIES.map((c) => <option value={c}>{c}</option>)}
-      </select>
-      <select name="publication_status" aria-label="Publication status" class="min-h-12">
-        <option value="draft">Draft</option>
-        <option value="scheduled">Scheduled</option>
-        <option value="published">Published</option>
-        <option value="archived">Archived</option>
-      </select>
-      <input name="tags" type="text" placeholder="Tags (comma-separated)" aria-label="Tags" class="min-h-12" />
-      <input name="author_name" type="text" maxlength="120" placeholder="Author Name" aria-label="Author name" class="min-h-12" />
-      <input name="excerpt" type="text" maxlength="500" placeholder="Short summary excerpt" aria-label="Excerpt" class="min-h-12 sm:col-span-2" />
-      <input name="seo_title" type="text" maxlength="120" placeholder="SEO Title (optional)" aria-label="SEO Title" class="min-h-12" />
-      <input name="seo_description" type="text" maxlength="260" placeholder="SEO Meta Description (optional)" aria-label="SEO Meta Description" class="min-h-12" />
-      <textarea name="content" rows="8" required minlength="20" placeholder="Write article in Markdown (## Headings, - lists, **bold**)..." aria-label="Markdown content" class="sm:col-span-2 font-mono text-sm"></textarea>
-      <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
-        <button id="blog-submit-btn" type="submit" class="btn-primary min-h-12">Save Article</button>
-        <button id="blog-cancel-btn" type="button" class="btn-outline hidden min-h-12">Cancel Edit</button>
-        <span id="blog-status" role="status" aria-live="polite" class="text-sm font-medium"></span>
-      </div>
-    </form>
+  <section class="mt-6 rounded-md border border-[var(--color-sand-border)] bg-[#fbfaf7] p-5 text-sm">
+    <h2 class="font-semibold text-[var(--color-navy-900)]">Guides are now managed as Markdown files</h2>
+    <p class="mt-1 text-[var(--color-slate-muted)]">
+      Every guide lives in <code>src/content/blog/&lt;slug&gt;.md</code> in the website's Git repository. They are built into
+      the site, so <strong>/blog/</strong> keeps working even when the database is paused or down. To add or edit a guide,
+      add or change a file there (instructions in <code>src/content/README.md</code>) and publish the change through GitHub.
+    </p>
   </section>
 
-  <section class="mt-8">
-    <h2 id="blog-list-caption" class="mb-4 font-display text-2xl font-semibold text-[var(--color-navy-900)]">
-      Saved Articles ({posts.length})
-    </h2>
-    <div tabindex="0" role="region" aria-labelledby="blog-list-caption" class="table-wrapper">
+  <section class="mt-6">
+    <div tabindex="0" role="region" aria-label="Guides" class="table-wrapper">
       <table class="data-table">
-        <caption class="visually-hidden">Managed blog articles</caption>
+        <caption class="visually-hidden">Markdown guides</caption>
         <thead>
           <tr>
             <th scope="col">Title</th>
             <th scope="col">Category</th>
             <th scope="col">Status</th>
-            <th scope="col">Updated</th>
-            <th scope="col">Actions</th>
+            <th scope="col">Published / updated</th>
+            <th scope="col">File</th>
           </tr>
         </thead>
         <tbody>
-          {posts.length === 0 ? (
-            <tr><td colspan="5" class="text-center text-sm text-[var(--color-slate-muted)]">No database articles saved yet. Public starter guides remain visible as fallback.</td></tr>
-          ) : (
-            posts.map((p) => (
-              <tr>
-                <th scope="row">
-                  <a href={`/blog/${p.slug}/`} target="_blank" class="underline">{p.title}</a>
-                </th>
-                <td data-label="Category">{p.category}</td>
-                <td data-label="Status" class="capitalize">{p.publication_status}</td>
-                <td data-label="Updated">{formatDate(p.updated_at)}</td>
-                <td data-label="Actions" class="whitespace-nowrap">
-                  <button
-                    type="button"
-                    data-edit-post={p.id}
-                    class="mr-2 inline-flex min-h-12 items-center px-2 text-xs font-semibold text-[var(--color-navy-900)] underline"
-                  >
-                    Edit
-                  </button>
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      data-archive-post={p.id}
-                      class="inline-flex min-h-12 items-center px-2 text-xs font-semibold text-[#962b2b] underline"
-                    >
-                      Archive
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))
-          )}
+          {posts.map((p) => (
+            <tr>
+              <th scope="row">
+                {p.live ? (
+                  <a href={`/blog/${p.slug}/`} target="_blank" rel="noopener" class="font-semibold underline">{p.title}</a>
+                ) : (
+                  <span class="font-semibold">{p.title}</span>
+                )}
+              </th>
+              <td>{p.category}</td>
+              <td>
+                <span class={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${p.badgeClass}`}>
+                  {p.status}
+                </span>
+              </td>
+              <td class="text-xs">{formatDate(p.published_at)}{p.updated_at !== p.published_at && ` · ${formatDate(p.updated_at)}`}</td>
+              <td class="text-xs"><code>src/content/blog/{p.slug}.md</code></td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
-    <p id="blog-action-status" role="status" aria-live="polite" class="mt-3 text-sm font-medium"></p>
   </section>
-
-  <script>
-    interface AdminBlogPostRecord {
-      id: string;
-      title: string;
-      category: string;
-      publication_status: string;
-      tags: string[];
-      author_name: string | null;
-      excerpt: string;
-      seo_title: string | null;
-      seo_description: string | null;
-      content: string;
-    }
-
-    const editorSection = document.getElementById('blog-editor-section');
-    const form = document.getElementById('blog-form') as HTMLFormElement | null;
-    const editingIdInput = document.getElementById('blog-editing-id') as HTMLInputElement | null;
-    const formHeading = document.getElementById('blog-form-heading');
-    const submitBtn = document.getElementById('blog-submit-btn') as HTMLButtonElement | null;
-    const cancelBtn = document.getElementById('blog-cancel-btn') as HTMLButtonElement | null;
-    const status = document.getElementById('blog-status');
-    const actionStatus = document.getElementById('blog-action-status');
-
-    function setStatus(el: Element | null, message: string, kind: 'ok' | 'error' | 'neutral') {
-      if (!el) return;
-      el.textContent = message;
-      if (kind === 'ok') el.className = 'text-sm font-medium text-[#1f5f46]';
-      else if (kind === 'error') el.className = 'text-sm font-medium text-[#962b2b]';
-      else el.className = 'text-sm font-medium text-[var(--color-slate-muted)]';
-    }
-
-    function setField(name: string, value: string | null | undefined) {
-      if (!form) return;
-      const el = form.elements.namedItem(name);
-      if (
-        el instanceof HTMLInputElement ||
-        el instanceof HTMLSelectElement ||
-        el instanceof HTMLTextAreaElement
-      ) {
-        el.value = value ?? '';
-      }
-    }
-
-    function exitEditMode() {
-      form?.reset();
-      if (editingIdInput) editingIdInput.value = '';
-      if (formHeading) formHeading.textContent = 'Create or Update Article';
-      if (submitBtn) submitBtn.textContent = 'Save Article';
-      cancelBtn?.classList.add('hidden');
-      setStatus(status, '', 'neutral');
-    }
-
-    cancelBtn?.addEventListener('click', exitEditMode);
-
-    async function enterEditMode(id: string) {
-      setStatus(status, 'Loading article...', 'neutral');
-      try {
-        const res = await fetch(`/api/admin/blog/${encodeURIComponent(id)}/`);
-        const json = (await res.json()) as {
-          ok?: boolean;
-          error?: string;
-          post?: AdminBlogPostRecord;
-        };
-        if (!res.ok || !json.ok || !json.post) {
-          setStatus(status, json.error ?? 'Could not load article.', 'error');
-          return;
-        }
-        const post = json.post;
-        if (editingIdInput) editingIdInput.value = post.id;
-        if (formHeading) formHeading.textContent = 'Edit Article';
-        if (submitBtn) submitBtn.textContent = 'Update Article';
-        cancelBtn?.classList.remove('hidden');
-
-        setField('title', post.title);
-        setField('category', post.category);
-        setField('publication_status', post.publication_status);
-        setField('tags', (post.tags ?? []).join(', '));
-        setField('author_name', post.author_name);
-        setField('excerpt', post.excerpt);
-        setField('seo_title', post.seo_title);
-        setField('seo_description', post.seo_description);
-        setField('content', post.content);
-
-        setStatus(status, `Editing "${post.title}". Update fields and save changes.`, 'neutral');
-        editorSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        const titleInput = form?.elements.namedItem('title');
-        if (titleInput instanceof HTMLInputElement) titleInput.focus();
-      } catch {
-        setStatus(status, 'Network error while loading article.', 'error');
-      }
-    }
-
-    form?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(form);
-      const editingId = String(fd.get('editing_post_id') ?? '').trim();
-
-      const payload: Record<string, unknown> = {
-        title: fd.get('title'),
-        category: fd.get('category'),
-        publication_status: fd.get('publication_status'),
-        tags: String(fd.get('tags') ?? '')
-          .split(',')
-          .map((t) => t.trim())
-          .filter(Boolean),
-        author_name: String(fd.get('author_name') ?? '').trim() || undefined,
-        excerpt: fd.get('excerpt') || '',
-        seo_title: String(fd.get('seo_title') ?? '').trim() || undefined,
-        seo_description: String(fd.get('seo_description') ?? '').trim() || undefined,
-        content: fd.get('content'),
-      };
-      if (!editingId) {
-        payload.robots_index = true;
-      }
-
-      if (submitBtn) submitBtn.disabled = true;
-      setStatus(status, editingId ? 'Updating article...' : 'Saving article...', 'neutral');
-      try {
-        const targetUrl = editingId
-          ? `/api/admin/blog/${encodeURIComponent(editingId)}/`
-          : '/api/admin/blog/';
-        const res = await fetch(targetUrl, {
-          method: editingId ? 'PATCH' : 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const json = (await res.json()) as { ok?: boolean; error?: string };
-        if (!res.ok || !json.ok) {
-          setStatus(status, json.error ?? 'Save failed', 'error');
-          return;
-        }
-        setStatus(
-          status,
-          editingId ? 'Article updated. Refreshing...' : 'Saved. Refreshing...',
-          'ok',
-        );
-        setTimeout(() => window.location.reload(), 600);
-      } catch {
-        setStatus(status, 'Network error while saving article.', 'error');
-      } finally {
-        if (submitBtn) submitBtn.disabled = false;
-      }
-    });
-
-    for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-edit-post]')) {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.editPost;
-        if (id) void enterEditMode(id);
-      });
-    }
-
-    for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-archive-post]')) {
-      btn.addEventListener('click', async () => {
-        const id = btn.dataset.archivePost;
-        if (!id || !window.confirm('Archive this article?')) return;
-        btn.disabled = true;
-        setStatus(actionStatus, 'Archiving article...', 'neutral');
-        try {
-          const res = await fetch(`/api/admin/blog/${encodeURIComponent(id)}/`, {
-            method: 'DELETE',
-          });
-          const json = (await res.json()) as { ok?: boolean; error?: string };
-          if (!res.ok || !json.ok) {
-            setStatus(actionStatus, json.error ?? 'Could not archive article.', 'error');
-            return;
-          }
-          setStatus(actionStatus, 'Article archived. Refreshing...', 'ok');
-          setTimeout(() => window.location.reload(), 400);
-        } catch {
-          setStatus(actionStatus, 'Network error while archiving article.', 'error');
-        } finally {
-          btn.disabled = false;
-        }
-      });
-    }
-  </script>
 </AdminLayout>

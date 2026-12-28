@@ -4,6 +4,7 @@ import {
   calculateMonthlyEmi,
   getDefaultStampDutyPct,
   type BuyerCategory,
+  type StampDutyCity,
 } from '@/lib/calculators';
 import { formatInrPrice } from '@/lib/format';
 
@@ -28,8 +29,9 @@ const defaultPrice =
 const defaultDownPaymentPct = 20;
 const defaultInterestRatePct = 8.6;
 const defaultTenureYears = 20;
+const defaultCity: StampDutyCity = 'mumbai';
 const defaultBuyerCategory: BuyerCategory = 'male';
-const defaultStampDutyPct = getDefaultStampDutyPct(defaultBuyerCategory);
+const defaultStampDutyPct = getDefaultStampDutyPct(defaultBuyerCategory, defaultCity);
 const defaultGstPct = 5;
 const defaultOtherCharges = 0;
 
@@ -44,6 +46,7 @@ const initialEmi = calculateMonthlyEmi({
 
 const initialLanded = calculateMaharashtraLandedCost({
   propertyPriceInr: defaultPrice,
+  city: defaultCity,
   buyerCategory: defaultBuyerCategory,
   isUnderConstruction: initialUnderConstruction,
   stampDutyRatePct: defaultStampDutyPct,
@@ -257,15 +260,25 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
           Rates remain editable below so you can match current Maharashtra circulars or builder demand schedules.
         </p>
 
-        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        <div class="mt-4 grid gap-4 sm:grid-cols-3">
+          <div class="flex flex-col gap-1.5">
+            <label for={`${uid}-city`} class="text-sm font-semibold text-[var(--color-navy-900)]">
+              Municipal Limits
+            </label>
+            <select id={`${uid}-city`} data-calc-input="city" class="w-full">
+              <option value="mumbai" selected>Mumbai (BMC)</option>
+              <option value="thane">Thane (TMC · +1% LBT)</option>
+            </select>
+          </div>
+
           <div class="flex flex-col gap-1.5">
             <label for={`${uid}-buyer-cat`} class="text-sm font-semibold text-[var(--color-navy-900)]">
               Buyer Category
             </label>
             <select id={`${uid}-buyer-cat`} data-calc-input="buyerCategory" class="w-full">
               <option value="male" selected>Male Buyer (6% default)</option>
-              <option value="female">Female Buyer (5% default)</option>
-              <option value="joint">Joint Ownership (5.5% default)</option>
+              <option value="female">Female Sole / All-Female (5%)</option>
+              <option value="joint">Joint Male + Female (6%)</option>
             </select>
           </div>
 
@@ -290,10 +303,13 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
               hidden
               class="inline-flex min-h-[48px] items-center self-start px-1 text-xs font-semibold text-[var(--color-gold-600)] underline underline-offset-2 hover:text-[var(--color-navy-900)]"
             >
-              Reset to category default
+              Reset to city &amp; category default
             </button>
           </div>
         </div>
+        <p class="mt-2 text-xs text-[var(--color-slate-muted)]">
+          Under IGR Maharashtra rules, the 1% women’s rebate applies only when all buyers on the agreement are female. Male + female joint purchases attract the standard rate (6% Mumbai, 7% Thane).
+        </p>
 
         <div class="mt-4 grid gap-4 sm:grid-cols-2 sm:items-start">
           <div class="flex flex-col gap-1.5">
@@ -518,6 +534,7 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
     calculateMonthlyEmi,
     getDefaultStampDutyPct,
     type BuyerCategory,
+    type StampDutyCity,
   } from '@/lib/calculators';
   import { formatInrPrice } from '@/lib/format';
 
@@ -544,6 +561,7 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
     const rateRange = widget.querySelector<HTMLInputElement>('[data-calc-range="interestRatePct"]');
     const tenureInput = widget.querySelector<HTMLInputElement>('[data-calc-input="tenureYears"]');
     const tenureRange = widget.querySelector<HTMLInputElement>('[data-calc-range="tenureYears"]');
+    const citySelect = widget.querySelector<HTMLSelectElement>('[data-calc-input="city"]');
     const buyerCatSelect = widget.querySelector<HTMLSelectElement>('[data-calc-input="buyerCategory"]');
     const stampInput = widget.querySelector<HTMLInputElement>('[data-calc-input="stampDutyPct"]');
     const resetStampBtn = widget.querySelector<HTMLButtonElement>('[data-calc-reset-stamp]');
@@ -562,15 +580,29 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
 
     let stampDutyOverridden = false;
 
+    const getCity = (): StampDutyCity => (citySelect?.value === 'thane' ? 'thane' : 'mumbai');
+
     const getBuyerCategory = (): BuyerCategory => {
       const val = buyerCatSelect?.value;
       if (val === 'female' || val === 'joint' || val === 'male') return val;
       return 'male';
     };
 
-    const syncResetButton = (category: BuyerCategory, currentPct: number) => {
+    const syncBuyerOptionLabels = (city: StampDutyCity) => {
+      if (!buyerCatSelect) return;
+      const maleRate = getDefaultStampDutyPct('male', city);
+      const femaleRate = getDefaultStampDutyPct('female', city);
+      const jointRate = getDefaultStampDutyPct('joint', city);
+      for (const option of buyerCatSelect.options) {
+        if (option.value === 'male') option.textContent = `Male Buyer (${maleRate}% default)`;
+        else if (option.value === 'female') option.textContent = `Female Sole / All-Female (${femaleRate}%)`;
+        else if (option.value === 'joint') option.textContent = `Joint Male + Female (${jointRate}%)`;
+      }
+    };
+
+    const syncResetButton = (city: StampDutyCity, category: BuyerCategory, currentPct: number) => {
       if (!resetStampBtn) return;
-      const defaultPct = getDefaultStampDutyPct(category);
+      const defaultPct = getDefaultStampDutyPct(category, city);
       resetStampBtn.hidden = !stampDutyOverridden || Math.abs(currentPct - defaultPct) < 0.001;
     };
 
@@ -587,9 +619,11 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
       const downPct = clamp(parseNonNegative(downPctInput?.value ?? '0'), 0, 100);
       const ratePct = parseNonNegative(rateInput?.value ?? '0');
       const tenureYears = parseNonNegative(tenureInput?.value ?? '0');
+      const city = getCity();
       const buyerCategory = getBuyerCategory();
+      syncBuyerOptionLabels(city);
       const stampDutyPct = parseNonNegative(
-        stampInput?.value ?? String(getDefaultStampDutyPct(buyerCategory)),
+        stampInput?.value ?? String(getDefaultStampDutyPct(buyerCategory, city)),
       );
       const isUnderConstruction = Boolean(underConstCheckbox?.checked);
       const gstPct = parseNonNegative(gstInput?.value ?? '5');
@@ -606,6 +640,7 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
 
       const landed = calculateMaharashtraLandedCost({
         propertyPriceInr: price,
+        city,
         buyerCategory,
         isUnderConstruction,
         stampDutyRatePct: stampDutyPct,
@@ -625,7 +660,7 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
           : '0% applied for ready-to-move / OC-received resale.';
       }
 
-      syncResetButton(buyerCategory, stampDutyPct);
+      syncResetButton(city, buyerCategory, stampDutyPct);
 
       setOut('monthlyEmi', formatExact(emi.monthlyEmi));
       setOut('loanCompact', formatInrPrice(emi.principalInr));
@@ -676,12 +711,15 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
     bindPairedControl(rateInput, rateRange);
     bindPairedControl(tenureInput, tenureRange);
 
-    buyerCatSelect?.addEventListener('change', () => {
+    const syncDefaultRate = () => {
       if (!stampDutyOverridden && stampInput) {
-        stampInput.value = String(getDefaultStampDutyPct(getBuyerCategory()));
+        stampInput.value = String(getDefaultStampDutyPct(getBuyerCategory(), getCity()));
       }
       recalculate();
-    });
+    };
+
+    citySelect?.addEventListener('change', syncDefaultRate);
+    buyerCatSelect?.addEventListener('change', syncDefaultRate);
 
     stampInput?.addEventListener('input', () => {
       stampDutyOverridden = true;
@@ -691,7 +729,7 @@ const sliderPriceVal = Math.min(sliderPriceMax, Math.max(sliderPriceMin, default
     resetStampBtn?.addEventListener('click', () => {
       stampDutyOverridden = false;
       if (stampInput) {
-        stampInput.value = String(getDefaultStampDutyPct(getBuyerCategory()));
+        stampInput.value = String(getDefaultStampDutyPct(getBuyerCategory(), getCity()));
       }
       recalculate();
     });

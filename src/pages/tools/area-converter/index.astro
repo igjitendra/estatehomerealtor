@@ -1,0 +1,140 @@
+---
+import MoneyField from '@/components/tools/MoneyField.astro';
+import ToolPage from '@/components/tools/ToolPage.astro';
+import { getTool } from '@/config/tools';
+import { AREA_UNITS } from '@/lib/tools/area';
+import type { FaqItem } from '@/types/database';
+
+const tool = getTool('area-converter');
+const faqs: FaqItem[] = [
+  {
+    question: 'How many square feet are in 1 square metre?',
+    answer: '1 square metre = 10.7639 square feet. To convert sq m to sq ft, multiply by 10.7639. To convert sq ft to sq m, divide by 10.7639.',
+  },
+  {
+    question: 'How many square feet are in 1 guntha?',
+    answer: '1 guntha = 1,089 square feet (121 square yards, about 101.17 square metres). 40 guntha make 1 acre. Guntha is widely used for land in Maharashtra.',
+  },
+  {
+    question: 'How many square feet are in 1 acre?',
+    answer: '1 acre = 43,560 square feet = 4,046.86 square metres = 40 guntha. 1 hectare is about 2.47 acres.',
+  },
+  {
+    question: 'Which unit is used in a MahaRERA flat agreement?',
+    answer:
+      'Under RERA, flats are sold on carpet area, and agreements state it in square metres (often with square feet alongside). Use this converter to check the sq ft figure a broker quotes against the sq m figure in the agreement.',
+  },
+  {
+    question: 'Is the conversion the same for carpet and built-up area?',
+    answer:
+      'The unit conversion is the same, but carpet area and built-up area are different measurements of the flat. Built-up area is usually 10–20% more than carpet area. Always compare like with like.',
+  },
+];
+const units = AREA_UNITS.map((u) => ({ id: u.id, label: u.label, short: u.short }));
+const quick = [
+  ['1 sq m', '10.764 sq ft'],
+  ['1 sq yd (gaj)', '9 sq ft'],
+  ['1 guntha', '1,089 sq ft'],
+  ['1 acre', '40 guntha / 43,560 sq ft'],
+  ['1 hectare', '2.471 acre / 1,07,639 sq ft'],
+  ['100 sq m', '1,076.39 sq ft'],
+];
+---
+
+<ToolPage
+  tool={tool}
+  metaTitle="Area Converter – Sq Ft to Sq M, Guntha, Acre, Hectare (Free)"
+  metaDescription="Convert square feet, square metres, square yards, guntha, acre and hectare instantly. Free land and flat area converter with exact factors used in Maharashtra property papers."
+  eyebrow="Free tool · Everyone"
+  heading={"Area converter: sq\u00a0ft, sq\u00a0m, guntha, acre"}
+  intro="Type an area in any unit and see it in every other unit at once. Exact conversion factors, handy for flat agreements and land records in Maharashtra."
+  faqs={faqs}
+>
+  <div class="tool-grid">
+    <form class="tool-panel" onsubmit="return false" aria-label="Area to convert">
+      <div class="tool-panel-head">
+        <h2>Convert area</h2>
+        <button type="button" class="tool-link-btn" data-tool-reset>↺ Reset</button>
+      </div>
+      <div class="tool-step">
+        <MoneyField
+          name="value"
+          label="Area"
+          kind="number"
+          value={1000}
+          chips={[{ label: '500', value: 500 }, { label: '1,000', value: 1000 }, { label: '1', value: 1 }, { label: '10', value: 10 }]}
+        />
+        <div class="tool-field" data-field="unit" data-kind="select">
+          <div class="tool-field-head"><label for="f-unit">From unit</label></div>
+          <div class="tool-input-wrap">
+            <select id="f-unit" name="unit">
+              {units.map((u) => <option value={u.id} selected={u.id === 'sqft'}>{u.label} ({u.short})</option>)}
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="tool-step">
+        <p class="tool-step-title">Quick reference</p>
+        <div class="tool-table-wrap">
+          <table class="tool-table">
+            <tbody>
+              {quick.map(([a, b]) => <tr><th scope="row">{a}</th><td>{b}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </form>
+
+    <aside class="tool-result" data-result-card aria-live="polite" aria-label="Converted values">
+      <p class="tool-result-label">Equals</p>
+      <strong class="tool-result-big" data-out="headline">—</strong>
+      <p class="tool-result-sub" data-out="headlineSub">—</p>
+      <div class="tool-units">
+        {units.map((u) => (
+          <div class="tool-unit" data-unit-row={u.id}>
+            <span>{u.label}</span>
+            <div class="flex items-center gap-2">
+              <strong data-out={`u-${u.id}`}>—</strong>
+              <button type="button" data-copy={u.id} aria-label={`Copy value in ${u.label}`}>Copy</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </aside>
+  </div>
+</ToolPage>
+
+<script>
+  import { AREA_UNITS, convertArea, formatAreaValue, isAreaUnit } from '@/lib/tools/area';
+  import { initTool } from '@/lib/tools/ui';
+
+  const root = document.querySelector<HTMLElement>('[data-tool-root]');
+  if (root) {
+    let latest: Record<string, number> = {};
+    initTool(root, (v, t) => {
+      const unit = isAreaUnit(String(v.unit)) ? (String(v.unit) as Parameters<typeof convertArea>[1]) : 'sqft';
+      const value = Number(v.value);
+      const all = convertArea(value, unit);
+      latest = all;
+      for (const u of AREA_UNITS) {
+        t.out(`u-${u.id}`, formatAreaValue(all[u.id]));
+        root.querySelector(`[data-unit-row="${u.id}"]`)?.classList.toggle('is-source', u.id === unit);
+      }
+      const target = unit === 'sqft' ? 'sqm' : 'sqft';
+      const from = AREA_UNITS.find((u) => u.id === unit)!;
+      const to = AREA_UNITS.find((u) => u.id === target)!;
+      t.out('headline', `${formatAreaValue(all[target])} ${to.short}`);
+      t.out('headlineSub', `${formatAreaValue(value)} ${from.short} in every unit below`);
+    });
+    root.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-copy]');
+      if (!btn || !navigator.clipboard) return;
+      const n = latest[btn.dataset.copy!];
+      if (n === undefined) return;
+      navigator.clipboard.writeText(String(Number(n.toFixed(4)))).then(() => {
+        btn.textContent = 'Copied';
+        setTimeout(() => (btn.textContent = 'Copy'), 1500);
+      });
+    });
+  }
+</script>

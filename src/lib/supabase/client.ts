@@ -29,6 +29,47 @@ export function isSupabaseConfigured(): boolean {
 /**
  * Public read-only anon client (respects RLS strictly).
  */
+/** Public pages must not hang if Supabase is paused or slow: give up and use fallbacks. */
+export const PUBLIC_QUERY_TIMEOUT_MS = 4000;
+/** After a failure, skip the database for this long so one page doesn't wait on every query. */
+export const PUBLIC_CIRCUIT_OPEN_MS = 30_000;
+
+let publicDbDownUntil = 0;
+
+export function isPublicDbCircuitOpen(now = Date.now()): boolean {
+  return now < publicDbDownUntil;
+}
+
+export function resetPublicDbCircuit(): void {
+  publicDbDownUntil = 0;
+}
+
+/**
+ * fetch with a hard timeout and a small circuit breaker (per Worker isolate).
+ * Network errors, timeouts and 5xx answers (paused project, outage) open the circuit;
+ * while open, calls fail instantly and the caller serves its built-in fallback content.
+ */
+export function fetchWithTimeout(timeoutMs: number, baseFetch: typeof fetch = fetch): typeof fetch {
+  return async (input, init) => {
+    if (isPublicDbCircuitOpen()) {
+      throw new Error('Supabase temporarily unavailable (circuit open)');
+    }
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const signal = init?.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal;
+    try {
+      const res = await baseFetch(input, { ...init, signal });
+      if (res.status >= 500) publicDbDownUntil = Date.now() + PUBLIC_CIRCUIT_OPEN_MS;
+      return res;
+    } catch (err) {
+      // Do not trip the isolate-wide circuit breaker when the caller cancelled its own request.
+      if (!init?.signal?.aborted) {
+        publicDbDownUntil = Date.now() + PUBLIC_CIRCUIT_OPEN_MS;
+      }
+      throw err;
+    }
+  };
+}
+
 export function createPublicSupabaseClient(): SupabaseClient | null {
   const { url, anonKey } = getSupabaseEnv();
   if (!url || !anonKey) return null;
@@ -37,6 +78,9 @@ export function createPublicSupabaseClient(): SupabaseClient | null {
       persistSession: false,
       autoRefreshToken: false,
     },
+    // No automatic retries on public pages: fall back fast instead of waiting.
+    db: { retry: false },
+    global: { fetch: fetchWithTimeout(PUBLIC_QUERY_TIMEOUT_MS) },
   });
 }
 

@@ -1,0 +1,85 @@
+---
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import ToolIcon from '@/components/tools/ToolIcon.astro';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import { EMI_CALCULATOR_TOOL, TOOLS, TOOLS_LAST_CHECKED } from '@/config/tools';
+import { formatDate } from '@/lib/format';
+import { buildCanonicalUrl } from '@/lib/seo/metadata';
+import { fetchSiteConfig } from '@/lib/supabase/queries';
+
+const config = await fetchSiteConfig(Astro.request.url);
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Free Tools', path: '/tools/' },
+];
+const cards = [
+  ...TOOLS.map((t) => ({ path: t.path, title: t.title.split(' – ')[0]!, summary: t.summary, audience: t.audience, icon: t.icon })),
+  { path: EMI_CALCULATOR_TOOL.path, title: EMI_CALCULATOR_TOOL.title, summary: EMI_CALCULATOR_TOOL.summary, audience: EMI_CALCULATOR_TOOL.audience, icon: EMI_CALCULATOR_TOOL.icon },
+];
+const listJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Free property tools',
+  itemListElement: cards.map((c, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: c.title,
+    url: buildCanonicalUrl(config.siteUrl, c.path),
+  })),
+};
+---
+
+<PublicLayout
+  meta={{
+    title: 'Free Property Tools – Loan Eligibility, Budget, Capital Gains, TDS & Area Converter',
+    description:
+      'Free real estate calculators for Mumbai and Thane home buyers and sellers: home loan eligibility, affordability, stamp duty, capital gains tax, TDS on property and area conversion. No sign-up.',
+    canonicalPath: '/tools/',
+  }}
+  breadcrumbs={breadcrumbs}
+  jsonLd={[listJsonLd]}
+>
+  <section class="tool-hero">
+    <div class="container-site">
+      <p class="tool-hero-eyebrow"><ToolIcon name="calculator" size={16} /> Free tools</p>
+      <h1 class="tool-hero-title">Property calculators that do the maths for you</h1>
+      <p class="tool-hero-intro">
+        Plan your loan, budget and taxes before you talk to a bank, builder or buyer. Built on official RBI, IGR Maharashtra and Income Tax rules.
+      </p>
+      <ul class="tool-trust" aria-label="About these tools">
+        <li>100% free</li>
+        <li>No sign-up</li>
+        <li>Nothing is saved</li>
+        <li>Rules checked {formatDate(TOOLS_LAST_CHECKED)}</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="container-site pb-16 pt-6 sm:pt-8">
+    <Breadcrumbs items={breadcrumbs} />
+    <div class="tool-related is-hub mt-6">
+      {cards.map((c) => (
+        <a href={c.path} class="tool-hub-card">
+          <div class="flex items-center justify-between gap-3">
+            <span class="tool-icon-badge"><ToolIcon name={c.icon} /></span>
+            <span class="tool-audience">For {c.audience.toLowerCase()}</span>
+          </div>
+          <h2>{c.title}</h2>
+          <p>{c.summary}</p>
+          <span class="tool-hub-go">Open tool →</span>
+        </a>
+      ))}
+    </div>
+
+    <section class="tool-cta mt-12">
+      <div>
+        <h2>Numbers done? Let’s find the right home.</h2>
+        <p>Tell us your budget and preferred areas in Thane and the Central Suburbs. We’ll share options that fit.</p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <a href="/property-requirement/" class="btn-gold">Share your requirement</a>
+        <a href="/contact/" class="btn-outline-light">Contact us</a>
+      </div>
+    </section>
+  </div>
+</PublicLayout>

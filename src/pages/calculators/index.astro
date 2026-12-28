@@ -3,10 +3,7 @@ import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
 import CalculatorWidget from '@/components/calculators/CalculatorWidget.astro';
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import { buildFaqJsonLd } from '@/lib/seo/metadata';
-import { fetchSiteConfig } from '@/lib/supabase/queries';
 import type { FaqItem } from '@/types/database';
-
-const config = await fetchSiteConfig(Astro.request.url);
 
 const breadcrumbs = [
   { name: 'Home', path: '/' },
@@ -15,9 +12,9 @@ const breadcrumbs = [
 
 const faqs: FaqItem[] = [
   {
-    question: 'How does Maharashtra stamp duty differ for male, female, and joint buyers?',
+    question: 'How does Maharashtra stamp duty differ between Mumbai and Thane, and for joint buyers?',
     answer:
-      'Maharashtra generally applies a base stamp duty percentage (commonly 6% in Mumbai) with a concession option for women homebuyers on qualifying residential properties, subject to state notification conditions and lock-in or cap rules. Keep the stamp duty percentage editable above to reflect your exact agreement structure.',
+      'In Mumbai (BMC limits), standard stamp duty is 6% (5% base + 1% Metro Cess) for male or male-plus-female joint buyers, and 5% when every purchaser on the agreement is female. In Thane (TMC limits), an extra 1% Local Body Tax applies, making rates 7% standard and 6% for sole or all-female buyers. Use the municipal limit selector above or keep the percentage editable.',
   },
   {
     question: 'Why is the Maharashtra property registration fee capped at ₹30,000?',
@@ -39,9 +36,9 @@ const faqs: FaqItem[] = [
 
 <PublicLayout
   meta={{
-    title: `Home Loan EMI & Maharashtra Landed Cost Calculator | ${config.siteName}`,
+    title: 'EMI & Stamp Duty Calculator — Mumbai & Thane',
     description:
-      'Estimate monthly home loan EMI, Maharashtra stamp duty, ₹30,000-capped registration fee, applicable GST, and total landed property budget for Mumbai’s Central Suburbs & Thane.',
+      'Calculate home loan EMI, Mumbai (6%/5%) vs Thane (7%/6%) stamp duty, ₹30,000-capped registration fee, and GST for your landed property budget.',
     canonicalPath: '/calculators/',
   }}
   breadcrumbs={breadcrumbs}
@@ -90,6 +87,16 @@ const faqs: FaqItem[] = [
             </p>
           </article>
         ))}
+      </div>
+
+      <div class="mt-8 flex flex-wrap gap-3 text-sm">
+        <a href="/blog/thane-vs-mumbai-stamp-duty-registration-charges/" class="font-semibold text-[var(--color-navy-900)] underline underline-offset-4 hover:text-[var(--color-gold-600)]">
+          Read: Thane vs Mumbai Stamp Duty &amp; IGR Rules
+        </a>
+        <span aria-hidden="true" class="text-[var(--color-sand-border)]">·</span>
+        <a href="/blog/maharera-project-verification-guide/" class="font-semibold text-[var(--color-navy-900)] underline underline-offset-4 hover:text-[var(--color-gold-600)]">
+          Read: MahaRERA Project Verification Guide
+        </a>
       </div>
 
       <div class="mt-10 flex flex-col items-start justify-between gap-5 rounded-xl border border-[var(--color-sand-border)] bg-[var(--color-sand)] p-6 sm:flex-row sm:items-center sm:p-8">

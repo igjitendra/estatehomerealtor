@@ -36,6 +36,16 @@ describe('service area: Mumbai’s Central Suburbs & Thane', () => {
     expect(Object.values(LEGACY_BLOG_SLUG_REDIRECTS)).toContain('resale-vs-new-builder-project-mumbai-thane');
   });
 
+  it('puts Thane & New Thane under Maharashtra (not Mumbai) in areaServed JSON-LD', () => {
+    const node = buildOrganizationJsonLd(getBusinessConfig({ business_name: 'Test Desk' }))!;
+    const areas = node.areaServed as Array<{ '@type': string; name: string }>;
+    expect(areas.some((a) => a['@type'] === 'City' && a.name === 'Thane')).toBe(true);
+    expect(areas.some((a) => a.name === 'Thane, Maharashtra')).toBe(true);
+    expect(areas.some((a) => a.name === 'New Thane, Maharashtra')).toBe(true);
+    expect(areas.some((a) => a.name === 'Thane, Mumbai')).toBe(false);
+    expect(areas.some((a) => a.name === 'New Thane, Mumbai')).toBe(false);
+  });
+
   it('does not repeat the location in general WhatsApp messages', () => {
     const msg = buildGeneralWhatsAppMessage('buying property in Mumbai’s Central Suburbs & Thane');
     expect(msg.match(/Central Suburbs/g)).toHaveLength(1);

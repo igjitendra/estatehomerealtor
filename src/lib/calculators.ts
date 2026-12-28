@@ -1,4 +1,5 @@
 export type BuyerCategory = 'male' | 'female' | 'joint';
+export type StampDutyCity = 'mumbai' | 'thane';
 
 export interface EmiInput {
   principalInr: number;
@@ -15,6 +16,7 @@ export interface EmiResult {
 
 export interface LandedCostInput {
   propertyPriceInr: number;
+  city?: StampDutyCity;
   buyerCategory: BuyerCategory;
   isUnderConstruction: boolean;
   stampDutyRatePct?: number;
@@ -33,10 +35,19 @@ export interface LandedCostResult {
   totalEstimatedCostInr: number;
 }
 
-const STAMP_DUTY_DEFAULTS: Record<BuyerCategory, number> = {
-  male: 6,
-  female: 5,
-  joint: 5.5,
+// Official IGR Maharashtra rates (Metro Cess 1% included; TMC adds 1% LBT/local surcharge).
+// Under the March 31, 2021 GR, the 1% women's rebate applies ONLY when all purchasers are female.
+const STAMP_DUTY_DEFAULTS: Record<StampDutyCity, Record<BuyerCategory, number>> = {
+  mumbai: {
+    male: 6,
+    female: 5,
+    joint: 6,
+  },
+  thane: {
+    male: 7,
+    female: 6,
+    joint: 7,
+  },
 };
 
 const REGISTRATION_RATE = 0.01;
@@ -48,10 +59,13 @@ function clampNonNegative(value: number): number {
 }
 
 /**
- * Return the default Maharashtra stamp duty percentage for a buyer category.
+ * Return the default Maharashtra stamp duty percentage for a buyer category and municipal limit.
  */
-export function getDefaultStampDutyPct(buyerCategory: BuyerCategory): number {
-  return STAMP_DUTY_DEFAULTS[buyerCategory];
+export function getDefaultStampDutyPct(
+  buyerCategory: BuyerCategory,
+  city: StampDutyCity = 'mumbai',
+): number {
+  return STAMP_DUTY_DEFAULTS[city][buyerCategory];
 }
 
 /**
@@ -108,7 +122,7 @@ export function calculateMaharashtraLandedCost(input: LandedCostInput): LandedCo
   const stampDutyRatePct =
     input.stampDutyRatePct !== undefined
       ? clampNonNegative(input.stampDutyRatePct)
-      : getDefaultStampDutyPct(input.buyerCategory);
+      : getDefaultStampDutyPct(input.buyerCategory, input.city ?? 'mumbai');
   const gstRatePct = input.isUnderConstruction
     ? clampNonNegative(input.gstRatePct ?? DEFAULT_UNDER_CONSTRUCTION_GST_PCT)
     : 0;

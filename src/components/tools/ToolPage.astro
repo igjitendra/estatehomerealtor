@@ -1,0 +1,132 @@
+---
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import ToolIcon from '@/components/tools/ToolIcon.astro';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import { EMI_CALCULATOR_TOOL, TOOLS, TOOLS_LAST_CHECKED, type ToolInfo } from '@/config/tools';
+import { formatDate } from '@/lib/format';
+import { buildWhatsAppUrl, normalizeWhatsAppDigits } from '@/lib/integrations/whatsapp';
+import { buildCanonicalUrl, buildFaqJsonLd } from '@/lib/seo/metadata';
+import { fetchSiteConfig } from '@/lib/supabase/queries';
+import type { FaqItem } from '@/types/database';
+
+interface Props {
+  tool: ToolInfo;
+  metaTitle: string;
+  metaDescription: string;
+  eyebrow: string;
+  heading: string;
+  intro: string;
+  faqs: FaqItem[];
+}
+
+const { tool, metaTitle, metaDescription, eyebrow, heading, intro, faqs } = Astro.props;
+const config = await fetchSiteConfig(Astro.request.url);
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Free Tools', path: '/tools/' },
+  { name: tool.shortTitle, path: tool.path },
+];
+const related = [...TOOLS.filter((t) => t.slug !== tool.slug), EMI_CALCULATOR_TOOL].slice(0, 4);
+const waDigits = normalizeWhatsAppDigits(config.whatsappNumber);
+const waDefault = buildWhatsAppUrl(config.whatsappNumber, `Hi, I used the ${tool.shortTitle} tool on your website and would like some help.`);
+const appJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: tool.title,
+  url: buildCanonicalUrl(config.siteUrl, tool.path),
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Any',
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+  provider: { '@type': 'RealEstateAgent', name: config.siteName, url: config.siteUrl },
+};
+---
+
+<PublicLayout
+  meta={{ title: metaTitle, description: metaDescription, canonicalPath: tool.path }}
+  breadcrumbs={breadcrumbs}
+  jsonLd={[appJsonLd, buildFaqJsonLd(faqs)]}
+>
+  <section class="tool-hero">
+    <div class="container-site">
+      <p class="tool-hero-eyebrow"><ToolIcon name={tool.icon} size={16} /> {eyebrow}</p>
+      <h1 class="tool-hero-title">{heading}</h1>
+      <p class="tool-hero-intro">{intro}</p>
+      <ul class="tool-trust" aria-label="About this tool">
+        <li>100% free</li>
+        <li>No sign-up</li>
+        <li>Nothing is saved — runs in your browser</li>
+        <li>Rules checked {formatDate(TOOLS_LAST_CHECKED)}</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="container-site pb-16 pt-6 sm:pt-8">
+    <Breadcrumbs items={breadcrumbs} />
+    <div data-tool-root data-tool={tool.slug} data-wa-digits={waDigits ?? ''}>
+      <slot />
+    </div>
+
+    <slot name="explainer" />
+
+    {faqs.length > 0 && (
+      <section aria-labelledby="tool-faq-title" class="mt-14">
+        <p class="eyebrow">Questions</p>
+        <h2 id="tool-faq-title" class="mt-2 font-display text-2xl font-semibold text-[var(--color-navy-900)] sm:text-3xl">
+          Frequently asked questions
+        </h2>
+        <div class="tool-faq mt-6">
+          {faqs.map((f) => (
+            <details>
+              <summary>{f.question}</summary>
+              <p>{f.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="tool-sources mt-10" aria-labelledby="tool-sources-title">
+      <h2 id="tool-sources-title">Sources &amp; disclaimer</h2>
+      <p>
+        Figures are estimates for planning only, not financial, tax or legal advice. Rules last checked on
+        {' '}{formatDate(TOOLS_LAST_CHECKED)}. Confirm with your bank, CA or the official portal before you act.
+      </p>
+      {tool.sources.length > 0 && (
+        <ul>
+          {tool.sources.map((s) => (
+            <li><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label} ↗</a></li>
+          ))}
+        </ul>
+      )}
+    </section>
+
+    <section class="tool-cta mt-10">
+      <div>
+        <h2>Want a second opinion on your numbers?</h2>
+        <p>Share your result with {config.ownerName} on WhatsApp. We’ll shortlist homes in Thane and the Central Suburbs that fit it.</p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        {waDefault && (
+          <a href={waDefault} data-tool-wa target="_blank" rel="noopener noreferrer" class="btn-gold">Discuss on WhatsApp</a>
+        )}
+        <a href="/property-requirement/" class="btn-outline-light">Share your requirement</a>
+      </div>
+    </section>
+
+    <section class="mt-14" aria-labelledby="more-tools-title">
+      <h2 id="more-tools-title" class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">More free tools</h2>
+      <div class="tool-related mt-5">
+        {related.map((t) => (
+          <a href={t.path} class="tool-related-card">
+            <span class="tool-icon-badge"><ToolIcon name={t.icon} /></span>
+            <span>
+              <strong>{t.shortTitle}</strong>
+              <span>{t.summary}</span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</PublicLayout>

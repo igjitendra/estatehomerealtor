@@ -6,7 +6,7 @@ import LocalityCard from '@/components/locality/LocalityCard.astro';
 import LeadForm from '@/components/forms/LeadForm.astro';
 import RecentlyViewed from '@/components/property/RecentlyViewed.astro';
 import MahaReraBlock from '@/components/property/MahaReraBlock.astro';
-import { OWNER_PORTRAIT_URL } from '@/config/site';
+import { formatFullOfficeAddress, getPhoneNumbers, OWNER_PORTRAIT_URL, toTelHref } from '@/config/site';
 import { GOOGLE_BUSINESS_PROFILE_URL, GOOGLE_REVIEWS, GOOGLE_WRITE_REVIEW_URL } from '@/config/testimonials';
 import { listPermittedDevelopers } from '@/config/developers';
 import {
@@ -64,17 +64,18 @@ const waUrl = buildWhatsAppUrl(
   config.whatsappNumber,
   buildGeneralWhatsAppMessage('buying property in Mumbai’s Central Suburbs & Thane'),
 );
-const telHref = config.phone ? `tel:${config.phone.replace(/\s+/g, '')}` : null;
+const phones = getPhoneNumbers(config);
+const fullOfficeAddress = formatFullOfficeAddress(config);
 
 const homeFaqs = [
   {
     question: 'Which areas does Estate Home Realtor cover?',
     answer:
-      'We focus on Mumbai’s Central Suburbs & Thane: Thane, New Thane, Mulund, Bhandup, Kanjurmarg, Vikhroli, Powai and Chembur. Our office is in Mulund East.',
+      'We focus on Mumbai’s Central Suburbs & Thane: Thane, New Thane, Mulund, Bhandup, Kanjurmarg, Vikhroli, Powai and Chembur. Our office is in Jogeshwari West, Mumbai.',
   },
   {
     question: 'How can I contact the owner directly?',
-    answer: `You can reach ${config.ownerName} directly at ${config.phone ?? 'our phone desk'}, on WhatsApp, or via ${config.email ?? 'our contact form'}.`,
+    answer: `You can reach ${config.ownerName} directly at ${phones.length > 0 ? phones.join(' or ') : 'our phone desk'}, on WhatsApp, or via ${config.email ?? 'our contact form'}.`,
   },
   {
     question: 'Are you a channel partner for builder projects?',
@@ -190,7 +191,7 @@ const buyingSteps = [
       <div class="max-w-2xl lg:max-w-3xl">
         <p class="flex items-center gap-2.5 text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-gold-400)] sm:text-xs sm:tracking-[0.2em]">
           <span class="hidden h-px w-8 bg-[var(--color-gold-400)] sm:inline-block" aria-hidden="true"></span>
-          {config.siteName} · Mulund East, Mumbai
+          {config.siteName} · Jogeshwari West, Mumbai
         </p>
 
         <h1 class="hero-heading mt-4 text-white">
@@ -568,11 +569,16 @@ const buyingSteps = [
             <li class="flex gap-2.5"><span class="text-[var(--color-gold-400)]" aria-hidden="true">✓</span> Independent lawyer & CA checks encouraged</li>
           </ul>
           <div class="mt-7 flex flex-wrap gap-3">
-            {telHref && config.phone && (
-              <a href={telHref} data-track="phone_click" data-track-label="owner_card" class="btn-gold !min-h-[44px] !text-sm">
-                {config.phone}
+            {phones.map((num, idx) => (
+              <a
+                href={toTelHref(num)}
+                data-track="phone_click"
+                data-track-label={idx === 0 ? 'owner_card' : 'owner_card_secondary'}
+                class="btn-gold !min-h-[44px] !text-sm"
+              >
+                {num}
               </a>
-            )}
+            ))}
             <a href="/about/" class="btn-outline-light !min-h-[44px] !text-sm">About Us</a>
           </div>
           </div>
@@ -620,7 +626,16 @@ const buyingSteps = [
         </div>
         <div class="mt-8 flex flex-wrap gap-3">
           <a href="/sell/" class="btn-primary">Sell Your Property</a>
-          {telHref && <a href={telHref} class="btn-outline">Call Owner Desk</a>}
+          {phones[0] && (
+            <a
+              href={toTelHref(phones[0])}
+              data-track="phone_click"
+              data-track-label="seller_card"
+              class="btn-outline"
+            >
+              Call Owner Desk
+            </a>
+          )}
         </div>
       </div>
 
@@ -837,13 +852,25 @@ const buyingSteps = [
               <dt class="text-xs uppercase tracking-wider text-[var(--color-gold-400)]">Owner</dt>
               <dd class="mt-0.5 font-semibold text-white">{config.ownerName}</dd>
             </div>
-            {config.phone && telHref && (
+            {phones.length > 0 && (
               <div>
-                <dt class="text-xs uppercase tracking-wider text-[var(--color-gold-400)]">Phone / WhatsApp</dt>
-                <dd class="mt-0.5">
-                  <a href={telHref} data-track="phone_click" data-track-label="final_cta" class="text-lg font-semibold text-white no-underline hover:text-[var(--color-gold-400)]">
-                    {config.phone}
-                  </a>
+                <dt class="text-xs uppercase tracking-wider text-[var(--color-gold-400)]">Phone</dt>
+                <dd class="mt-1 flex flex-col gap-1">
+                  {phones.map((num, idx) => (
+                    <a
+                      href={toTelHref(num)}
+                      data-track="phone_click"
+                      data-track-label={idx === 0 ? 'final_cta' : 'final_cta_secondary'}
+                      class="text-lg font-semibold text-white no-underline hover:text-[var(--color-gold-400)]"
+                    >
+                      {num}
+                    </a>
+                  ))}
+                  {config.whatsappNumber && (
+                    <span class="mt-0.5 text-xs text-[#c9c5bb]">
+                      WhatsApp desk: {config.whatsappNumber}
+                    </span>
+                  )}
                 </dd>
               </div>
             )}
@@ -855,6 +882,12 @@ const buyingSteps = [
                     {config.email}
                   </a>
                 </dd>
+              </div>
+            )}
+            {fullOfficeAddress && (
+              <div>
+                <dt class="text-xs uppercase tracking-wider text-[var(--color-gold-400)]">Office Address</dt>
+                <dd class="mt-0.5 leading-relaxed text-[#d6d2c8]">{fullOfficeAddress}</dd>
               </div>
             )}
           </dl>
