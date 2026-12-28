@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CONTENT_BLOG_POSTS,
+  CONTENT_LOCALITIES,
+  mergeBlogPosts,
+  parseBlogMarkdown,
+  parseFrontmatter,
+  parseLocalityMarkdown,
+  publishedContentPosts,
+  splitSections,
+} from '@/lib/content/markdown';
+
+describe('Markdown content loader', () => {
+  it('loads all evergreen guides and the 8 service-area localities from src/content', () => {
+    expect(CONTENT_BLOG_POSTS.length).toBeGreaterThanOrEqual(4);
+    expect(CONTENT_LOCALITIES.map((l) => l.slug)).toEqual([
+      'thane', 'new-thane', 'mulund', 'bhandup', 'kanjurmarg', 'vikhroli', 'powai', 'chembur',
+    ]);
+    for (const loc of CONTENT_LOCALITIES) {
+      expect(loc.overview.length).toBeGreaterThan(40);
+      expect(loc.connectivity_content).toBeTruthy();
+      expect(loc.lifestyle_content).toBeTruthy();
+      expect(loc.buyer_considerations).toBeTruthy();
+    }
+    for (const post of CONTENT_BLOG_POSTS) {
+      expect(post.content).toMatch(/^## /);
+      expect(post.id).toBe(`guide-${post.slug}`);
+    }
+  });
+
+  it('parses frontmatter and sections', () => {
+    const { data, body } = parseFrontmatter('---\ntitle: Hi\ntags: [a, b]\n---\n\n## One\ntext 1\n\n## Two Words\ntext 2\n');
+    expect(data).toEqual({ title: 'Hi', tags: ['a', 'b'] });
+    expect(splitSections(body)).toEqual({ one: 'text 1', 'two words': 'text 2' });
+    expect(() => parseFrontmatter('no frontmatter', 'x.md')).toThrow(/x\.md/);
+  });
+
+  it('rejects bad guide files with the file name in the error', () => {
+    expect(() => parseBlogMarkdown('---\ntitle: Valid title here\nslug: Bad Slug\n---\nbody', 'src/content/blog/bad.md')).toThrow(/bad\.md: slug/);
+    const ok = parseBlogMarkdown(
+      '---\ntitle: A proper title\nslug: a-proper-title\nexcerpt: Short excerpt text\ncategory: Guides\npublished_at: 2026-12-01\n---\n## Body\nHello',
+      'ok.md',
+    );
+    expect(ok.author_name).toBe('Editorial Desk');
+    expect(ok.robots_index).toBe(true);
+    expect(ok.updated_at).toBe(ok.published_at);
+  });
+
+  it('requires every locality section', () => {
+    const fm = '---\nname: Test\nslug: test\ndescription: A test locality text\n---\n';
+    expect(() => parseLocalityMarkdown(`${fm}## Overview\nx`, 'test.md')).toThrow(/Connectivity/);
+  });
+
+  it('hides future-dated and draft guides', () => {
+    const all = publishedContentPosts(new Date('2100-01-01'));
+    const early = publishedContentPosts(new Date('2000-01-01'));
+    expect(all.length).toBe(CONTENT_BLOG_POSTS.filter((p) => p.publication_status === 'published').length);
+    expect(early).toEqual([]);
+  });
+
+  it('lets a database post override a guide with the same slug, and keeps the rest', () => {
+    const guide = CONTENT_BLOG_POSTS[0]!;
+    const dbEdit = { ...guide, id: 'db', title: 'Edited in CMS' };
+    const merged = mergeBlogPosts([dbEdit], CONTENT_BLOG_POSTS);
+    expect(merged.length).toBe(CONTENT_BLOG_POSTS.length);
+    expect(merged.find((p) => p.slug === guide.slug)?.title).toBe('Edited in CMS');
+  });
+});
+
+describe('public Supabase fetch circuit breaker', async () => {
+  const { fetchWithTimeout, isPublicDbCircuitOpen, resetPublicDbCircuit } = await import('@/lib/supabase/client');
+
+  it('opens after a network failure and then fails instantly', async () => {
+    resetPublicDbCircuit();
+    let calls = 0;
+    const failing = (async () => {
+      calls += 1;
+      throw new TypeError('network down');
+    }) as unknown as typeof fetch;
+    const f = fetchWithTimeout(1000, failing);
+    await expect(f('https://db.example/rest')).rejects.toThrow('network down');
+    expect(isPublicDbCircuitOpen()).toBe(true);
+    await expect(f('https://db.example/rest')).rejects.toThrow(/circuit open/);
+    expect(calls).toBe(1);
+    resetPublicDbCircuit();
+  });
+
+  it('opens on 5xx (paused project) but not on 4xx', async () => {
+    resetPublicDbCircuit();
+    const answer = (status: number) => (async () => new Response('x', { status })) as unknown as typeof fetch;
+    await fetchWithTimeout(1000, answer(404))('https://db.example');
+    expect(isPublicDbCircuitOpen()).toBe(false);
+    await fetchWithTimeout(1000, answer(503))('https://db.example');
+    expect(isPublicDbCircuitOpen()).toBe(true);
+    resetPublicDbCircuit();
+  });
+
+  it('times out a hanging request', async () => {
+    resetPublicDbCircuit();
+    const hanging = ((_: unknown, init?: RequestInit) =>
+      new Promise((_r, reject) => init?.signal?.addEventListener('abort', () => reject(init.signal?.reason)))) as unknown as typeof fetch;
+    const started = Date.now();
+    await expect(fetchWithTimeout(50, hanging)('https://db.example')).rejects.toBeTruthy();
+    expect(Date.now() - started).toBeLessThan(1000);
+    resetPublicDbCircuit();
+  });
+});

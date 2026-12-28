@@ -1,24 +1,15 @@
 ---
 import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
-import { STARTER_GUIDES } from '@/config/guides';
 import { BLOG_CATEGORIES } from '@/config/site';
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import { formatDate } from '@/lib/format';
+import { mergeBlogPosts, publishedContentPosts } from '@/lib/content/markdown';
 import { fetchPublishedBlogPosts } from '@/lib/supabase/queries';
 
+// Markdown guides (src/content/blog) always show; database posts are added on top
+// and override a guide with the same slug.
 const dbPosts = await fetchPublishedBlogPosts(50);
-const now = new Date().toISOString();
-
-const combinedPosts =
-  dbPosts.length > 0
-    ? dbPosts
-    : STARTER_GUIDES.map((g) => ({
-        ...g,
-        id: `guide-${g.slug}`,
-        author_id: null,
-        created_at: g.published_at ?? now,
-        updated_at: g.published_at ?? now,
-      }));
+const combinedPosts = mergeBlogPosts(dbPosts, publishedContentPosts());
 
 const activeCategory = Astro.url.searchParams.get('category')?.trim() ?? '';
 const filtered = activeCategory

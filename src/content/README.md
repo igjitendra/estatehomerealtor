@@ -1,0 +1,44 @@
+# Evergreen content (no database)
+
+Files here are bundled into the site at build time. These pages keep working
+(HTTP 200) even if Supabase is paused or down.
+
+## Add a new guide → `src/content/blog/<slug>.md`
+
+```markdown
+---
+title: Stamp Duty and Registration Charges in Thane Explained
+slug: stamp-duty-registration-thane        # lowercase-with-hyphens, = file name
+excerpt: One or two sentences shown on the blog list and in Google.
+category: Home Buying Guides               # see BLOG_CATEGORIES in src/config/site.ts
+tags: [stamp duty, Thane]
+author_name: Editorial Desk
+published_at: 2027-01-05                   # future date = hidden until then
+updated_at: 2027-01-05                     # optional; used as "Last updated" + sitemap lastmod
+seo_title: Stamp Duty in Thane | Buyer Guide
+seo_description: Under 160 characters for Google.
+robots_index: true
+publication_status: published              # or draft
+faqs:
+  - question: A common buyer question?
+    answer: A short, factual answer.
+---
+
+## First heading
+
+Article body in Markdown.
+```
+
+Rules: no invented prices, rates, travel times, distances or statistics. Every
+number must come from an official source and be checked before publishing.
+
+## Area pages → `src/content/localities/<slug>.md`
+
+Frontmatter holds the name, short description, FAQs, related areas and SEO fields.
+The body must have exactly these four sections:
+`## Overview`, `## Connectivity`, `## Lifestyle`, `## Buyer considerations`.
+
+A post or locality with the same slug in the admin CMS (database) overrides the
+file while the database is up; the file is always the fallback.
+
+Run `npm test` after editing: a broken file fails the build with its file name.

@@ -320,9 +320,18 @@ export async function fetchPublishedBlogPosts(limit = 20): Promise<BlogPost[]> {
   }
 }
 
-export async function fetchBlogPostBySlug(slug: string): Promise<BlogPost | null> {
+export type BlogLookup =
+  | { status: 'found'; post: BlogPost }
+  | { status: 'not_found' }
+  | { status: 'unavailable' };
+
+/**
+ * Distinguishes "no such post" from "database unreachable" so pages can answer
+ * 503 (search engines retry later) instead of a 404 that drops the URL from the index.
+ */
+export async function lookupBlogPostBySlug(slug: string): Promise<BlogLookup> {
   const supabase = createPublicSupabaseClient();
-  if (!supabase) return null;
+  if (!supabase) return { status: 'not_found' };
   try {
     const nowIso = new Date().toISOString();
     const { data, error } = await supabase
@@ -332,11 +341,16 @@ export async function fetchBlogPostBySlug(slug: string): Promise<BlogPost | null
       .eq('publication_status', 'published')
       .or(`published_at.is.null,published_at.lte.${nowIso}`)
       .maybeSingle<BlogPost>();
-    if (error || !data) return null;
-    return data;
+    if (error) return { status: 'unavailable' };
+    return data ? { status: 'found', post: data } : { status: 'not_found' };
   } catch {
-    return null;
+    return { status: 'unavailable' };
   }
+}
+
+export async function fetchBlogPostBySlug(slug: string): Promise<BlogPost | null> {
+  const result = await lookupBlogPostBySlug(slug);
+  return result.status === 'found' ? result.post : null;
 }
 
 export function getPublicStorageUrl(bucket: 'property-images' | 'blog-images', path: string | null | undefined): string | null {

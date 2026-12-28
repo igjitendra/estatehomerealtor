@@ -27,13 +27,21 @@ import {
   searchPublishedProperties,
 } from '@/lib/supabase/queries';
 import { rankSimilarProperties } from '@/lib/similar';
+import { isPublicDbCircuitOpen } from '@/lib/supabase/client';
 import { parseSafeVideoEmbed } from '@/lib/video';
 import type { Property } from '@/types/database';
 
 const slug = Astro.params.slug ?? '';
 const property = await fetchPropertyBySlug(slug);
 
-if (!property) {
+// If the database is unreachable, answer 503 (search engines retry later)
+// rather than a 404 that would drop live listings from the index.
+const databaseDown = !property && isPublicDbCircuitOpen();
+if (databaseDown) {
+  Astro.response.status = 503;
+  Astro.response.headers.set('Retry-After', '600');
+  Astro.response.headers.set('Cache-Control', 'no-store');
+} else if (!property) {
   Astro.response.status = 404;
 }
 
@@ -848,7 +856,7 @@ const breadcrumbs = property
 ) : (
   <PublicLayout
     meta={{
-      title: 'Property Not Found',
+      title: databaseDown ? 'Listing Temporarily Unavailable' : 'Property Not Found',
       description: 'The requested property listing is no longer available.',
       robotsIndex: false,
       robotsFollow: true,
@@ -856,10 +864,10 @@ const breadcrumbs = property
   >
     <div class="container-site py-20 text-center">
       <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">
-        Property listing not found
+        {databaseDown ? 'Listing temporarily unavailable' : 'Property listing not found'}
       </h1>
       <p class="mx-auto mt-3 max-w-lg text-sm text-[var(--color-slate-muted)]">
-        This listing may have been sold, archived, or not yet published. Explore active Mumbai’s Central Suburbs & Thane
+        {databaseDown ? 'Please try again in a few minutes.' : 'This listing may have been sold, archived, or not yet published.'} Explore active Mumbai’s Central Suburbs & Thane
         listings or share your requirement with us.
       </p>
       <div class="mt-6 flex flex-wrap justify-center gap-3">

@@ -51,11 +51,18 @@ for (const file of srcFiles) {
   }
 }
 
-// 3. Check all 8 service-area localities (Mumbai’s Central Suburbs & Thane) are present in config
-const locFile = readFileSync(join(root, 'src/config/localities.ts'), 'utf8');
+// 3. Check all 8 service-area localities (Mumbai’s Central Suburbs & Thane) have Markdown guides
 for (const slug of ['thane', 'new-thane', 'mulund', 'bhandup', 'kanjurmarg', 'vikhroli', 'powai', 'chembur']) {
-  if (!locFile.includes(`slug: '${slug}'`)) {
-    errors.push(`Missing locality config for ${slug}`);
+  const file = join(root, 'src/content/localities', `${slug}.md`);
+  let text = '';
+  try {
+    text = readFileSync(file, 'utf8');
+  } catch {
+    errors.push(`Missing locality guide src/content/localities/${slug}.md`);
+    continue;
+  }
+  if (!new RegExp(`^slug: ${slug}$`, 'm').test(text)) {
+    errors.push(`Locality guide ${slug}.md must have "slug: ${slug}" in its frontmatter`);
   }
 }
 

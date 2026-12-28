@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
-import { STARTER_GUIDES } from '@/config/guides';
+import type { BlogPost } from '@/types/database';
+import { mergeBlogPosts, publishedContentPosts } from '@/lib/content/markdown';
 import {
   fetchPublishedBlogPosts,
   fetchPublishedLocalities,
@@ -39,12 +40,16 @@ const STATIC_PUBLIC_PATHS = [
 
 const MAX_SITEMAP_PROPERTIES = 500;
 
-export function buildStaticAndFallbackPaths(hasDbPosts = false): string[] {
-  if (hasDbPosts) return [...STATIC_PUBLIC_PATHS];
-  const starterPaths = STARTER_GUIDES.filter(
-    (guide) => guide.robots_index && guide.publication_status === 'published',
-  ).map((guide) => `/blog/${guide.slug}/`);
-  return [...STATIC_PUBLIC_PATHS, ...starterPaths];
+/** Static pages. Blog URLs (Markdown guides + database posts) are added separately. */
+export function buildStaticPaths(): string[] {
+  return [...STATIC_PUBLIC_PATHS];
+}
+
+/** Indexable blog entries: Markdown guides always, database posts merged on top. */
+export function buildBlogSitemapEntries(dbPosts: BlogPost[], now: Date = new Date()): Array<{ path: string; lastmod: string }> {
+  return mergeBlogPosts(dbPosts, publishedContentPosts(now))
+    .filter((post) => post.robots_index && post.publication_status === 'published')
+    .map((post) => ({ path: `/blog/${post.slug}/`, lastmod: post.updated_at }));
 }
 
 export const GET: APIRoute = async ({ request }) => {
@@ -53,7 +58,7 @@ export const GET: APIRoute = async ({ request }) => {
   const urls: Array<{ loc: string; lastmod?: string }> = [];
 
   const posts = await fetchPublishedBlogPosts(100);
-  for (const path of buildStaticAndFallbackPaths(posts.length > 0)) {
+  for (const path of buildStaticPaths()) {
     urls.push({ loc: `${base}${path}` });
   }
 
@@ -85,13 +90,8 @@ export const GET: APIRoute = async ({ request }) => {
     page += 1;
   }
 
-  for (const post of posts) {
-    if (post.robots_index && post.publication_status === 'published') {
-      urls.push({
-        loc: `${base}/blog/${post.slug}/`,
-        lastmod: post.updated_at,
-      });
-    }
+  for (const entry of buildBlogSitemapEntries(posts)) {
+    urls.push({ loc: `${base}${entry.path}`, lastmod: entry.lastmod });
   }
 
   const seen = new Set<string>();

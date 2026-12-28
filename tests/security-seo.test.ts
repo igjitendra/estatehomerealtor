@@ -17,7 +17,7 @@ import {
   buildRobotsContent,
   serializeJsonLd,
 } from '@/lib/seo/metadata';
-import { buildStaticAndFallbackPaths } from '@/pages/sitemap.xml';
+import { buildBlogSitemapEntries, buildStaticPaths } from '@/pages/sitemap.xml';
 import type { Property } from '@/types/database';
 
 describe('Security helpers', () => {
@@ -100,23 +100,20 @@ describe('SEO & honesty guards', () => {
 
 describe('Sitemap coverage', () => {
   it('includes /calculators/ but not the noindex /compare/ page in static public paths', () => {
-    const paths = buildStaticAndFallbackPaths(true);
+    const paths = buildStaticPaths();
     expect(paths).toContain('/');
     expect(paths).toContain('/new-projects/');
     expect(paths).toContain('/calculators/');
     expect(paths).not.toContain('/compare/');
-    for (const guide of STARTER_GUIDES) {
-      expect(paths).not.toContain(`/blog/${guide.slug}/`);
-    }
   });
 
-  it('appends starter guide blog URLs when database posts are empty', () => {
-    const paths = buildStaticAndFallbackPaths(false);
-    expect(paths).toContain('/calculators/');
-    expect(paths).not.toContain('/compare/');
-    for (const guide of STARTER_GUIDES) {
-      expect(paths).toContain(`/blog/${guide.slug}/`);
+  it('always lists Markdown guides, even when database posts exist', () => {
+    const dbPost = { ...STARTER_GUIDES[0]!, id: 'db-1', slug: 'db-only-article', updated_at: '2026-12-20T00:00:00Z' };
+    for (const db of [[], [dbPost]]) {
+      const paths = buildBlogSitemapEntries(db).map((e) => e.path);
+      for (const guide of STARTER_GUIDES) expect(paths).toContain(`/blog/${guide.slug}/`);
     }
+    expect(buildBlogSitemapEntries([dbPost]).map((e) => e.path)).toContain('/blog/db-only-article/');
   });
 });
 
