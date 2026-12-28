@@ -1,0 +1,42 @@
+# Estate Home Realtor
+
+> Real estate advisory and channel partner led by Vikas Kushwaha for buying and selling homes across Mumbai’s Central Suburbs & Thane.
+
+## Key Facts
+- Website: https://estatehomerealtor.com
+- Office: P10, Ajit Glass Garden Rd, Amrut Nagar, Jogeshwari West, Mumbai, Maharashtra 400102
+- Phone: +91 83819 57745 / +91 99209 41293
+- WhatsApp: +91 83819 57745
+- Individual MahaRERA Agent Registration: A011172600250 (Vikas Kushwaha)
+- Service Areas: Thane, New Thane, Mulund, Bhandup, Kanjurmarg, Vikhroli, Powai, Chembur
+
+## Core Pages
+- [Home](https://estatehomerealtor.com/)
+- [Buy Properties](https://estatehomerealtor.com/buy/)
+- [New Builder Projects](https://estatehomerealtor.com/new-projects/)
+- [Resale Properties](https://estatehomerealtor.com/resale/)
+- [EMI & Stamp Duty Calculator](https://estatehomerealtor.com/calculators/)
+- [NRI Property Services](https://estatehomerealtor.com/nri-property-services/)
+- [Sell Property](https://estatehomerealtor.com/sell/)
+- [Submit Property Requirement](https://estatehomerealtor.com/property-requirement/)
+- [Contact](https://estatehomerealtor.com/contact/)
+- [About](https://estatehomerealtor.com/about/)
+
+## Area Guides
+- [Properties in Thane](https://estatehomerealtor.com/properties-in-thane/)
+- [Properties in New Thane](https://estatehomerealtor.com/properties-in-new-thane/)
+- [Properties in Mulund](https://estatehomerealtor.com/properties-in-mulund/)
+- [Properties in Bhandup](https://estatehomerealtor.com/properties-in-bhandup/)
+- [Properties in Kanjurmarg](https://estatehomerealtor.com/properties-in-kanjurmarg/)
+- [Properties in Vikhroli](https://estatehomerealtor.com/properties-in-vikhroli/)
+- [Properties in Powai](https://estatehomerealtor.com/properties-in-powai/)
+- [Properties in Chembur](https://estatehomerealtor.com/properties-in-chembur/)
+
+## Buyer Guides
+- [Thane vs Mumbai Stamp Duty & Registration Charges](https://estatehomerealtor.com/blog/thane-vs-mumbai-stamp-duty-registration-charges/)
+- [Mulund & Chembur Society Redevelopment Checklist (Section 79A)](https://estatehomerealtor.com/blog/mulund-chembur-society-redevelopment-checklist/)
+- [MahaRERA Project Verification Guide](https://estatehomerealtor.com/blog/maharera-project-verification-guide/)
+- [Carpet Area vs Built-up Area Explained](https://estatehomerealtor.com/blog/carpet-area-vs-built-up-area/)
+- [Resale Flat Verification Checklist](https://estatehomerealtor.com/blog/resale-flat-verification-checklist/)
+- [NRI Property Buying Guide for Mumbai](https://estatehomerealtor.com/blog/nri-property-buying-guide-mumbai/)
+- [Resale Flat vs New Builder Project in Mumbai & Thane](https://estatehomerealtor.com/blog/resale-vs-new-builder-project-mumbai-thane/)

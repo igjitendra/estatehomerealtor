@@ -9,6 +9,7 @@ import PublicLayout from '@/layouts/PublicLayout.astro';
 import { buildFaqJsonLd } from '@/lib/seo/metadata';
 import {
   fetchLocalityBySlug,
+  fetchPublishedBlogPosts,
   fetchPublishedLocalities,
   fetchSiteConfig,
   searchPublishedProperties,
@@ -24,11 +25,28 @@ if (!locality) {
   return Astro.redirect('/buy/', 302);
 }
 
-const [config, allLocalities, propResult] = await Promise.all([
+const [config, allLocalities, propResult, allGuides] = await Promise.all([
   fetchSiteConfig(Astro.request.url),
   fetchPublishedLocalities(),
   searchPublishedProperties({ locality: locality.slug, page: 1, pageSize: 9 }),
+  fetchPublishedBlogPosts(20),
 ]);
+
+// Reciprocal internal links from area pages back to the most relevant guides.
+const preferredGuideSlugs = ['mulund', 'chembur', 'bhandup', 'vikhroli'].includes(locality.slug)
+  ? [
+      'mulund-chembur-society-redevelopment-checklist',
+      'thane-vs-mumbai-stamp-duty-registration-charges',
+      'maharera-project-verification-guide',
+    ]
+  : [
+      'thane-vs-mumbai-stamp-duty-registration-charges',
+      'maharera-project-verification-guide',
+      'carpet-area-vs-built-up-area',
+    ];
+const relevantGuides = preferredGuideSlugs
+  .map((s) => allGuides.find((g) => g.slug === s))
+  .filter((g): g is NonNullable<typeof g> => Boolean(g));
 
 const highlight = getLocalityHighlight(locality.slug);
 
@@ -224,6 +242,39 @@ const breadcrumbs = [
             <p class="mt-3 text-sm leading-relaxed text-[var(--color-slate-muted)]">{faq.answer}</p>
           </details>
         ))}
+      </div>
+    </section>
+  )}
+
+  <!-- Relevant Buyer Guides -->
+  {relevantGuides.length > 0 && (
+    <section aria-labelledby="locality-guides-heading" class="border-t border-[var(--color-sand-border)] bg-white py-12 sm:py-14">
+      <div class="container-site">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <h2 id="locality-guides-heading" class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+            Buyer Guides for {locality.name}
+          </h2>
+          <a href="/blog/" class="text-sm font-semibold text-[var(--color-navy-900)] underline decoration-[var(--color-gold-500)] decoration-2 underline-offset-4">
+            View all guides
+          </a>
+        </div>
+        <div class="mt-6 grid gap-5 md:grid-cols-3">
+          {relevantGuides.map((guide) => (
+            <article class="flex h-full flex-col rounded-md border border-[var(--color-sand-border)] bg-[var(--color-cream)] p-5 transition-colors hover:border-[var(--color-navy-900)]">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--color-gold-600)]">
+                {guide.category}
+              </span>
+              <h3 class="mt-2 font-display text-lg font-semibold leading-snug text-[var(--color-navy-900)]">
+                <a href={`/blog/${guide.slug}/`} class="no-underline hover:underline underline-offset-4">
+                  {guide.title}
+                </a>
+              </h3>
+              <p class="mt-2 flex-1 text-sm leading-relaxed text-[var(--color-slate-muted)]">
+                {guide.excerpt}
+              </p>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   )}

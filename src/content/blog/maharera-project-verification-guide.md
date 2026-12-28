@@ -18,7 +18,7 @@ publication_status: published
 published_at: 2026-12-28T09:00:00Z
 updated_at: 2026-12-28T09:00:00Z
 seo_title: MahaRERA Project Verification Guide | Check QR, Forms 1-3 & 5
-seo_description: Step-by-step guide to verifying Mumbai & Thane builder projects on maharera.maharashtra.gov.in using the mandatory QR code, QPR updates, Forms 1/2/3/5, and complaints tab.
+seo_description: Verify Mumbai & Thane projects on maharera.maharashtra.gov.in — mandatory QR code checks, QPR updates, Forms 1/2/3/5, escrow, and complaints.
 faqs:
   - question: Where should I verify a MahaRERA registration number?
     answer: Always verify directly on the official portal https://maharera.maharashtra.gov.in or by scanning the project’s mandatory MahaRERA QR code, which redirects to that project’s official registration page.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatFullOfficeAddress, getBusinessConfig, getPhoneNumbers } from '@/config/site';
-import { buildItemListJsonLd, buildOrganizationJsonLd } from '@/lib/seo/metadata';
+import { buildArticleJsonLd, buildItemListJsonLd, buildOrganizationJsonLd } from '@/lib/seo/metadata';
+import { GOOGLE_BUSINESS_PROFILE_URL } from '@/config/testimonials';
 
 describe('RealEstateAgent JSON-LD', () => {
   const cfg = getBusinessConfig({ business_name: 'Real Test Desk' });
@@ -47,6 +48,40 @@ describe('RealEstateAgent JSON-LD', () => {
     expect(withoutAddr.address).toBeUndefined();
     if (!cfg.mahareraAgentId) expect(node.identifier).toBeUndefined();
     expect(JSON.stringify(node)).not.toContain('availableLanguage');
+    expect(node.sameAs).toEqual([GOOGLE_BUSINESS_PROFILE_URL]);
+  });
+
+  it('includes publisher logo ImageObject in Article JSON-LD', () => {
+    const article = buildArticleJsonLd(cfg, {
+      id: 'guide-test',
+      title: 'Test Guide',
+      slug: 'test-guide',
+      excerpt: 'Excerpt',
+      content: '## Body',
+      featured_image: null,
+      featured_image_alt: null,
+      author_id: null,
+      author_name: 'Editorial Desk',
+      category: 'Home Buying Guides',
+      tags: [],
+      faqs: [],
+      seo_title: null,
+      seo_description: null,
+      canonical_url: null,
+      robots_index: true,
+      publication_status: 'published',
+      published_at: '2026-12-28T09:00:00Z',
+      created_at: '2026-12-28T09:00:00Z',
+      updated_at: '2026-12-28T09:00:00Z',
+    });
+    expect(article.publisher).toMatchObject({
+      '@type': 'Organization',
+      name: 'Real Test Desk',
+      logo: {
+        '@type': 'ImageObject',
+        url: `${cfg.siteUrl}/images/logo-ehr.png`,
+      },
+    });
   });
 });
 

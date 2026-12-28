@@ -5,7 +5,7 @@ import PublicLayout from '@/layouts/PublicLayout.astro';
 import { formatDate } from '@/lib/format';
 import { renderSafeMarkdown } from '@/lib/security/rate-limit';
 import { buildArticleJsonLd, buildFaqJsonLd } from '@/lib/seo/metadata';
-import { fetchBlogPostBySlug, fetchSiteConfig } from '@/lib/supabase/queries';
+import { fetchBlogPostBySlug, fetchPublishedBlogPosts, fetchSiteConfig } from '@/lib/supabase/queries';
 import type { BlogPost } from '@/types/database';
 
 const slug = Astro.params.slug ?? '';
@@ -20,6 +20,9 @@ if (!post) {
 }
 
 const config = await fetchSiteConfig(Astro.request.url);
+const relatedGuides = post
+  ? (await fetchPublishedBlogPosts(20)).filter((p) => p.slug !== post.slug).slice(0, 3)
+  : [];
 const htmlContent = post ? renderSafeMarkdown(post.content) : '';
 const breadcrumbs = post
   ? [
@@ -91,9 +94,32 @@ const breadcrumbs = post
         </p>
         <div class="mt-4 flex flex-wrap gap-3">
           <a href="/buy/" class="btn-primary">Search Properties</a>
+          <a href="/calculators/" class="btn-outline">EMI &amp; Stamp Duty Calculator</a>
           <a href="/property-requirement/" class="btn-outline">Submit Requirement</a>
         </div>
       </aside>
+
+      {relatedGuides.length > 0 && (
+        <section aria-labelledby="related-guides-heading" class="mt-12 border-t border-[var(--color-sand-border)] pt-8">
+          <h2 id="related-guides-heading" class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
+            Related Buyer Guides
+          </h2>
+          <div class="mt-5 grid gap-4 sm:grid-cols-3">
+            {relatedGuides.map((g) => (
+              <article class="flex h-full flex-col rounded-md border border-[var(--color-sand-border)] bg-white p-4 transition-colors hover:border-[var(--color-navy-900)]">
+                <span class="text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--color-gold-600)]">
+                  {g.category}
+                </span>
+                <h3 class="mt-1.5 font-display text-base font-semibold leading-snug text-[var(--color-navy-900)]">
+                  <a href={`/blog/${g.slug}/`} class="no-underline hover:underline underline-offset-4">
+                    {g.title}
+                  </a>
+                </h3>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </article>
   </PublicLayout>
 ) : (

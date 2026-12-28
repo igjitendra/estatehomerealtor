@@ -1,5 +1,6 @@
 import { CORE_LOCALITIES } from '@/config/localities';
 import { CONFIRMED_MAHARERA_AGENT_NAME, getPhoneNumbers, OWNER_PORTRAIT_URL, type BusinessConfig } from '@/config/site';
+import { GOOGLE_BUSINESS_PROFILE_URL } from '@/config/testimonials';
 import type { BlogPost, FaqItem, Property } from '@/types/database';
 
 export interface SeoMetaInput {
@@ -42,6 +43,7 @@ export function buildOrganizationJsonLd(config: BusinessConfig): Record<string, 
       'Real estate advisory and channel partner for buying homes in Mumbai’s Central Suburbs & Thane.',
     image: buildCanonicalUrl(config.siteUrl, '/images/hero-central-mumbai.webp'),
     logo: buildCanonicalUrl(config.siteUrl, '/images/logo-ehr.png'),
+    ...(GOOGLE_BUSINESS_PROFILE_URL ? { sameAs: [GOOGLE_BUSINESS_PROFILE_URL] } : {}),
     areaServed: [
       { '@type': 'City', name: 'Mumbai' },
       { '@type': 'City', name: 'Thane' },
@@ -193,6 +195,10 @@ export function buildArticleJsonLd(
       '@type': 'Organization',
       name: config.siteName,
       url: config.siteUrl,
+      logo: {
+        '@type': 'ImageObject',
+        url: buildCanonicalUrl(config.siteUrl, '/images/logo-ehr.png'),
+      },
     };
   }
   if (post.featured_image) {

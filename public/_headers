@@ -19,5 +19,17 @@
 /apple-touch-icon.png
   Cache-Control: public, max-age=86400
 
+/icon-512.png
+  Cache-Control: public, max-age=86400
+
+/site.webmanifest
+  Cache-Control: public, max-age=86400
+
+/llms.txt
+  Cache-Control: public, max-age=86400
+
+/robots.txt
+  Cache-Control: public, max-age=3600
+
 /images/*
   Cache-Control: public, max-age=604800

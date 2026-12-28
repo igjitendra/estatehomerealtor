@@ -1,0 +1,22 @@
+{
+  "name": "Estate Home Realtor",
+  "short_name": "EHR",
+  "description": "Real estate advisory and channel partner for Mumbai’s Central Suburbs & Thane.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f9f7f3",
+  "theme_color": "#102038",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
