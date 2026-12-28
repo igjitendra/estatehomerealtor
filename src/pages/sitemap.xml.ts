@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { publishedContentPosts } from '@/lib/content/markdown';
+import { isPublicDbCircuitOpen } from '@/lib/supabase/client';
 import {
   fetchPublishedLocalities,
   fetchSiteConfig,
@@ -70,8 +71,13 @@ export const GET: APIRoute = async ({ request }) => {
   // Include only published, non-demo, indexable properties (paginated up to 500)
   let page = 1;
   let fetchedProperties = 0;
-  while (fetchedProperties < MAX_SITEMAP_PROPERTIES) {
+  let propertiesUnavailable = isPublicDbCircuitOpen();
+  while (!propertiesUnavailable && fetchedProperties < MAX_SITEMAP_PROPERTIES) {
     const propResult = await searchPublishedProperties({ page, pageSize: 24 });
+    if (propResult.error || isPublicDbCircuitOpen()) {
+      propertiesUnavailable = true;
+      break;
+    }
     if (propResult.items.length === 0) break;
     for (const prop of propResult.items) {
       if (fetchedProperties >= MAX_SITEMAP_PROPERTIES) break;
@@ -100,9 +106,11 @@ export const GET: APIRoute = async ({ request }) => {
 
   const xmlBody = uniqueUrls
     .map((u) => {
-      const lastmodTag = u.lastmod
-        ? `\n    <lastmod>${escapeXml(new Date(u.lastmod).toISOString().split('T')[0] ?? '')}</lastmod>`
-        : '';
+      const parsedDate = u.lastmod ? new Date(u.lastmod) : null;
+      const lastmodTag =
+        parsedDate && !Number.isNaN(parsedDate.getTime())
+          ? `\n    <lastmod>${escapeXml(parsedDate.toISOString().split('T')[0] ?? '')}</lastmod>`
+          : '';
       return `  <url>\n    <loc>${escapeXml(u.loc)}</loc>${lastmodTag}\n  </url>`;
     })
     .join('\n');
@@ -113,7 +121,7 @@ export const GET: APIRoute = async ({ request }) => {
     status: 200,
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=900',
+      'Cache-Control': propertiesUnavailable ? 'no-store' : 'public, max-age=900',
     },
   });
 };

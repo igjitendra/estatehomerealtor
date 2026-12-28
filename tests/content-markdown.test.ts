@@ -36,18 +36,60 @@ describe('Markdown content loader', () => {
 
   it('rejects bad guide files with the file name in the error', () => {
     expect(() => parseBlogMarkdown('---\ntitle: Valid title here\nslug: Bad Slug\n---\nbody', 'src/content/blog/bad.md')).toThrow(/bad\.md: slug/);
+    expect(() =>
+      parseBlogMarkdown(
+        '---\ntitle: A proper title\nslug: different-slug\nexcerpt: Short excerpt text\ncategory: Guides\npublished_at: 2026-12-01\n---\n## Body\nHello',
+        'src/content/blog/wrong-name.md',
+      ),
+    ).toThrow(/wrong-name\.md.*must match filename/);
+    expect(() =>
+      parseBlogMarkdown(
+        '---\ntitle: A proper title\nslug: unsafe-url\nexcerpt: Short excerpt text\ncategory: Guides\npublished_at: 2026-12-01\ncanonical_url: javascript:alert(1)\n---\n## Body\nHello',
+        'src/content/blog/unsafe-url.md',
+      ),
+    ).toThrow(/canonical_url/);
     const ok = parseBlogMarkdown(
       '---\ntitle: A proper title\nslug: a-proper-title\nexcerpt: Short excerpt text\ncategory: Guides\npublished_at: 2026-12-01\n---\n## Body\nHello',
-      'ok.md',
+      'a-proper-title.md',
     );
     expect(ok.author_name).toBe('Editorial Desk');
     expect(ok.robots_index).toBe(true);
     expect(ok.updated_at).toBe(ok.published_at);
   });
 
-  it('requires every locality section', () => {
+  it('requires every locality section and LandmarkItem objects for verified_landmarks', () => {
     const fm = '---\nname: Test\nslug: test\ndescription: A test locality text\nupdated_at: 2026-12-28\n---\n';
     expect(() => parseLocalityMarkdown(`${fm}## Overview\nx`, 'test.md')).toThrow(/Connectivity/);
+    const fullBody = '\n## Overview\nA\n## Connectivity\nB\n## Lifestyle\nC\n## Buyer considerations\nD\n';
+    expect(() =>
+      parseLocalityMarkdown(
+        '---\nname: Test\nslug: test\ndescription: A test locality text\nupdated_at: 2026-12-28\nverified_landmarks:\n  - "Plain string"\n---\n' + fullBody,
+        'test.md',
+      ),
+    ).toThrow(/verified_landmarks/);
+    const withLandmark = parseLocalityMarkdown(
+      '---\nname: Test\nslug: test\ndescription: A test locality text\nupdated_at: 2026-12-28\nverified_landmarks:\n  - name: Station\n    category: Transit\n    distance_note: Verified note\n---\n' + fullBody,
+      'test.md',
+    );
+    expect(withLandmark.verified_landmarks).toEqual([
+      { name: 'Station', category: 'Transit', distance_note: 'Verified note' },
+    ]);
+  });
+
+  it('validates unique display_order and existing related_locality_slugs', async () => {
+    const { assertValidLocalities } = await import('@/lib/content/markdown');
+    const base = { ...CONTENT_LOCALITIES[0]! };
+    expect(() =>
+      assertValidLocalities([
+        { ...base, slug: 'alpha', display_order: 1, related_locality_slugs: ['missing'] },
+      ]),
+    ).toThrow(/unknown related locality "missing"/);
+    expect(() =>
+      assertValidLocalities([
+        { ...base, slug: 'alpha', display_order: 1, related_locality_slugs: [] },
+        { ...base, slug: 'beta', display_order: 1, related_locality_slugs: [] },
+      ]),
+    ).toThrow(/Duplicate locality display_order/);
   });
 
   it('hides future-dated and draft guides', () => {
@@ -106,6 +148,20 @@ describe('public Supabase fetch circuit breaker', async () => {
     const started = Date.now();
     await expect(fetchWithTimeout(50, hanging)('https://db.example')).rejects.toBeTruthy();
     expect(Date.now() - started).toBeLessThan(1000);
+    resetPublicDbCircuit();
+  });
+
+  it('does not trip the circuit breaker on caller-initiated abort', async () => {
+    resetPublicDbCircuit();
+    const controller = new AbortController();
+    const waitAbort = ((_: unknown, init?: RequestInit) =>
+      new Promise((_r, reject) =>
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason ?? new Error('aborted'))),
+      )) as unknown as typeof fetch;
+    const promise = fetchWithTimeout(5000, waitAbort)('https://db.example', { signal: controller.signal });
+    controller.abort(new DOMException('client cancelled', 'AbortError'));
+    await expect(promise).rejects.toBeTruthy();
+    expect(isPublicDbCircuitOpen()).toBe(false);
     resetPublicDbCircuit();
   });
 });

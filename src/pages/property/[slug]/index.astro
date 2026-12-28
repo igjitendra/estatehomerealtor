@@ -858,7 +858,7 @@ const breadcrumbs = property
     meta={{
       title: databaseDown ? 'Listing Temporarily Unavailable' : 'Property Not Found',
       description: 'The requested property listing is no longer available.',
-      robotsIndex: false,
+      robotsIndex: databaseDown ? true : false,
       robotsFollow: true,
     }}
   >

@@ -44,9 +44,13 @@ export function buildOrganizationJsonLd(config: BusinessConfig): Record<string, 
     logo: buildCanonicalUrl(config.siteUrl, '/images/logo-ehr.png'),
     areaServed: [
       { '@type': 'City', name: 'Mumbai' },
+      { '@type': 'City', name: 'Thane' },
       ...CORE_LOCALITIES.map((loc) => ({
         '@type': 'Place',
-        name: `${loc.name}, Mumbai`,
+        name:
+          loc.slug === 'thane' || loc.slug === 'new-thane'
+            ? `${loc.name}, Maharashtra`
+            : `${loc.name}, Mumbai`,
         url: buildCanonicalUrl(config.siteUrl, `/properties-in-${loc.slug}/`),
       })),
     ],

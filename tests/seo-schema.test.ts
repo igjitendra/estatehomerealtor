@@ -6,12 +6,14 @@ describe('RealEstateAgent JSON-LD', () => {
   const cfg = getBusinessConfig({ business_name: 'Real Test Desk' });
   const node = buildOrganizationJsonLd(cfg)!;
 
-  it('lists Mumbai plus every core locality as areaServed with locality page URLs', () => {
+  it('lists Mumbai, Thane, plus every core locality as areaServed with locality page URLs', () => {
     const areas = node.areaServed as Array<{ name: string; url?: string }>;
     expect(areas[0]).toMatchObject({ '@type': 'City', name: 'Mumbai' });
-    expect(areas).toHaveLength(9);
-    expect(areas.map((a) => a.name)).toContain('New Thane, Mumbai');
-    expect(areas[1]!.url).toMatch(/\/properties-in-[a-z-]+\/$/);
+    expect(areas[1]).toMatchObject({ '@type': 'City', name: 'Thane' });
+    expect(areas).toHaveLength(10);
+    expect(areas.map((a) => a.name)).toContain('New Thane, Maharashtra');
+    expect(areas.map((a) => a.name)).not.toContain('New Thane, Mumbai');
+    expect(areas[2]!.url).toMatch(/\/properties-in-[a-z-]+\/$/);
   });
 
   it('includes both confirmed phone numbers and verified Jogeshwari West office address', () => {

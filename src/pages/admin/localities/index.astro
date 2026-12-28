@@ -30,7 +30,13 @@ if (!session) return Astro.redirect('/admin/login/');
       <article class="rounded-md border border-[var(--color-sand-border)] bg-white p-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-display text-xl font-semibold text-[var(--color-navy-900)]">{loc.name}</h2>
-          <span class="admin-badge" data-tone={loc.publication_status === 'published' ? 'good' : 'warn'}>
+          <span
+            class={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+              loc.publication_status === 'published'
+                ? 'bg-[#e6f4ec] text-[#1b6346]'
+                : 'bg-[#fbf1e1] text-[#8c5a18]'
+            }`}
+          >
             {loc.publication_status === 'published' ? 'Live' : loc.publication_status}
           </span>
         </div>

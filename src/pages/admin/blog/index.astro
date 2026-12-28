@@ -15,8 +15,22 @@ if (!session) return Astro.redirect('/admin/login/');
 const now = Date.now();
 const posts = CONTENT_BLOG_POSTS.map((p) => {
   const scheduled = p.publication_status === 'published' && Date.parse(p.published_at ?? '') > now;
-  const status = scheduled ? 'Scheduled' : p.publication_status === 'published' ? 'Live' : 'Draft';
-  return { ...p, status, live: status === 'Live' };
+  const status = scheduled
+    ? 'Scheduled'
+    : p.publication_status === 'published'
+      ? 'Live'
+      : p.publication_status === 'archived'
+        ? 'Archived'
+        : p.publication_status === 'scheduled'
+          ? 'Scheduled'
+          : 'Draft';
+  const badgeClass =
+    status === 'Live'
+      ? 'bg-[#e6f4ec] text-[#1b6346]'
+      : status === 'Archived'
+        ? 'bg-[#f0ece3] text-[#4b5563]'
+        : 'bg-[#fbf1e1] text-[#8c5a18]';
+  return { ...p, status, badgeClass, live: status === 'Live' };
 });
 ---
 
@@ -59,7 +73,11 @@ const posts = CONTENT_BLOG_POSTS.map((p) => {
                 )}
               </th>
               <td>{p.category}</td>
-              <td><span class="admin-badge" data-tone={p.live ? 'good' : 'warn'}>{p.status}</span></td>
+              <td>
+                <span class={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${p.badgeClass}`}>
+                  {p.status}
+                </span>
+              </td>
               <td class="text-xs">{formatDate(p.published_at)}{p.updated_at !== p.published_at && ` · ${formatDate(p.updated_at)}`}</td>
               <td class="text-xs"><code>src/content/blog/{p.slug}.md</code></td>
             </tr>

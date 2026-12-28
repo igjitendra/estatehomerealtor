@@ -53,6 +53,37 @@ const isoDate = z
   .refine((v) => !Number.isNaN(Date.parse(v)), 'must be a valid date, e.g. 2026-12-01 or 2026-12-01T09:00:00Z');
 const faqs = z.array(z.object({ question: z.string().min(3), answer: z.string().min(3) })).default([]);
 
+const safeOptionalUrl = z
+  .string()
+  .nullable()
+  .default(null)
+  .refine((v) => {
+    if (!v) return true;
+    const trimmed = v.trim();
+    if (trimmed.startsWith('/')) return !trimmed.startsWith('//');
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch {
+      return false;
+    }
+  }, 'must be a relative path starting with / or an http(s) URL');
+
+const landmarkSchema = z.object({
+  name: z.string().min(1),
+  category: z.string().min(1),
+  distance_note: z.string().optional(),
+});
+
+function assertSlugMatchesFilename(parsedSlug: string, file: string): void {
+  const filename = file.split(/[\\/]/).pop() ?? file;
+  if (!filename.endsWith('.md')) return;
+  const stem = filename.slice(0, -3);
+  if (stem !== parsedSlug) {
+    throw new Error(`${file}: slug "${parsedSlug}" must match filename "${stem}"`);
+  }
+}
+
 const blogSchema = z.object({
   title: z.string().min(5),
   slug,
@@ -60,11 +91,11 @@ const blogSchema = z.object({
   category: z.string().min(2),
   tags: z.array(z.string()).default([]),
   author_name: z.string().nullable().default('Editorial Desk'),
-  featured_image: z.string().nullable().default(null),
+  featured_image: safeOptionalUrl,
   featured_image_alt: z.string().nullable().default(null),
-  canonical_url: z.string().nullable().default(null),
+  canonical_url: safeOptionalUrl,
   robots_index: z.boolean().default(true),
-  publication_status: z.enum(['draft', 'published', 'archived']).default('published'),
+  publication_status: z.enum(['draft', 'scheduled', 'published', 'archived']).default('published'),
   published_at: isoDate,
   updated_at: isoDate.optional(),
   seo_title: z.string().nullable().default(null),
@@ -81,6 +112,7 @@ export function parseBlogMarkdown(raw: string, file: string): ContentBlogPost {
     const issue = parsed.error.issues[0];
     throw new Error(`${file}: ${issue?.path.join('.') || 'frontmatter'} — ${issue?.message}`);
   }
+  assertSlugMatchesFilename(parsed.data.slug, file);
   if (!body) throw new Error(`${file}: article body is empty`);
   const { updated_at, ...fm } = parsed.data;
   return {
@@ -91,14 +123,14 @@ export function parseBlogMarkdown(raw: string, file: string): ContentBlogPost {
     created_at: fm.published_at,
     updated_at: updated_at ?? fm.published_at,
     source: 'content',
-  } as ContentBlogPost;
+  };
 }
 
 const localitySchema = z.object({
   name: z.string().min(2),
   slug,
   description: z.string().min(10),
-  verified_landmarks: z.array(z.string()).default([]),
+  verified_landmarks: z.array(landmarkSchema).default([]),
   faqs,
   related_locality_slugs: z.array(slug).default([]),
   price_band_note: z.string().nullable().default(null),
@@ -125,14 +157,20 @@ export function parseLocalityMarkdown(raw: string, file: string): ContentLocalit
     const issue = parsed.error.issues[0];
     throw new Error(`${file}: ${issue?.path.join('.') || 'frontmatter'} — ${issue?.message}`);
   }
+  assertSlugMatchesFilename(parsed.data.slug, file);
   const sections = splitSections(body);
-  const text: Record<string, string> = {};
-  for (const [field, heading] of Object.entries(LOCALITY_SECTIONS)) {
+  const getSection = (heading: (typeof LOCALITY_SECTIONS)[keyof typeof LOCALITY_SECTIONS]) => {
     const value = sections[heading];
     if (!value) throw new Error(`${file}: missing "## ${heading.replace(/^\w/, (c) => c.toUpperCase())}" section`);
-    text[field] = value;
-  }
-  return { ...parsed.data, ...text } as unknown as ContentLocality;
+    return value;
+  };
+  return {
+    ...parsed.data,
+    overview: getSection(LOCALITY_SECTIONS.overview),
+    connectivity_content: getSection(LOCALITY_SECTIONS.connectivity_content),
+    lifestyle_content: getSection(LOCALITY_SECTIONS.lifestyle_content),
+    buyer_considerations: getSection(LOCALITY_SECTIONS.buyer_considerations),
+  };
 }
 
 function sortedValues<T>(files: Record<string, string>, parse: (raw: string, file: string) => T): T[] {
@@ -162,11 +200,28 @@ export const CONTENT_BLOG_POSTS: ContentBlogPost[] = sortedValues(blogFiles, par
 );
 assertUniqueSlugs(CONTENT_BLOG_POSTS, 'blog');
 
+export function assertValidLocalities(items: ContentLocality[]): void {
+  const slugs = new Set(items.map((item) => item.slug));
+  const orders = new Set<number>();
+  for (const item of items) {
+    if (orders.has(item.display_order)) {
+      throw new Error(`Duplicate locality display_order ${item.display_order} in src/content/localities`);
+    }
+    orders.add(item.display_order);
+    for (const rel of item.related_locality_slugs) {
+      if (!slugs.has(rel)) {
+        throw new Error(`Locality "${item.slug}" references unknown related locality "${rel}"`);
+      }
+    }
+  }
+}
+
 /** Markdown locality guides in display order. */
 export const CONTENT_LOCALITIES: ContentLocality[] = sortedValues(localityFiles, parseLocalityMarkdown).sort(
   (a, b) => a.display_order - b.display_order,
 );
 assertUniqueSlugs(CONTENT_LOCALITIES, 'locality');
+assertValidLocalities(CONTENT_LOCALITIES);
 
 /** Published, non-future Markdown guides. */
 export function publishedContentPosts(now: Date = new Date()): ContentBlogPost[] {

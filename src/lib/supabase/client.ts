@@ -61,7 +61,10 @@ export function fetchWithTimeout(timeoutMs: number, baseFetch: typeof fetch = fe
       if (res.status >= 500) publicDbDownUntil = Date.now() + PUBLIC_CIRCUIT_OPEN_MS;
       return res;
     } catch (err) {
-      publicDbDownUntil = Date.now() + PUBLIC_CIRCUIT_OPEN_MS;
+      // Do not trip the isolate-wide circuit breaker when the caller cancelled its own request.
+      if (!init?.signal?.aborted) {
+        publicDbDownUntil = Date.now() + PUBLIC_CIRCUIT_OPEN_MS;
+      }
       throw err;
     }
   };

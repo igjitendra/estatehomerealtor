@@ -35,12 +35,19 @@ number must come from an official source and be checked before publishing.
 
 ## Area pages → `src/content/localities/<slug>.md`
 
-Frontmatter holds the name, short description, FAQs, related areas, SEO fields
-and `updated_at` (change it whenever you edit the text; it feeds the sitemap).
+Frontmatter holds the name, short description, FAQs, related areas, SEO fields,
+unique `display_order`, and `updated_at` (change it whenever you edit the text;
+it feeds the sitemap). `slug` must match the `<slug>.md` filename. If adding
+`verified_landmarks`, each entry must be an object with `name`, `category`, and
+optional `distance_note`.
 The body must have exactly these four sections:
 `## Overview`, `## Connectivity`, `## Lifestyle`, `## Buyer considerations`.
 
+When adding a **new** locality file, also add its qualitative highlight entry to
+`LOCALITY_HIGHLIGHTS` in `src/config/localities.ts` and update `scripts/seo/validate-seo.mjs`.
+
 These files are the only source for /blog/ and the /properties-in-…/ pages.
 The admin panel shows them read-only; the database is not used for this content.
+(`POST`/`PATCH`/`DELETE` write endpoints for blogs and localities return HTTP `410 Gone`.)
 
 Run `npm test` after editing: a broken file fails the build with its file name.
