@@ -127,17 +127,14 @@ export function getBusinessConfig(
   const isProd = Boolean(env.PROD) || penv.NODE_ENV === 'production';
   const siteUrl = resolveSiteUrl(env.PUBLIC_SITE_URL ?? penv.PUBLIC_SITE_URL, requestUrl, isProd);
 
-  // If caller explicitly passed { business_name: null }, treat as unconfigured (for strict JSON-LD checks/tests)
-  const explicitNullName = overrides !== undefined && overrides !== null && overrides.business_name === null;
-  const configuredName = explicitNullName
-    ? null
-    : clean(overrides?.business_name) ??
-      clean(env.PUBLIC_BUSINESS_NAME ?? penv.PUBLIC_BUSINESS_NAME) ??
-      CONFIRMED_BUSINESS_NAME;
+  const configuredName =
+    clean(overrides?.business_name) ??
+    clean(env.PUBLIC_BUSINESS_NAME ?? penv.PUBLIC_BUSINESS_NAME) ??
+    CONFIRMED_BUSINESS_NAME;
 
   return {
     siteUrl,
-    siteName: configuredName ?? CONFIRMED_BUSINESS_NAME,
+    siteName: configuredName,
     hasConfiguredName: Boolean(configuredName),
     ownerName: CONFIRMED_OWNER_NAME,
     tagline:

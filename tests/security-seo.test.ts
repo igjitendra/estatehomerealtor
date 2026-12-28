@@ -54,8 +54,23 @@ describe('WhatsApp integration', () => {
 
 describe('SEO & honesty guards', () => {
   it('never emits Organization JSON-LD when business name is unconfigured', () => {
-    const cfg = getBusinessConfig({ business_name: null });
-    expect(buildOrganizationJsonLd(cfg)).toBeNull();
+    const cfg = getBusinessConfig();
+    expect(buildOrganizationJsonLd({ ...cfg, hasConfiguredName: false })).toBeNull();
+  });
+
+  it('falls back to confirmed business identity when DB site_settings columns are null', () => {
+    const cfg = getBusinessConfig({
+      business_name: null,
+      phone: null,
+      secondary_phone: null,
+      office_address: null,
+      pincode: null,
+    });
+    expect(cfg.hasConfiguredName).toBe(true);
+    expect(cfg.siteName).toBe('Estate Home Realtor');
+    const org = buildOrganizationJsonLd(cfg);
+    expect(org).toBeTruthy();
+    expect(org?.telephone).toEqual(['+91 83819 57745', '+91 99209 41293']);
   });
 
   it('never emits Property JSON-LD for demo or draft listings', () => {
