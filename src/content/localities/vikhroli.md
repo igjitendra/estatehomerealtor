@@ -20,6 +20,7 @@ seo_title: Properties in Vikhroli East & West | New Launch Homes
 seo_description: New-launch and under-construction homes in Vikhroli. Compare MahaRERA status, carpet area and possession timelines, and book a site visit.
 publication_status: published
 display_order: 6
+updated_at: 2026-12-28
 ---
 
 ## Overview

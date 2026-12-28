@@ -20,6 +20,7 @@ seo_title: Properties in Chembur | New Projects & Redevelopment Homes
 seo_description: New-launch and redevelopment homes in Chembur. Compare carpet area and MahaRERA status, and book a site visit or virtual presentation.
 publication_status: published
 display_order: 8
+updated_at: 2026-12-28
 ---
 
 ## Overview

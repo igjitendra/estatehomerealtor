@@ -20,6 +20,7 @@ seo_title: Properties in New Thane | New Launch & Township Projects
 seo_description: New-launch and township projects in New Thane. Check MahaRERA registration, carpet area and possession timelines, then book a site visit or virtual tour.
 publication_status: published
 display_order: 2
+updated_at: 2026-12-28
 ---
 
 ## Overview

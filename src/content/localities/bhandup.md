@@ -20,6 +20,7 @@ seo_title: Properties in Bhandup East & West | New Launch Projects
 seo_description: New-launch and under-construction homes in Bhandup East and West. Compare MahaRERA status, carpet area and payment plans, and book a site visit.
 publication_status: published
 display_order: 4
+updated_at: 2026-12-28
 ---
 
 ## Overview

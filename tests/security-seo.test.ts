@@ -107,13 +107,9 @@ describe('Sitemap coverage', () => {
     expect(paths).not.toContain('/compare/');
   });
 
-  it('always lists Markdown guides, even when database posts exist', () => {
-    const dbPost = { ...STARTER_GUIDES[0]!, id: 'db-1', slug: 'db-only-article', updated_at: '2026-12-20T00:00:00Z' };
-    for (const db of [[], [dbPost]]) {
-      const paths = buildBlogSitemapEntries(db).map((e) => e.path);
-      for (const guide of STARTER_GUIDES) expect(paths).toContain(`/blog/${guide.slug}/`);
-    }
-    expect(buildBlogSitemapEntries([dbPost]).map((e) => e.path)).toContain('/blog/db-only-article/');
+  it('always lists every published Markdown guide (no database needed)', () => {
+    const paths = buildBlogSitemapEntries().map((e) => e.path);
+    for (const guide of STARTER_GUIDES) expect(paths).toContain(`/blog/${guide.slug}/`);
   });
 });
 

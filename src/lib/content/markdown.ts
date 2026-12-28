@@ -1,6 +1,7 @@
 /**
  * Git-based evergreen content (src/content/**.md) bundled at build time.
- * No database involved: these pages keep working even if Supabase is paused or down.
+ * This is the ONLY source for blog guides and locality pages (no database involved),
+ * so these pages keep working even if Supabase is paused or down.
  */
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
@@ -105,6 +106,7 @@ const localitySchema = z.object({
   seo_description: z.string().nullable().default(null),
   publication_status: z.enum(['draft', 'published', 'archived']).default('published'),
   display_order: z.number().int().default(100),
+  updated_at: isoDate,
 });
 
 const LOCALITY_SECTIONS = {
@@ -114,7 +116,7 @@ const LOCALITY_SECTIONS = {
   buyer_considerations: 'buyer considerations',
 } as const;
 
-export type ContentLocality = Omit<Locality, 'id' | 'created_at' | 'updated_at'>;
+export type ContentLocality = Omit<Locality, 'id' | 'created_at' | 'updated_at'> & { updated_at: string };
 
 export function parseLocalityMarkdown(raw: string, file: string): ContentLocality {
   const { data, body } = parseFrontmatter(raw, file);
@@ -170,19 +172,5 @@ assertUniqueSlugs(CONTENT_LOCALITIES, 'locality');
 export function publishedContentPosts(now: Date = new Date()): ContentBlogPost[] {
   return CONTENT_BLOG_POSTS.filter(
     (p) => p.publication_status === 'published' && Date.parse(p.published_at ?? '') <= now.getTime(),
-  );
-}
-
-/**
- * Merge Markdown guides with database posts. A database post with the same slug
- * overrides the Markdown copy (so admins can still edit), but the Markdown copy
- * is always there as a fallback when the database is unavailable.
- */
-export function mergeBlogPosts<T extends BlogPost>(dbPosts: T[], contentPosts: BlogPost[]): BlogPost[] {
-  const bySlug = new Map<string, BlogPost>();
-  for (const p of contentPosts) bySlug.set(p.slug, p);
-  for (const p of dbPosts) bySlug.set(p.slug, p);
-  return [...bySlug.values()].sort((a, b) =>
-    (b.published_at ?? b.created_at).localeCompare(a.published_at ?? a.created_at),
   );
 }

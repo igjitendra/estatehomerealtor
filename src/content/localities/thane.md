@@ -20,6 +20,7 @@ seo_title: Properties in Thane | New Launch & Under-Construction Homes
 seo_description: Explore new-launch, under-construction and ready homes in Thane. Compare carpet area, MahaRERA status and possession timelines, and book a site visit.
 publication_status: published
 display_order: 1
+updated_at: 2026-12-28
 ---
 
 ## Overview

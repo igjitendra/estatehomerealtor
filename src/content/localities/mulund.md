@@ -20,6 +20,7 @@ seo_title: Properties in Mulund East & West | New Projects & Flats
 seo_description: New-launch, redevelopment and ready flats in Mulund East and Mulund West. Compare carpet area and MahaRERA status, and book a site visit with our Mulund team.
 publication_status: published
 display_order: 3
+updated_at: 2026-12-28
 ---
 
 ## Overview

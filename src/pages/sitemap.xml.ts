@@ -1,8 +1,6 @@
 import type { APIRoute } from 'astro';
-import type { BlogPost } from '@/types/database';
-import { mergeBlogPosts, publishedContentPosts } from '@/lib/content/markdown';
+import { publishedContentPosts } from '@/lib/content/markdown';
 import {
-  fetchPublishedBlogPosts,
   fetchPublishedLocalities,
   fetchSiteConfig,
   searchPublishedProperties,
@@ -40,15 +38,15 @@ const STATIC_PUBLIC_PATHS = [
 
 const MAX_SITEMAP_PROPERTIES = 500;
 
-/** Static pages. Blog URLs (Markdown guides + database posts) are added separately. */
+/** Static pages. Blog guide URLs are added separately. */
 export function buildStaticPaths(): string[] {
   return [...STATIC_PUBLIC_PATHS];
 }
 
-/** Indexable blog entries: Markdown guides always, database posts merged on top. */
-export function buildBlogSitemapEntries(dbPosts: BlogPost[], now: Date = new Date()): Array<{ path: string; lastmod: string }> {
-  return mergeBlogPosts(dbPosts, publishedContentPosts(now))
-    .filter((post) => post.robots_index && post.publication_status === 'published')
+/** Indexable blog guides (Git-managed Markdown, no database call). */
+export function buildBlogSitemapEntries(now: Date = new Date()): Array<{ path: string; lastmod: string }> {
+  return publishedContentPosts(now)
+    .filter((post) => post.robots_index)
     .map((post) => ({ path: `/blog/${post.slug}/`, lastmod: post.updated_at }));
 }
 
@@ -57,7 +55,6 @@ export const GET: APIRoute = async ({ request }) => {
   const base = config.siteUrl.replace(/\/+$/, '');
   const urls: Array<{ loc: string; lastmod?: string }> = [];
 
-  const posts = await fetchPublishedBlogPosts(100);
   for (const path of buildStaticPaths()) {
     urls.push({ loc: `${base}${path}` });
   }
@@ -90,7 +87,7 @@ export const GET: APIRoute = async ({ request }) => {
     page += 1;
   }
 
-  for (const entry of buildBlogSitemapEntries(posts)) {
+  for (const entry of buildBlogSitemapEntries()) {
     urls.push({ loc: `${base}${entry.path}`, lastmod: entry.lastmod });
   }
 

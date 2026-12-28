@@ -3,13 +3,10 @@ import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
 import { BLOG_CATEGORIES } from '@/config/site';
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import { formatDate } from '@/lib/format';
-import { mergeBlogPosts, publishedContentPosts } from '@/lib/content/markdown';
 import { fetchPublishedBlogPosts } from '@/lib/supabase/queries';
 
-// Markdown guides (src/content/blog) always show; database posts are added on top
-// and override a guide with the same slug.
-const dbPosts = await fetchPublishedBlogPosts(50);
-const combinedPosts = mergeBlogPosts(dbPosts, publishedContentPosts());
+// Guides are Git-managed Markdown (src/content/blog); no database call.
+const combinedPosts = await fetchPublishedBlogPosts(200);
 
 const activeCategory = Astro.url.searchParams.get('category')?.trim() ?? '';
 const filtered = activeCategory

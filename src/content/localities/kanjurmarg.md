@@ -20,6 +20,7 @@ seo_title: Properties in Kanjurmarg East & West | New Projects
 seo_description: New-launch and under-construction flats in Kanjurmarg near Powai. Compare MahaRERA status and carpet area, and book a site visit or virtual tour.
 publication_status: published
 display_order: 5
+updated_at: 2026-12-28
 ---
 
 ## Overview

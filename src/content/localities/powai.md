@@ -20,6 +20,7 @@ seo_title: Properties in Powai | Lakeside Apartments & New Projects
 seo_description: Apartments and new-launch projects in Powai. Compare carpet area, maintenance and MahaRERA status, and book a site visit or virtual tour.
 publication_status: published
 display_order: 7
+updated_at: 2026-12-28
 ---
 
 ## Overview

@@ -4,11 +4,13 @@ import type { Locality } from '@/types/database';
 /**
  * Editorial content for the 8 areas we serve lives as Markdown in
  * src/content/localities/*.md (bundled at build time, no database needed).
- * Used as fallback when Supabase is unavailable OR overridden by DB edits.
+ * This is the only source for area pages; the database `localities` table is only
+ * used to link property listings to an area.
  * Facts requiring field verification (exact distances, travel times, price trends,
  * landmarks, future infrastructure dates) are intentionally NOT included.
  */
-export const CORE_LOCALITIES: Omit<Locality, 'id' | 'created_at' | 'updated_at'>[] = CONTENT_LOCALITIES;
+export const CORE_LOCALITIES: Array<Omit<Locality, 'id' | 'created_at' | 'updated_at'> & { updated_at: string }> =
+  CONTENT_LOCALITIES;
 
 export function getCoreLocalityBySlug(slug: string) {
   return CORE_LOCALITIES.find((loc) => loc.slug === slug) ?? null;

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   CONTENT_BLOG_POSTS,
   CONTENT_LOCALITIES,
-  mergeBlogPosts,
   parseBlogMarkdown,
   parseFrontmatter,
   parseLocalityMarkdown,
@@ -47,7 +46,7 @@ describe('Markdown content loader', () => {
   });
 
   it('requires every locality section', () => {
-    const fm = '---\nname: Test\nslug: test\ndescription: A test locality text\n---\n';
+    const fm = '---\nname: Test\nslug: test\ndescription: A test locality text\nupdated_at: 2026-12-28\n---\n';
     expect(() => parseLocalityMarkdown(`${fm}## Overview\nx`, 'test.md')).toThrow(/Connectivity/);
   });
 
@@ -58,13 +57,18 @@ describe('Markdown content loader', () => {
     expect(early).toEqual([]);
   });
 
-  it('lets a database post override a guide with the same slug, and keeps the rest', () => {
-    const guide = CONTENT_BLOG_POSTS[0]!;
-    const dbEdit = { ...guide, id: 'db', title: 'Edited in CMS' };
-    const merged = mergeBlogPosts([dbEdit], CONTENT_BLOG_POSTS);
-    expect(merged.length).toBe(CONTENT_BLOG_POSTS.length);
-    expect(merged.find((p) => p.slug === guide.slug)?.title).toBe('Edited in CMS');
+  it('serves blog guides and localities from Markdown only', async () => {
+    const q = await import('@/lib/supabase/queries');
+    const posts = await q.fetchPublishedBlogPosts(100);
+    expect(posts.map((p) => p.slug).sort()).toEqual(publishedContentPosts().map((p) => p.slug).sort());
+    expect((await q.fetchBlogPostBySlug(CONTENT_BLOG_POSTS[0]!.slug))?.title).toBe(CONTENT_BLOG_POSTS[0]!.title);
+    expect(await q.fetchBlogPostBySlug('not-a-guide')).toBeNull();
+    const locs = await q.fetchPublishedLocalities();
+    expect(locs).toHaveLength(8);
+    expect((await q.fetchLocalityBySlug('powai'))?.updated_at).toMatch(/^\d{4}-\d{2}-\d{2}/);
+    expect(await q.fetchLocalityBySlug('dadar')).toBeNull();
   });
+
 });
 
 describe('public Supabase fetch circuit breaker', async () => {

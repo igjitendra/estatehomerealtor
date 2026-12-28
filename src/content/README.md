@@ -1,7 +1,8 @@
 # Evergreen content (no database)
 
-Files here are bundled into the site at build time. These pages keep working
-(HTTP 200) even if Supabase is paused or down.
+Files here are bundled into the site at build time and are the single source of
+truth for guides and area pages. These pages keep working (HTTP 200) even if
+Supabase is paused or down.
 
 ## Add a new guide → `src/content/blog/<slug>.md`
 
@@ -34,11 +35,12 @@ number must come from an official source and be checked before publishing.
 
 ## Area pages → `src/content/localities/<slug>.md`
 
-Frontmatter holds the name, short description, FAQs, related areas and SEO fields.
+Frontmatter holds the name, short description, FAQs, related areas, SEO fields
+and `updated_at` (change it whenever you edit the text; it feeds the sitemap).
 The body must have exactly these four sections:
 `## Overview`, `## Connectivity`, `## Lifestyle`, `## Buyer considerations`.
 
-A post or locality with the same slug in the admin CMS (database) overrides the
-file while the database is up; the file is always the fallback.
+These files are the only source for /blog/ and the /properties-in-…/ pages.
+The admin panel shows them read-only; the database is not used for this content.
 
 Run `npm test` after editing: a broken file fails the build with its file name.

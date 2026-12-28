@@ -1,5 +1,6 @@
 import { isLegacyLocalitySlug } from '@/config/redirects';
 import { CORE_LOCALITIES, getCoreLocalityBySlug } from '@/config/localities';
+import { publishedContentPosts } from '@/lib/content/markdown';
 import { getBusinessConfig, type BusinessConfig } from '@/config/site';
 import { createPublicSupabaseClient } from '@/lib/supabase/client';
 import type {
@@ -55,58 +56,22 @@ export async function fetchSiteConfig(requestUrl?: string | URL | null): Promise
   }
 }
 
+/**
+ * Locality guides are Git-managed Markdown (src/content/localities) — no database call,
+ * so the 8 area landing pages never depend on Supabase uptime.
+ */
+function toLocality(loc: (typeof CORE_LOCALITIES)[number]): Locality {
+  return { ...loc, id: `core-${loc.slug}`, created_at: loc.updated_at, updated_at: loc.updated_at };
+}
+
 export async function fetchPublishedLocalities(): Promise<Locality[]> {
-  const supabase = createPublicSupabaseClient();
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from('localities')
-        .select('*')
-        .eq('publication_status', 'published')
-        .order('display_order', { ascending: true });
-      // Retired Central Mumbai areas are hidden even if the archive migration has not run yet.
-      const current = ((data ?? []) as Locality[]).filter((loc) => !isLegacyLocalitySlug(loc.slug));
-      if (!error && current.length > 0) {
-        return current;
-      }
-    } catch {
-      // Fall back to curated editorial defaults below
-    }
-  }
-  const now = new Date().toISOString();
-  return CORE_LOCALITIES.map((loc) => ({
-    ...loc,
-    id: `core-${loc.slug}`,
-    created_at: now,
-    updated_at: now,
-  }));
+  return CORE_LOCALITIES.filter((loc) => loc.publication_status === 'published').map(toLocality);
 }
 
 export async function fetchLocalityBySlug(slug: string): Promise<Locality | null> {
   if (isLegacyLocalitySlug(slug)) return null;
-  const supabase = createPublicSupabaseClient();
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from('localities')
-        .select('*')
-        .eq('slug', slug)
-        .eq('publication_status', 'published')
-        .maybeSingle<Locality>();
-      if (!error && data) return data;
-    } catch {
-      // Fallback below
-    }
-  }
   const core = getCoreLocalityBySlug(slug);
-  if (!core) return null;
-  const now = new Date().toISOString();
-  return {
-    ...core,
-    id: `core-${core.slug}`,
-    created_at: now,
-    updated_at: now,
-  };
+  return core && core.publication_status === 'published' ? toLocality(core) : null;
 }
 
 export interface SearchPropertiesResult {
@@ -301,56 +266,16 @@ export async function fetchPublishedBuilderProjects(limit = 12): Promise<Builder
   }
 }
 
-export async function fetchPublishedBlogPosts(limit = 20): Promise<BlogPost[]> {
-  const supabase = createPublicSupabaseClient();
-  if (!supabase) return [];
-  try {
-    const nowIso = new Date().toISOString();
-    const { data, error } = await supabase
-      .from('blog_posts')
-      .select('*')
-      .eq('publication_status', 'published')
-      .or(`published_at.is.null,published_at.lte.${nowIso}`)
-      .order('published_at', { ascending: false })
-      .limit(limit);
-    if (error || !data) return [];
-    return data as BlogPost[];
-  } catch {
-    return [];
-  }
-}
-
-export type BlogLookup =
-  | { status: 'found'; post: BlogPost }
-  | { status: 'not_found' }
-  | { status: 'unavailable' };
-
 /**
- * Distinguishes "no such post" from "database unreachable" so pages can answer
- * 503 (search engines retry later) instead of a 404 that drops the URL from the index.
+ * Blog guides are Git-managed Markdown (src/content/blog) — no database call.
+ * Future-dated and draft files stay hidden.
  */
-export async function lookupBlogPostBySlug(slug: string): Promise<BlogLookup> {
-  const supabase = createPublicSupabaseClient();
-  if (!supabase) return { status: 'not_found' };
-  try {
-    const nowIso = new Date().toISOString();
-    const { data, error } = await supabase
-      .from('blog_posts')
-      .select('*')
-      .eq('slug', slug)
-      .eq('publication_status', 'published')
-      .or(`published_at.is.null,published_at.lte.${nowIso}`)
-      .maybeSingle<BlogPost>();
-    if (error) return { status: 'unavailable' };
-    return data ? { status: 'found', post: data } : { status: 'not_found' };
-  } catch {
-    return { status: 'unavailable' };
-  }
+export async function fetchPublishedBlogPosts(limit = 20): Promise<BlogPost[]> {
+  return publishedContentPosts().slice(0, limit);
 }
 
 export async function fetchBlogPostBySlug(slug: string): Promise<BlogPost | null> {
-  const result = await lookupBlogPostBySlug(slug);
-  return result.status === 'found' ? result.post : null;
+  return publishedContentPosts().find((p) => p.slug === slug) ?? null;
 }
 
 export function getPublicStorageUrl(bucket: 'property-images' | 'blog-images', path: string | null | undefined): string | null {
