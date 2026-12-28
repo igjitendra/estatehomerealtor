@@ -1,0 +1,65 @@
+---
+/**
+ * Number input with live Indian formatting, an optional slider and quick-pick chips.
+ * The browser script (initTool) reads/writes values by the `name` attribute.
+ */
+interface Props {
+  name: string;
+  label: string;
+  value: number;
+  kind?: 'money' | 'percent' | 'years' | 'number';
+  min?: number;
+  max?: number;
+  step?: number;
+  slider?: { min: number; max: number; step: number };
+  chips?: Array<{ label: string; value: number }>;
+  hint?: string;
+  optional?: boolean;
+}
+const { name, label, value, kind = 'money', min = 0, max, step, slider, chips, hint, optional } = Astro.props;
+const id = `f-${name}`;
+const suffix = kind === 'percent' ? '%' : kind === 'years' ? 'yrs' : '';
+const display = kind === 'money' ? Math.round(value).toLocaleString('en-IN') : String(value);
+---
+
+<div class="tool-field" data-field={name} data-kind={kind} data-min={min} data-max={max}>
+  <div class="tool-field-head">
+    <label for={id}>{label}{optional && <span class="tool-optional">optional</span>}</label>
+    {kind === 'money' && <output class="tool-words" data-words-for={name} aria-hidden="true"></output>}
+  </div>
+  <div class="tool-input-wrap" data-kind={kind}>
+    {kind === 'money' && <span class="tool-affix" aria-hidden="true">₹</span>}
+    <input
+      id={id}
+      name={name}
+      type="text"
+      inputmode={kind === 'money' ? 'numeric' : 'decimal'}
+      autocomplete="off"
+      value={display}
+      data-step={step}
+      aria-describedby={hint ? `${id}-hint` : undefined}
+    />
+    {suffix && <span class="tool-affix tool-affix-end" aria-hidden="true">{suffix}</span>}
+  </div>
+  {slider && (
+    <input
+      type="range"
+      class="tool-range"
+      data-range-for={name}
+      min={slider.min}
+      max={slider.max}
+      step={slider.step}
+      value={Math.min(slider.max, Math.max(slider.min, value))}
+      aria-label={`${label} slider`}
+      tabindex="-1"
+    />
+  )}
+  {chips && chips.length > 0 && (
+    <div class="tool-chips" role="group" aria-label={`Quick values for ${label}`}>
+      {chips.map((c) => (
+        <button type="button" class="tool-chip" data-chip-for={name} data-value={c.value}>{c.label}</button>
+      ))}
+    </div>
+  )}
+  {hint && <p id={`${id}-hint`} class="tool-hint">{hint}</p>}
+</div>

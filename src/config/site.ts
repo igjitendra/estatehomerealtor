@@ -246,7 +246,7 @@ export const PRIMARY_NAV_ITEMS = [
   { label: 'Resale', href: '/resale/' },
   { label: 'Sell', href: '/sell/' },
   { label: 'NRI Services', href: '/nri-property-services/' },
-  { label: 'Calculators', href: '/calculators/' },
+  { label: 'Free Tools', href: '/tools/' },
   { label: 'Guides', href: '/blog/' },
 ] as const;
 
