@@ -65,6 +65,6 @@ Stamp duty is charged on whichever value is **higher**:
 Always confirm whether a project falls inside **BMC (Mumbai)** limits or **TMC (Thane)** limits before estimating your cash outflow — especially when comparing neighbouring pockets such as [Mulund](/properties-in-mulund/), [Bhandup](/properties-in-bhandup/), [Kanjurmarg](/properties-in-kanjurmarg/), [Vikhroli](/properties-in-vikhroli/), [Powai](/properties-in-powai/), and [Chembur](/properties-in-chembur/) against [Thane](/properties-in-thane/) and [New Thane](/properties-in-new-thane/).
 
 ## Estimate Your Upfront Landed Cost
-Use our [EMI & Landed Cost Calculator](/calculators/) to model total outgo including stamp duty, registration, and under-construction GST. **Important tip:** if you are purchasing jointly as a male and female buyer, override the custom stamp duty percentage to **6%** (Mumbai) or **7%** (Thane) so your estimate matches IGR rules.
+Use our [EMI & Landed Cost Calculator](/calculators/) — select **Mumbai (BMC)** or **Thane (TMC)** and your buyer category to estimate total outgo including stamp duty, registration, and under-construction GST.
 
 *Disclaimer: This guide is for general buyer education and is not legal or tax advice. Confirm exact stamp duty, cess, surcharge, and concession eligibility on [igrmaharashtra.gov.in](https://igrmaharashtra.gov.in) or with a qualified advocate before executing any agreement.*

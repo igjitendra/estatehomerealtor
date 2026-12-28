@@ -6,10 +6,18 @@ import {
 } from '@/lib/calculators';
 
 describe('getDefaultStampDutyPct', () => {
-  it('returns Maharashtra defaults for male, female, and joint buyers', () => {
+  it('returns official Mumbai (BMC) and Thane (TMC) defaults including non-concessional male+female joint rates', () => {
     expect(getDefaultStampDutyPct('male')).toBe(6);
     expect(getDefaultStampDutyPct('female')).toBe(5);
-    expect(getDefaultStampDutyPct('joint')).toBe(5.5);
+    expect(getDefaultStampDutyPct('joint')).toBe(6);
+
+    expect(getDefaultStampDutyPct('male', 'mumbai')).toBe(6);
+    expect(getDefaultStampDutyPct('female', 'mumbai')).toBe(5);
+    expect(getDefaultStampDutyPct('joint', 'mumbai')).toBe(6);
+
+    expect(getDefaultStampDutyPct('male', 'thane')).toBe(7);
+    expect(getDefaultStampDutyPct('female', 'thane')).toBe(6);
+    expect(getDefaultStampDutyPct('joint', 'thane')).toBe(7);
   });
 });
 
@@ -133,9 +141,29 @@ describe('calculateMaharashtraLandedCost', () => {
       buyerCategory: 'joint',
       isUnderConstruction: false,
     });
-    expect(joint.stampDutyRatePct).toBe(5.5);
-    expect(joint.stampDutyInr).toBe(1100000);
-    expect(joint.totalEstimatedCostInr).toBe(21130000);
+    expect(joint.stampDutyRatePct).toBe(6);
+    expect(joint.stampDutyInr).toBe(1200000);
+    expect(joint.totalEstimatedCostInr).toBe(21230000);
+
+    const thaneFemale = calculateMaharashtraLandedCost({
+      propertyPriceInr: 20000000,
+      city: 'thane',
+      buyerCategory: 'female',
+      isUnderConstruction: false,
+    });
+    expect(thaneFemale.stampDutyRatePct).toBe(6);
+    expect(thaneFemale.stampDutyInr).toBe(1200000);
+    expect(thaneFemale.totalEstimatedCostInr).toBe(21230000);
+
+    const thaneJoint = calculateMaharashtraLandedCost({
+      propertyPriceInr: 20000000,
+      city: 'thane',
+      buyerCategory: 'joint',
+      isUnderConstruction: false,
+    });
+    expect(thaneJoint.stampDutyRatePct).toBe(7);
+    expect(thaneJoint.stampDutyInr).toBe(1400000);
+    expect(thaneJoint.totalEstimatedCostInr).toBe(21430000);
   });
 
   it('charges 1% registration fee below ₹30 Lakh and caps at ₹30,000 above', () => {
