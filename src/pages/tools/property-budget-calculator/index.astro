@@ -1,0 +1,236 @@
+---
+import MoneyField from '@/components/tools/MoneyField.astro';
+import ResultActions from '@/components/tools/ResultActions.astro';
+import SegmentedField from '@/components/tools/SegmentedField.astro';
+import ToolPage from '@/components/tools/ToolPage.astro';
+import { getTool } from '@/config/tools';
+import type { FaqItem } from '@/types/database';
+
+const tool = getTool('property-budget-calculator');
+const faqs: FaqItem[] = [
+  {
+    question: 'How is my home budget worked out?',
+    answer:
+      'We find the highest property price where your savings cover the down payment plus stamp duty, registration, GST (for under-construction homes) and other costs, while the loan stays within what your income supports and within RBI’s loan-to-value limits.',
+  },
+  {
+    question: 'Why do I need savings beyond the down payment?',
+    answer:
+      'Banks do not finance stamp duty, registration or GST on the property price. In Mumbai stamp duty is usually 6% (5% for women buyers) and in Thane 7% (6% for women buyers), plus 1% registration capped at ₹30,000. On a ₹1 crore flat that is ₹6–7 lakh you must pay yourself.',
+  },
+  {
+    question: 'What are “other costs”?',
+    answer:
+      'Legal checks, society transfer and share certificate charges, brokerage, home loan processing fees, interiors and shifting. Keeping 1–2% of the price aside is a sensible buffer.',
+  },
+  {
+    question: 'Is GST charged on resale or ready flats?',
+    answer:
+      'No. GST applies to under-construction homes bought from a developer (usually 5%, or 1% for affordable housing). Resale homes and ready homes with an Occupation Certificate do not attract GST.',
+  },
+  {
+    question: 'Should I spend my whole budget?',
+    answer:
+      'It is wise to keep an emergency fund of 6 months of expenses and EMIs outside this calculation. Enter only the savings you are ready to put into the purchase.',
+  },
+];
+---
+
+<ToolPage
+  tool={tool}
+  metaTitle="How Much House Can I Afford? Property Budget Calculator (Mumbai & Thane)"
+  metaDescription="Free home affordability calculator for Mumbai and Thane: combine savings, salary and home loan eligibility with stamp duty, registration and GST to find the property price you can really afford."
+  eyebrow="Free tool · Buyers"
+  heading="How much home can I afford?"
+  intro="Your real budget depends on savings, loan eligibility and the costs banks won’t fund: stamp duty, registration and GST. This puts them all together for Mumbai and Thane."
+  faqs={faqs}
+>
+  <div class="tool-grid">
+    <form class="tool-panel" onsubmit="return false" aria-label="Your details">
+      <div class="tool-panel-head">
+        <h2>Your details</h2>
+        <button type="button" class="tool-link-btn" data-tool-reset>↺ Reset</button>
+      </div>
+
+      <div class="tool-step">
+        <p class="tool-step-title"><span>1</span> Money you have</p>
+        <MoneyField
+          name="savings"
+          label="Savings for this purchase"
+          value={2500000}
+          slider={{ min: 200000, max: 20000000, step: 100000 }}
+          chips={[{ label: '₹10L', value: 1000000 }, { label: '₹25L', value: 2500000 }, { label: '₹50L', value: 5000000 }, { label: '₹1Cr', value: 10000000 }]}
+          hint="Cash you can put in: down payment plus all purchase costs. Keep your emergency fund out."
+        />
+        <MoneyField
+          name="income"
+          label="Your net monthly salary"
+          value={150000}
+          slider={{ min: 15000, max: 500000, step: 5000 }}
+          chips={[{ label: '₹75K', value: 75000 }, { label: '₹1L', value: 100000 }, { label: '₹1.5L', value: 150000 }, { label: '₹2.5L', value: 250000 }]}
+        />
+        <div class="tool-two">
+          <MoneyField name="coIncome" label="Co-applicant’s monthly income" value={0} optional />
+          <MoneyField name="emis" label="EMIs you already pay" value={0} optional />
+        </div>
+      </div>
+
+      <div class="tool-step">
+        <p class="tool-step-title"><span>2</span> Home loan</p>
+        <div class="tool-two">
+          <MoneyField name="rate" label="Interest rate" kind="percent" value={8.5} min={5} max={18} chips={[{ label: '7.5%', value: 7.5 }, { label: '8.5%', value: 8.5 }, { label: '9.5%', value: 9.5 }]} />
+          <MoneyField name="tenure" label="Tenure" kind="years" value={20} min={1} max={30} chips={[{ label: '15', value: 15 }, { label: '20', value: 20 }, { label: '25', value: 25 }, { label: '30', value: 30 }]} />
+        </div>
+        <MoneyField name="age" label="Your age" kind="years" value={32} min={18} max={70} />
+      </div>
+
+      <div class="tool-step">
+        <p class="tool-step-title"><span>3</span> The property</p>
+        <SegmentedField
+          name="city"
+          label="Where are you buying?"
+          value="thane"
+          options={[{ value: 'thane', label: 'Thane city (TMC)' }, { value: 'mumbai', label: 'Mumbai (BMC)' }]}
+          hint="Thane has 1% Local Body Tax on top of Mumbai’s rate."
+        />
+        <SegmentedField
+          name="buyer"
+          label="Buyer on the agreement"
+          value="male"
+          options={[{ value: 'male', label: 'Man' }, { value: 'female', label: 'Woman' }, { value: 'joint', label: 'Joint' }]}
+          hint="Women buying alone get 1% lower stamp duty. Joint with a man pays the standard rate."
+        />
+        <SegmentedField
+          name="stage"
+          label="Property type"
+          value="ready"
+          options={[{ value: 'ready', label: 'Ready / resale' }, { value: 'uc', label: 'Under construction' }]}
+          hint="Under-construction homes from a builder add 5% GST."
+        />
+        <MoneyField name="other" label="Other costs (legal, society, brokerage…)" value={100000} optional />
+      </div>
+    </form>
+
+    <aside class="tool-result" data-result-card aria-live="polite" aria-label="Your result">
+      <div class="flex items-center justify-between gap-3">
+        <p class="tool-result-label">You can afford up to</p>
+        <span class="tool-badge" data-out="limit">—</span>
+      </div>
+      <strong class="tool-result-big" data-out="price">—</strong>
+      <p class="tool-result-sub">Home loan <strong data-out="loan">—</strong> · EMI <strong data-out="emi">—</strong></p>
+
+      <div class="tool-stack" aria-hidden="true">
+        <i data-bar="sLoan" style="background:#5b7aa6"></i>
+        <i data-bar="sDown" style="background:var(--color-gold-400)"></i>
+        <i data-bar="sTax" style="background:#e08a5a"></i>
+        <i data-bar="sOther" style="background:#9aa7b8"></i>
+      </div>
+      <div class="tool-legend-row">
+        <span><i style="background:#5b7aa6"></i>Bank loan</span>
+        <span><i style="background:var(--color-gold-400)"></i>Down payment</span>
+        <span><i style="background:#e08a5a"></i>Govt. charges</span>
+        <span><i style="background:#9aa7b8"></i>Other</span>
+      </div>
+
+      <div class="tool-rows">
+        <div class="tool-row"><span>Property price</span><strong data-out="price">—</strong></div>
+        <div class="tool-row"><span>Less: home loan</span><strong data-out="loanNeg">—</strong></div>
+        <div class="tool-row"><span>Down payment</span><strong data-out="down">—</strong></div>
+        <div class="tool-row"><span>Stamp duty (<span data-out="sdPct">—</span>)</span><strong data-out="sd">—</strong></div>
+        <div class="tool-row"><span>Registration</span><strong data-out="reg">—</strong></div>
+        <div class="tool-row" data-show="gst"><span>GST (5%)</span><strong data-out="gst">—</strong></div>
+        <div class="tool-row"><span>Other costs</span><strong data-out="otherOut">—</strong></div>
+        <div class="tool-row is-total"><span>Paid from your savings</span><strong data-out="own">—</strong></div>
+      </div>
+
+      <ul class="tool-notes" data-notes></ul>
+      <ResultActions waLabel="Find homes in my budget" />
+    </aside>
+
+    <div class="tool-mobile-bar is-hidden" data-mobile-result>
+      <div><small>Your home budget</small><strong data-out="price">—</strong></div>
+      <button type="button">See breakdown</button>
+    </div>
+  </div>
+
+  <section slot="explainer" class="tool-explainer" aria-label="How this works">
+    <div class="tool-explainer-card">
+      <h3>Loan side</h3>
+      <p>Your loan is the lower of what your income supports (EMI up to 50% of take-home) and what RBI’s LTV limit allows on the price.</p>
+    </div>
+    <div class="tool-explainer-card">
+      <h3>Savings side</h3>
+      <p class="tool-formula">Savings ≥ price − loan + stamp duty + registration + GST + other</p>
+      <p>We search for the highest price where this still holds.</p>
+    </div>
+    <div class="tool-explainer-card">
+      <h3>Stamp duty used</h3>
+      <div class="tool-table-wrap">
+        <table class="tool-table">
+          <thead><tr><th>Buyer</th><th>Mumbai</th><th>Thane</th></tr></thead>
+          <tbody>
+            <tr><td>Man / joint</td><td>6%</td><td>7%</td></tr>
+            <tr><td>Woman alone</td><td>5%</td><td>6%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</ToolPage>
+
+<script>
+  import type { BuyerCategory, StampDutyCity } from '@/lib/calculators';
+  import { calculateAffordability } from '@/lib/tools/affordability';
+  import { initTool, inr, inrShort } from '@/lib/tools/ui';
+
+  const root = document.querySelector<HTMLElement>('[data-tool-root]');
+  if (root) {
+    const notesEl = root.querySelector<HTMLUListElement>('[data-notes]');
+    initTool(root, (v, t) => {
+      const r = calculateAffordability({
+        savingsInr: Number(v.savings),
+        netMonthlyIncomeInr: Number(v.income),
+        coApplicantIncomeInr: Number(v.coIncome),
+        existingEmisInr: Number(v.emis),
+        annualRatePct: Number(v.rate),
+        tenureYears: Number(v.tenure),
+        ageYears: Number(v.age),
+        city: (v.city === 'mumbai' ? 'mumbai' : 'thane') as StampDutyCity,
+        buyerCategory: (['male', 'female', 'joint'].includes(String(v.buyer)) ? v.buyer : 'male') as BuyerCategory,
+        underConstruction: v.stage === 'uc',
+        otherCostsInr: Number(v.other),
+      });
+      const price = r.maxPropertyPriceInr;
+      const tax = r.stampDutyInr + r.registrationInr + r.gstInr;
+      const whole = r.loanInr + r.downPaymentInr + tax + r.otherCostsInr;
+      t.out('price', inrShort(price));
+      t.out('loan', inrShort(r.loanInr));
+      t.out('emi', `${inr(r.emiInr)}/mo`);
+      t.out('limit', r.limitedBy === 'savings' ? 'Limited by savings' : 'Limited by loan');
+      t.out('loanNeg', `− ${inrShort(r.loanInr)}`);
+      t.out('down', inrShort(r.downPaymentInr));
+      t.out('sdPct', `${r.stampDutyPct}%`);
+      t.out('sd', inrShort(r.stampDutyInr));
+      t.out('reg', inr(r.registrationInr));
+      t.out('gst', inrShort(r.gstInr));
+      t.show('gst', r.gstInr > 0);
+      t.out('otherOut', inrShort(r.otherCostsInr));
+      t.out('own', inrShort(r.ownFundsUsedInr));
+      const pct = (n: number) => (whole > 0 ? (n / whole) * 100 : 0);
+      t.bar('sLoan', pct(r.loanInr));
+      t.bar('sDown', pct(r.downPaymentInr));
+      t.bar('sTax', pct(tax));
+      t.bar('sOther', pct(r.otherCostsInr));
+      const notes = [...r.notes];
+      notes.unshift(
+        r.limitedBy === 'savings'
+          ? 'Your savings set the limit. More savings (or a woman as sole buyer, for lower stamp duty) raises the budget.'
+          : 'Your loan eligibility sets the limit. An earning co-applicant or a longer tenure raises the budget.',
+      );
+      if (notesEl) notesEl.replaceChildren(...notes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
+      t.setWhatsApp(
+        `Hi, I used the budget planner on your website.\nBudget: up to ${inrShort(price)} in ${v.city === 'mumbai' ? 'Mumbai' : 'Thane'} (${v.stage === 'uc' ? 'under construction' : 'ready/resale'})\nLoan ${inrShort(r.loanInr)}, EMI ${inr(r.emiInr)}/mo\nPlease suggest options.`,
+      );
+    });
+  }
+</script>

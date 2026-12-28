@@ -1,0 +1,248 @@
+---
+import DateField from '@/components/tools/DateField.astro';
+import MoneyField from '@/components/tools/MoneyField.astro';
+import ResultActions from '@/components/tools/ResultActions.astro';
+import SegmentedField from '@/components/tools/SegmentedField.astro';
+import ToolPage from '@/components/tools/ToolPage.astro';
+import { getTool } from '@/config/tools';
+import { COST_INFLATION_INDEX } from '@/lib/tools/capital-gains';
+import type { FaqItem } from '@/types/database';
+
+const tool = getTool('capital-gains-tax-calculator');
+const today = new Date().toISOString().slice(0, 10);
+const ciiRows = Object.entries(COST_INFLATION_INDEX).reverse();
+const faqs: FaqItem[] = [
+  {
+    question: 'When is the gain on selling a flat long-term?',
+    answer:
+      'If you held the property for more than 24 months, the gain is long-term. If you held it for 24 months or less, it is short-term and is added to your income and taxed at your slab rate.',
+  },
+  {
+    question: 'What is the tax rate on long-term capital gains on property?',
+    answer:
+      'For transfers on or after 23 July 2024, long-term gains on property are taxed at 12.5% without indexation, plus 4% cess (and surcharge if your income is high). Resident individuals and HUFs who bought before 23 July 2024 can choose the lower of 12.5% without indexation or 20% with indexation.',
+  },
+  {
+    question: 'What is indexation?',
+    answer:
+      'Indexation raises your purchase cost for inflation using the Cost Inflation Index (CII) notified by the government: indexed cost = cost × CII of the year of sale ÷ CII of the year of purchase. A higher cost means a lower taxable gain. The CII for FY 2026-27 is 384.',
+  },
+  {
+    question: 'Can NRIs use the 20% with indexation option?',
+    answer:
+      'No. The choice between 12.5% and 20% with indexation is only for resident individuals and HUFs. NRIs pay 12.5% without indexation. The buyer also deducts TDS from an NRI seller, which can be adjusted against the final tax.',
+  },
+  {
+    question: 'Can I save tax by buying another house?',
+    answer:
+      'Yes. The Income-tax law gives exemptions if you reinvest long-term gains in another residential house or in specified bonds within set time limits and caps. Conditions are strict, so confirm with a chartered accountant, then enter the amount in the “Exemption claimed” box.',
+  },
+  {
+    question: 'I bought my flat before 2001. What cost do I use?',
+    answer:
+      'For property bought before 1 April 2001 you can use its fair market value as on 1 April 2001 (capped at the stamp duty value on that date) as the cost. Enter that value as the purchase cost.',
+  },
+];
+---
+
+<ToolPage
+  tool={tool}
+  metaTitle="Capital Gains Tax Calculator on Property Sale (12.5% vs 20% Indexation)"
+  metaDescription="Free capital gains tax calculator for selling a flat or land in India. Compare 12.5% without indexation and 20% with indexation, using the latest Cost Inflation Index (384 for FY 2026-27)."
+  eyebrow="Free tool · Sellers"
+  heading="Capital gains tax on selling property"
+  intro="Enter what you paid, what you are selling for and the dates. See whether your gain is short or long term, and which tax option costs you less."
+  faqs={faqs}
+>
+  <div class="tool-grid">
+    <form class="tool-panel" onsubmit="return false" aria-label="Sale details">
+      <div class="tool-panel-head">
+        <h2>Sale details</h2>
+        <button type="button" class="tool-link-btn" data-tool-reset>↺ Reset</button>
+      </div>
+
+      <div class="tool-step">
+        <SegmentedField
+          name="seller"
+          label="Seller is"
+          value="resident"
+          options={[{ value: 'resident', label: 'Resident Indian' }, { value: 'nri', label: 'NRI' }]}
+        />
+      </div>
+
+      <div class="tool-step">
+        <p class="tool-step-title"><span>1</span> When you bought</p>
+        <div class="tool-two">
+          <DateField name="buyDate" label="Purchase date" value="2015-06-15" max={today} hint="Date of registration / allotment." />
+          <MoneyField name="cost" label="Purchase cost" value={4500000} hint="Price plus stamp duty and registration you paid." />
+        </div>
+        <div class="tool-two">
+          <MoneyField name="improve" label="Improvement cost" value={0} optional hint="Major additions, not repairs." />
+          <DateField name="improveDate" label="Improvement date" value="" max={today} optional />
+        </div>
+      </div>
+
+      <div class="tool-step">
+        <p class="tool-step-title"><span>2</span> When you sell</p>
+        <div class="tool-two">
+          <DateField name="saleDate" label="Sale date" value={today} />
+          <MoneyField name="sale" label="Sale price" value={9500000} hint="If the stamp duty value is more than 10% above the price, enter the stamp duty value." />
+        </div>
+        <div class="tool-two">
+          <MoneyField name="expenses" label="Transfer expenses" value={0} optional hint="Brokerage, legal fees on the sale." />
+          <MoneyField name="exemption" label="Exemption claimed" value={0} optional hint="Reinvestment in a house or bonds (check with a CA)." />
+        </div>
+      </div>
+    </form>
+
+    <aside class="tool-result" data-result-card aria-live="polite" aria-label="Your result">
+      <div class="tool-error" data-show="error" hidden data-out="error"></div>
+      <div data-show="ok">
+        <div class="flex items-center justify-between gap-3">
+          <p class="tool-result-label" data-out="bigLabel">Estimated tax</p>
+          <span class="tool-badge" data-out="term">—</span>
+        </div>
+        <strong class="tool-result-big" data-out="big">—</strong>
+        <p class="tool-result-sub" data-out="sub">—</p>
+
+        <div class="tool-kpis" data-show="compare">
+          <div class="tool-kpi" data-option="0"><span data-out="opt0Label">—</span><strong data-out="opt0">—</strong></div>
+          <div class="tool-kpi" data-option="1"><span data-out="opt1Label">—</span><strong data-out="opt1">—</strong></div>
+        </div>
+        <p class="mt-3" data-show="saving"><span class="tool-badge is-ok" data-out="saving">—</span></p>
+
+        <div class="tool-rows">
+          <div class="tool-row"><span>Sale price less expenses</span><strong data-out="netSale">—</strong></div>
+          <div class="tool-row"><span>Purchase + improvement cost</span><strong data-out="costOut">—</strong></div>
+          <div class="tool-row" data-show="indexed"><span>Indexed cost (<span data-out="cii">—</span>)</span><strong data-out="indexedCost">—</strong></div>
+          <div class="tool-row" data-show="exempt"><span>Exemption</span><strong data-out="exemptOut">—</strong></div>
+          <div class="tool-row is-total"><span data-out="gainLabel">Taxable gain</span><strong data-out="gain">—</strong></div>
+        </div>
+      </div>
+
+      <ul class="tool-notes" data-notes></ul>
+      <ResultActions waLabel="Discuss my sale" />
+    </aside>
+
+    <div class="tool-mobile-bar is-hidden" data-mobile-result>
+      <div><small data-out="barLabel">Estimated tax</small><strong data-out="big">—</strong></div>
+      <button type="button">See details</button>
+    </div>
+  </div>
+
+  <section slot="explainer" class="tool-explainer" aria-label="How this works">
+    <div class="tool-explainer-card">
+      <h3>Short or long term?</h3>
+      <p>Held more than 24 months: long-term. Otherwise short-term, added to income and taxed at your slab rate.</p>
+    </div>
+    <div class="tool-explainer-card">
+      <h3>The two options</h3>
+      <p class="tool-formula">A: (sale − cost) × 12.5%</p>
+      <p class="tool-formula">B: (sale − indexed cost) × 20%</p>
+      <p>Option B only for residents who bought before 23 July 2024. Both plus 4% cess; surcharge not included.</p>
+    </div>
+    <div class="tool-explainer-card">
+      <h3>Cost Inflation Index</h3>
+      <div class="tool-table-wrap" style="max-height:14rem;overflow-y:auto">
+        <table class="tool-table">
+          <thead><tr><th>Financial year</th><th>CII</th></tr></thead>
+          <tbody>{ciiRows.map(([fy, v]) => <tr><td>{fy}</td><td>{v}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</ToolPage>
+
+<script>
+  import { calculateCapitalGains } from '@/lib/tools/capital-gains';
+  import { initTool, inr, inrShort } from '@/lib/tools/ui';
+
+  const root = document.querySelector<HTMLElement>('[data-tool-root]');
+  if (root) {
+    const notesEl = root.querySelector<HTMLUListElement>('[data-notes]');
+    const setNotes = (notes: string[]) =>
+      notesEl?.replaceChildren(...notes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
+    const duration = (m: number) => {
+      const y = Math.floor(m / 12);
+      const mo = m % 12;
+      return [y ? `${y} yr${y > 1 ? 's' : ''}` : '', mo ? `${mo} mo` : ''].filter(Boolean).join(' ') || 'under a month';
+    };
+
+    initTool(root, (v, t) => {
+      const cost = Number(v.cost);
+      const improve = Number(v.improve);
+      const r = calculateCapitalGains({
+        sellerType: v.seller === 'nri' ? 'nri' : 'resident',
+        purchaseDate: String(v.buyDate),
+        purchaseCostInr: cost,
+        improvementCostInr: improve,
+        improvementDate: String(v.improveDate) || undefined,
+        saleDate: String(v.saleDate),
+        salePriceInr: Number(v.sale),
+        transferExpensesInr: Number(v.expenses),
+        exemptionInr: Number(v.exemption),
+      });
+      t.show('error', Boolean(r.error));
+      t.show('ok', !r.error);
+      if (r.error) {
+        t.out('error', r.error);
+        t.out('big', '—');
+        setNotes([]);
+        return;
+      }
+      t.out('netSale', inrShort(r.netSaleInr));
+      t.out('costOut', inrShort(cost + improve));
+      t.out('term', `${r.term === 'long' ? 'Long-term' : 'Short-term'} · ${duration(r.monthsHeld)}`);
+      const exemption = Number(v.exemption);
+      t.show('exempt', exemption > 0 && r.term === 'long');
+      t.out('exemptOut', `− ${inrShort(exemption)}`);
+
+      if (r.term === 'short') {
+        const gain = r.shortTermGainInr ?? 0;
+        t.out('bigLabel', gain >= 0 ? 'Short-term gain' : 'Short-term loss');
+        t.out('barLabel', 'Short-term gain');
+        t.out('big', inrShort(Math.abs(gain)));
+        t.out('sub', 'Added to your income and taxed at your slab rate.');
+        t.out('gainLabel', 'Short-term gain');
+        t.out('gain', gain < 0 ? `− ${inrShort(-gain)}` : inrShort(gain));
+        t.show('compare', false);
+        t.show('saving', false);
+        t.show('indexed', false);
+        setNotes(r.notes);
+        t.setWhatsApp(`Hi, I'm planning to sell a property. Short-term gain estimate: ${inrShort(gain)}. Can you help with the sale?`);
+        return;
+      }
+
+      const best = r.best!;
+      t.out('bigLabel', 'Estimated tax (with 4% cess)');
+      t.out('barLabel', 'Estimated tax');
+      t.out('big', inr(best.taxWithCessInr));
+      t.out('sub', best.taxWithCessInr > 0 ? `Lowest option: ${best.label}` : 'No tax on these figures.');
+      const compare = r.options.length > 1;
+      t.show('compare', compare);
+      if (compare) {
+        r.options.forEach((o, i) => {
+          t.out(`opt${i}Label`, `${o.label}${i === 0 ? ' ✓' : ''}`);
+          t.out(`opt${i}`, inr(o.taxWithCessInr));
+        });
+        const diff = r.options[1]!.taxWithCessInr - r.options[0]!.taxWithCessInr;
+        t.show('saving', diff > 0);
+        t.out('saving', `${best.label} saves you ${inrShort(diff)}`);
+      } else {
+        t.show('saving', false);
+      }
+      const usesIndexed = best.ratePct === 20;
+      t.show('indexed', r.indexedCostInr !== undefined);
+      if (r.indexedCostInr !== undefined && r.purchaseCii && r.saleCii) {
+        t.out('cii', `CII ${r.purchaseCii.value} → ${r.saleCii.value}`);
+        t.out('indexedCost', inrShort(r.indexedCostInr + (r.indexedImprovementInr ?? 0)));
+      }
+      t.out('gainLabel', usesIndexed ? 'Taxable gain (indexed)' : 'Taxable gain');
+      t.out('gain', inrShort(best.gainInr));
+      setNotes([...r.notes, 'Surcharge for high incomes is not included.']);
+      t.setWhatsApp(
+        `Hi, I'm planning to sell a property.\nLong-term capital gains tax estimate: ${inr(best.taxWithCessInr)} (${best.label}).\nCan you help me with the sale?`,
+      );
+    });
+  }
+</script>

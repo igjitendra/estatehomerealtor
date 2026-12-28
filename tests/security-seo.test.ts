@@ -104,6 +104,8 @@ describe('Sitemap coverage', () => {
     expect(paths).toContain('/');
     expect(paths).toContain('/new-projects/');
     expect(paths).toContain('/calculators/');
+    expect(paths).toContain('/tools/');
+    expect(paths).toContain('/tools/tds-on-property-calculator/');
     expect(paths).not.toContain('/compare/');
   });
 
@@ -148,8 +150,8 @@ describe('resolveSiteUrl & request-origin resolution', () => {
 });
 
 describe('Navigation discovery, hero quick filters & locality highlights', () => {
-  it('exposes /calculators/ in PRIMARY_NAV_ITEMS and valid relative hero quick filters', () => {
-    expect(PRIMARY_NAV_ITEMS.some((item) => item.href === '/calculators/')).toBe(true);
+  it('exposes /tools/ in PRIMARY_NAV_ITEMS and valid relative hero quick filters', () => {
+    expect(PRIMARY_NAV_ITEMS.some((item) => item.href === '/tools/')).toBe(true);
     expect(HERO_QUICK_FILTERS.length).toBeGreaterThan(3);
     for (const item of HERO_QUICK_FILTERS) {
       expect(item.label.trim().length).toBeGreaterThan(0);

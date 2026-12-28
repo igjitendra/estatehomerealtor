@@ -45,7 +45,7 @@ for (const file of srcFiles) {
   }
   if (file.endsWith('.astro') && !file.includes('/admin/') && !file.includes('/layouts/') && !file.includes('/components/')) {
     const h1Count = (content.match(/<h1\b/g) || []).length;
-    if (h1Count === 0 && !content.includes('ListingView')) {
+    if (h1Count === 0 && !content.includes('ListingView') && !content.includes('<ToolPage')) {
       warnings.push(`Public page ${file} has no direct <h1> tag`);
     }
   }

@@ -1,0 +1,23 @@
+---
+interface Props {
+  name: string;
+  label: string;
+  value: string;
+  options: Array<{ value: string; label: string; hint?: string }>;
+  hint?: string;
+}
+const { name, label, value, options, hint } = Astro.props;
+---
+
+<fieldset class="tool-field" data-field={name} data-kind="choice">
+  <legend class="tool-legend">{label}</legend>
+  <div class="tool-seg" style={`--seg-count:${options.length}`}>
+    {options.map((o) => (
+      <label class="tool-seg-option" title={o.hint}>
+        <input type="radio" name={name} value={o.value} checked={o.value === value} />
+        <span>{o.label}</span>
+      </label>
+    ))}
+  </div>
+  {hint && <p class="tool-hint">{hint}</p>}
+</fieldset>
