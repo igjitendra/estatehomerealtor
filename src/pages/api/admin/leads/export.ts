@@ -2,19 +2,28 @@ import type { APIRoute } from 'astro';
 import { escapeCsvCell } from '@/lib/security/rate-limit';
 import { getAuthenticatedStaff } from '@/lib/supabase/client';
 
-export const GET: APIRoute = async ({ request, cookies }) => {
+export const GET: APIRoute = async ({ request, cookies, url }) => {
   const session = await getAuthenticatedStaff(request, cookies, ['super_admin', 'admin', 'sales']);
   if (!session) {
     return new Response('Unauthorized', { status: 401 });
   }
 
-  const { data, error } = await session.supabase
+  let query = session.supabase
     .from('leads')
     .select(
       'id, created_at, lead_type, lead_status, full_name, phone, email, country_of_residence, preferred_locality, property_type, bhk, budget_max, expected_selling_price, source, utm_source, utm_medium, utm_campaign, follow_up_date, message',
     )
     .order('created_at', { ascending: false })
     .limit(5000);
+  const type = url.searchParams.get('type')?.trim();
+  const status = url.searchParams.get('status')?.trim();
+  const from = url.searchParams.get('from')?.trim();
+  const to = url.searchParams.get('to')?.trim();
+  if (type && /^[a-z_]+$/.test(type)) query = query.eq('lead_type', type);
+  if (status && /^[a-z_]+$/.test(status)) query = query.eq('lead_status', status);
+  if (from && /^\d{4}-\d{2}-\d{2}$/.test(from)) query = query.gte('created_at', `${from}T00:00:00+05:30`);
+  if (to && /^\d{4}-\d{2}-\d{2}$/.test(to)) query = query.lte('created_at', `${to}T23:59:59+05:30`);
+  const { data, error } = await query;
 
   if (error) {
     return new Response('Failed to export leads', { status: 500 });

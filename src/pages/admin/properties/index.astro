@@ -39,10 +39,16 @@ const isAdmin = session.profile.role === 'super_admin' || session.profile.role =
     id="property-editor-section"
     data-is-admin={isAdmin ? 'true' : 'false'}
     class="mt-8 rounded-md border border-[var(--color-sand-border)] bg-white p-6"
-  >
-    <h2 id="new-prop-title" class="font-display text-xl font-semibold text-[var(--color-navy-900)]">
+   data-admin-editor>
+    <div class="admin-editor-bar">
+      <h2 id="new-prop-title" class="font-display text-xl font-semibold text-[var(--color-navy-900)]">
       Add New Property
     </h2>
+      <button type="button" class="btn-primary !min-h-[42px] !px-4 !text-sm" data-editor-toggle data-open-label="Add property" aria-expanded="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        <span data-toggle-label>Add property</span>
+      </button>
+    </div>
     <form id="create-property-form" aria-labelledby="new-prop-title" class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <input id="p-editing-id" name="editing_property_id" type="hidden" value="" />
       <div class="flex flex-col gap-1 sm:col-span-2">
@@ -223,8 +229,9 @@ const isAdmin = session.profile.role === 'super_admin' || session.profile.role =
   <!-- Image Upload Tool -->
   <section class="mt-8 rounded-md border border-[var(--color-sand-border)] bg-white p-6">
     <h2 class="font-display text-xl font-semibold text-[var(--color-navy-900)]">
-      Upload Property Photo (JPEG / PNG / WebP / AVIF, max 5 MB)
+      Upload property photo
     </h2>
+    <p class="mt-1 text-sm text-[var(--color-slate-muted)]">JPEG, PNG, WebP or AVIF, up to 5 MB. Add a short description (alt text) for each photo.</p>
     <form id="upload-image-form" class="mt-4 grid gap-4 sm:grid-cols-4">
       <select name="property_id" required aria-label="Select property for photo">
         <option value="">Choose property</option>

@@ -1,6 +1,8 @@
 import type { APIRoute } from 'astro';
 import { dispatchN8nWebhook } from '@/lib/integrations/n8n';
 import { sendLeadEmailNotification } from '@/lib/integrations/email';
+import { sendNewLeadAlerts } from '@/lib/integrations/lead-alerts';
+import { getBusinessConfig } from '@/config/site';
 import {
   checkRateLimit,
   getClientIp,
@@ -28,7 +30,7 @@ async function readPayload(request: Request): Promise<Record<string, unknown>> {
   return out;
 }
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, locals }) => {
   const ip = getClientIp(request);
   const rate = checkRateLimit(`leads:${ip}`, 10, 10 * 60 * 1000);
   if (!rate.allowed) {
@@ -195,7 +197,32 @@ export const POST: APIRoute = async ({ request }) => {
 
   // Trigger optional n8n webhook & email notifications without failing saved lead response
   const eventType = data.lead_type === 'site_visit' ? 'site_visit.requested' : 'lead.created';
-  void Promise.allSettled([
+  const adminUrl = new URL('/admin/leads/', getBusinessConfig(null, request.url).siteUrl).toString();
+  const visitFields =
+    data.lead_type === 'site_visit'
+      ? (data as { requested_date?: string; requested_time?: string })
+      : undefined;
+  const notifications = Promise.allSettled([
+    sendNewLeadAlerts(
+      {
+        id: createdLead.id,
+        full_name: data.full_name,
+        phone: data.phone,
+        email: (insertRow.email as string | null) ?? null,
+        lead_type: data.lead_type,
+        preferred_locality: createdLead.preferred_locality,
+        bhk: (insertRow.bhk as string | null) ?? null,
+        budget_min: (insertRow.budget_min as number | null) ?? null,
+        budget_max: (insertRow.budget_max as number | null) ?? null,
+        expected_selling_price: (insertRow.expected_selling_price as number | null) ?? null,
+        country_of_residence: (insertRow.country_of_residence as string | null) ?? null,
+        message: data.message ?? null,
+        source: insertRow.source as string,
+        requested_date: visitFields?.requested_date ?? null,
+        requested_time: visitFields?.requested_time ?? null,
+      },
+      adminUrl,
+    ),
     dispatchN8nWebhook(eventType, {
       lead_id: createdLead.id,
       lead_type: createdLead.lead_type,
@@ -209,6 +236,10 @@ export const POST: APIRoute = async ({ request }) => {
       text: `Lead ID: ${createdLead.id}\nType: ${data.lead_type}\nName: ${data.full_name}\nPhone: ${data.phone}\nLocality: ${createdLead.preferred_locality ?? 'Not specified'}`,
     }),
   ]);
+  // Workers may cancel work after the response is sent; waitUntil keeps alerts alive.
+  const cfContext = (locals as { cfContext?: { waitUntil(p: Promise<unknown>): void } }).cfContext;
+  if (cfContext?.waitUntil) cfContext.waitUntil(notifications);
+  else void notifications;
 
   return new Response(
     JSON.stringify({

@@ -2,7 +2,7 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { formatDate, LEAD_STATUS_LABELS, LEAD_TYPE_LABELS } from '@/lib/format';
 import { getAuthenticatedStaff } from '@/lib/supabase/client';
-import type { Lead } from '@/types/database';
+import type { Lead, LeadStatus, VisitStatus } from '@/types/database';
 
 const session = await getAuthenticatedStaff(Astro.request, Astro.cookies);
 if (!session) {
@@ -10,6 +10,9 @@ if (!session) {
 }
 
 const sb = session.supabase;
+const todayIso = new Date().toISOString().slice(0, 10);
+const weekAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+
 const [
   totalProps,
   pubProps,
@@ -17,8 +20,11 @@ const [
   soldProps,
   newBuyerLeads,
   newSellerLeads,
+  newLeadsAll,
+  leadsThisWeek,
   visitRequests,
   recentLeadsRes,
+  upcomingVisitsRes,
 ] = await Promise.all([
   sb.from('properties').select('id', { count: 'exact', head: true }),
   sb.from('properties').select('id', { count: 'exact', head: true }).eq('publication_status', 'published'),
@@ -26,100 +32,296 @@ const [
   sb.from('properties').select('id', { count: 'exact', head: true }).in('availability_status', ['sold', 'unavailable']),
   sb.from('leads').select('id', { count: 'exact', head: true }).eq('lead_type', 'buyer').eq('lead_status', 'new'),
   sb.from('leads').select('id', { count: 'exact', head: true }).eq('lead_type', 'seller').eq('lead_status', 'new'),
+  sb.from('leads').select('id', { count: 'exact', head: true }).eq('lead_status', 'new'),
+  sb.from('leads').select('id', { count: 'exact', head: true }).gte('created_at', weekAgoIso),
   sb.from('site_visits').select('id', { count: 'exact', head: true }).eq('visit_status', 'requested'),
-  sb.from('leads').select('*').order('created_at', { ascending: false }).limit(8),
+  sb.from('leads').select('*').order('created_at', { ascending: false }).limit(6),
+  sb
+    .from('site_visits')
+    .select('id, requested_date, requested_time, visit_status, lead:leads(full_name, phone), property:properties(title)')
+    .gte('requested_date', todayIso)
+    .in('visit_status', ['requested', 'confirmed', 'rescheduled'])
+    .order('requested_date', { ascending: true })
+    .limit(5),
 ]);
 
 const recentLeads = (recentLeadsRes.data ?? []) as Lead[];
-const metrics = [
-  { label: 'Total Properties', value: totalProps.count ?? 0, href: '/admin/properties/' },
-  { label: 'Published Listings', value: pubProps.count ?? 0, href: '/admin/properties/' },
-  { label: 'Draft Properties', value: draftProps.count ?? 0, href: '/admin/properties/' },
-  { label: 'Sold / Unavailable', value: soldProps.count ?? 0, href: '/admin/properties/' },
-  { label: 'New Buyer Leads', value: newBuyerLeads.count ?? 0, href: '/admin/leads/' },
-  { label: 'New Seller Leads', value: newSellerLeads.count ?? 0, href: '/admin/leads/' },
-  { label: 'Site Visit Requests', value: visitRequests.count ?? 0, href: '/admin/site-visits/' },
+const upcomingVisits = (upcomingVisitsRes.data ?? []) as unknown as Array<{
+  id: string;
+  requested_date: string;
+  requested_time: string;
+  visit_status: VisitStatus;
+  lead: { full_name: string; phone: string } | null;
+  property: { title: string } | null;
+}>;
+
+const n = (r: { count: number | null }) => r.count ?? 0;
+
+const firstName = session.profile.full_name.split(/\s+/)[0] ?? '';
+const hourIst = Number(
+  new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date()),
+);
+const greeting = hourIst < 12 ? 'Good morning' : hourIst < 17 ? 'Good afternoon' : 'Good evening';
+const todayLabel = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'Asia/Kolkata',
+}).format(new Date());
+
+const ICON = {
+  lead: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  seller: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  visit: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+  trend: 'M3 17l6-6 4 4 8-8M14 7h7v7',
+  home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  live: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3zM9 12l2 2 4-4',
+  draft: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+  sold: 'M20 12V8H6a2 2 0 0 1 0-4h12v4M4 6v12a2 2 0 0 0 2 2h14v-4M18 12a2 2 0 0 0 0 4h4v-4z',
+  plus: 'M12 5v14M5 12h14',
+  download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+  phone: 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z',
+  wa: 'M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5z',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
+};
+
+const leadKpis = [
+  { label: 'New buyer leads', value: n(newBuyerLeads), href: '/admin/leads/?type=buyer&status=new', icon: ICON.lead, accent: true },
+  { label: 'New seller leads', value: n(newSellerLeads), href: '/admin/leads/?type=seller&status=new', icon: ICON.seller, accent: true },
+  { label: 'Visit requests', value: n(visitRequests), href: '/admin/site-visits/', icon: ICON.visit, accent: true },
+  { label: 'Leads this week', value: n(leadsThisWeek), href: '/admin/leads/', icon: ICON.trend, accent: false },
 ];
+const inventoryKpis = [
+  { label: 'Total properties', value: n(totalProps), href: '/admin/properties/', icon: ICON.home },
+  { label: 'Live on website', value: n(pubProps), href: '/admin/properties/', icon: ICON.live },
+  { label: 'Drafts', value: n(draftProps), href: '/admin/properties/', icon: ICON.draft },
+  { label: 'Sold / unavailable', value: n(soldProps), href: '/admin/properties/', icon: ICON.sold },
+];
+
+const attention = [
+  n(newLeadsAll) > 0 && {
+    text: `${n(newLeadsAll)} new ${n(newLeadsAll) === 1 ? 'lead is' : 'leads are'} waiting for a first call`,
+    href: '/admin/leads/?status=new',
+    cta: 'Open leads',
+  },
+  n(visitRequests) > 0 && {
+    text: `${n(visitRequests)} site visit ${n(visitRequests) === 1 ? 'request needs' : 'requests need'} confirmation`,
+    href: '/admin/site-visits/',
+    cta: 'Confirm visits',
+  },
+  n(draftProps) > 0 && {
+    text: `${n(draftProps)} ${n(draftProps) === 1 ? 'property is' : 'properties are'} still in draft`,
+    href: '/admin/properties/',
+    cta: 'Review drafts',
+  },
+].filter(Boolean) as Array<{ text: string; href: string; cta: string }>;
+
+const quickActions = [
+  { label: 'Add property', href: '/admin/properties/', icon: ICON.plus },
+  { label: 'Add builder project', href: '/admin/projects/', icon: ICON.plus },
+  { label: 'Write blog post', href: '/admin/blog/', icon: ICON.draft },
+  { label: 'Export leads (CSV)', href: '/api/admin/leads/export/', icon: ICON.download },
+];
+
+const LEAD_TONE: Partial<Record<LeadStatus, string>> = {
+  new: 'new',
+  contacted: 'warn',
+  qualified: 'warn',
+  site_visit_scheduled: 'warn',
+  negotiation: 'warn',
+  closed_won: 'good',
+  closed_lost: 'bad',
+  spam: 'bad',
+};
+const VISIT_LABEL: Record<VisitStatus, string> = {
+  requested: 'Requested',
+  confirmed: 'Confirmed',
+  rescheduled: 'Rescheduled',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+  no_show: 'No show',
+};
+const digits = (v: string | null | undefined) => (v ?? '').replace(/[^\d+]/g, '');
+const waHref = (v: string | null | undefined) => {
+  const d = (v ?? '').replace(/\D/g, '');
+  if (!d) return null;
+  return `https://wa.me/${d.length === 10 ? `91${d}` : d}`;
+};
 ---
 
 <AdminLayout title="Dashboard" profile={session.profile}>
+  <!-- Greeting -->
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h1 class="font-display text-3xl font-semibold text-[var(--color-navy-900)]">
-        Agency Dashboard
+      <p class="text-sm font-medium text-[var(--color-slate-muted)]">{todayLabel}</p>
+      <h1 class="mt-1 font-display font-bold text-[var(--color-navy-900)]">
+        {greeting}{firstName ? `, ${firstName}` : ''}
       </h1>
-      <p class="mt-1 text-sm text-[var(--color-slate-muted)]">
-        Overview of verified Mumbai & Thane inventory, enquiries, and scheduled site visits.
-      </p>
-    </div>
-    <div class="flex flex-wrap gap-2.5">
-      <a href="/admin/properties/" class="btn-primary !min-h-[42px] !text-sm">Manage Properties</a>
-      <a href="/api/admin/leads/export/" class="btn-outline !min-h-[42px] !text-sm">Export Leads CSV</a>
+      <p class="mt-1 text-sm text-[var(--color-slate-muted)]">Here is what needs your attention today.</p>
     </div>
   </div>
 
-  <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    {metrics.map((m) => (
+  <!-- Quick actions -->
+  <div class="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+    {quickActions.map((a, i) => (
       <a
-        href={m.href}
-        class="rounded-md border border-[var(--color-sand-border)] bg-white p-5 no-underline transition-colors hover:border-[var(--color-navy-900)]"
+        href={a.href}
+        class={`flex items-center gap-2.5 rounded-xl px-3.5 py-3 text-sm font-semibold no-underline transition-colors ${
+          i === 0
+            ? 'bg-[var(--color-navy-900)] text-white hover:bg-[var(--color-navy-800)]'
+            : 'admin-card text-[var(--color-navy-900)] hover:border-[var(--color-gold-400)]'
+        }`}
       >
-        <p class="text-xs font-semibold uppercase tracking-wider text-[var(--color-slate-muted)]">
-          {m.label}
-        </p>
-        <p class="mt-2 font-display text-3xl font-semibold tabular-nums text-[var(--color-navy-900)]">
-          {m.value}
-        </p>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={a.icon} /></svg>
+        <span class="leading-tight">{a.label}</span>
       </a>
     ))}
   </div>
 
-  <section class="mt-10">
-    <div class="mb-4 flex items-center justify-between">
-      <h2 id="recent-leads-caption" class="font-display text-2xl font-semibold text-[var(--color-navy-900)]">
-        Recent Enquiries
-      </h2>
-      <a href="/admin/leads/" class="text-sm font-semibold text-[var(--color-navy-900)] underline underline-offset-4">
-        View all leads →
-      </a>
-    </div>
+  <!-- Needs attention -->
+  <section class="admin-card mt-6 border p-5 sm:p-6" aria-labelledby="attention-heading">
+    <h2 id="attention-heading" class="text-base font-bold text-[var(--color-navy-900)]">Needs attention</h2>
+    {attention.length === 0 ? (
+      <p class="mt-2 flex items-center gap-2 text-sm text-[var(--color-status-ok)]">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+        All caught up. No pending leads, visit requests or drafts.
+      </p>
+    ) : (
+      <ul class="mt-3 divide-y divide-[#efe9de]">
+        {attention.map((item) => (
+          <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+            <span class="flex items-center gap-2.5 text-sm text-[var(--color-charcoal)]">
+              <span class="h-2 w-2 shrink-0 rounded-full bg-[var(--color-gold-500)]" aria-hidden="true"></span>
+              {item.text}
+            </span>
+            <a href={item.href} class="text-sm font-semibold text-[var(--color-navy-900)] underline decoration-[var(--color-gold-500)] underline-offset-4">
+              {item.cta}
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
 
-    <div tabindex="0" role="region" aria-labelledby="recent-leads-caption" class="table-wrapper">
-      <table class="data-table">
-        <caption class="visually-hidden">Recent website buyer, seller, NRI, and site visit enquiries</caption>
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Type</th>
-            <th scope="col">Locality</th>
-            <th scope="col">Status</th>
-            <th scope="col">Received</th>
-          </tr>
-        </thead>
-        <tbody>
-          {recentLeads.length === 0 ? (
-            <tr>
-              <td colspan="5" class="text-center text-sm text-[var(--color-slate-muted)]">
-                No enquiries recorded yet.
-              </td>
-            </tr>
-          ) : (
-            recentLeads.map((lead) => (
-              <tr>
-                <th scope="row" class="font-semibold text-[var(--color-navy-900)]">{lead.full_name}</th>
-                <td data-label="Type">{LEAD_TYPE_LABELS[lead.lead_type]}</td>
-                <td data-label="Locality">{lead.preferred_locality ?? '—'}</td>
-                <td data-label="Status">
-                  <span class="rounded bg-[var(--color-sand)] px-2 py-0.5 text-xs font-semibold text-[var(--color-navy-900)]">
-                    {LEAD_STATUS_LABELS[lead.lead_status]}
-                  </span>
-                </td>
-                <td data-label="Received">{formatDate(lead.created_at)}</td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+  <!-- KPIs -->
+  <section class="mt-8" aria-labelledby="kpi-leads">
+    <h2 id="kpi-leads" class="admin-section-title">Enquiries</h2>
+    <div class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {leadKpis.map((k) => (
+        <a href={k.href} class="admin-card group flex flex-col gap-3 border p-4 no-underline transition-colors hover:border-[var(--color-gold-400)] sm:p-5">
+          <span class={`flex h-9 w-9 items-center justify-center rounded-lg ${k.accent && k.value > 0 ? 'bg-[#fbf1e1] text-[var(--color-gold-600)]' : 'bg-[#f2efe8] text-[var(--color-navy-700)]'}`}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={k.icon} /></svg>
+          </span>
+          <span>
+            <span class="block font-display text-[1.75rem] font-bold leading-none tabular-nums text-[var(--color-navy-900)]">{k.value}</span>
+            <span class="mt-1.5 block text-[0.8rem] font-medium text-[var(--color-slate-muted)]">{k.label}</span>
+          </span>
+        </a>
+      ))}
     </div>
   </section>
+
+  <section class="mt-6" aria-labelledby="kpi-inventory">
+    <h2 id="kpi-inventory" class="admin-section-title">Inventory</h2>
+    <div class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {inventoryKpis.map((k) => (
+        <a href={k.href} class="admin-card flex items-center gap-3 border p-4 no-underline transition-colors hover:border-[var(--color-gold-400)]">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f2efe8] text-[var(--color-navy-700)]">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={k.icon} /></svg>
+          </span>
+          <span class="min-w-0">
+            <span class="block font-display text-xl font-bold leading-none tabular-nums text-[var(--color-navy-900)]">{k.value}</span>
+            <span class="mt-1 block truncate text-[0.78rem] font-medium text-[var(--color-slate-muted)]">{k.label}</span>
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <div class="mt-8 grid gap-6 lg:grid-cols-5">
+    <!-- Recent enquiries -->
+    <section class="admin-card border lg:col-span-3" aria-labelledby="recent-leads-heading">
+      <div class="flex items-center justify-between gap-3 border-b border-[#efe9de] px-5 py-4">
+        <h2 id="recent-leads-heading" class="text-base font-bold text-[var(--color-navy-900)]">Recent enquiries</h2>
+        <a href="/admin/leads/" class="inline-flex items-center gap-1 text-sm font-semibold text-[var(--color-navy-900)] no-underline hover:text-[var(--color-gold-600)]">
+          All leads
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={ICON.arrow} /></svg>
+        </a>
+      </div>
+      {recentLeads.length === 0 ? (
+        <p class="px-5 py-10 text-center text-sm text-[var(--color-slate-muted)]">
+          No enquiries yet. New website enquiries will appear here.
+        </p>
+      ) : (
+        <ul class="divide-y divide-[#efe9de]">
+          {recentLeads.map((lead) => {
+            const wa = waHref(lead.whatsapp_number ?? lead.phone);
+            return (
+              <li class="flex flex-wrap items-center gap-3 px-5 py-3.5">
+                <span class="admin-avatar !h-9 !w-9 !text-xs" aria-hidden="true">
+                  {lead.full_name.split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('')}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-sm font-semibold text-[var(--color-navy-900)]">{lead.full_name}</p>
+                  <p class="truncate text-xs text-[var(--color-slate-muted)]">
+                    {LEAD_TYPE_LABELS[lead.lead_type]}{lead.preferred_locality ? ` · ${lead.preferred_locality}` : ''} · {formatDate(lead.created_at)}
+                  </p>
+                </div>
+                <span class="admin-badge" data-tone={LEAD_TONE[lead.lead_status] ?? ''}>{LEAD_STATUS_LABELS[lead.lead_status]}</span>
+                <span class="flex gap-1.5">
+                  {lead.phone && (
+                    <a href={`tel:${digits(lead.phone)}`} class="admin-action-btn" aria-label={`Call ${lead.full_name}`} title="Call">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={ICON.phone} /></svg>
+                    </a>
+                  )}
+                  {wa && (
+                    <a href={wa} target="_blank" rel="noopener noreferrer" class="admin-action-btn !text-[#16653f]" aria-label={`WhatsApp ${lead.full_name}`} title="WhatsApp">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={ICON.wa} /></svg>
+                    </a>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+
+    <!-- Upcoming visits -->
+    <section class="admin-card border lg:col-span-2" aria-labelledby="visits-heading">
+      <div class="flex items-center justify-between gap-3 border-b border-[#efe9de] px-5 py-4">
+        <h2 id="visits-heading" class="text-base font-bold text-[var(--color-navy-900)]">Upcoming site visits</h2>
+        <a href="/admin/site-visits/" class="inline-flex items-center gap-1 text-sm font-semibold text-[var(--color-navy-900)] no-underline hover:text-[var(--color-gold-600)]">
+          All
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={ICON.arrow} /></svg>
+        </a>
+      </div>
+      {upcomingVisits.length === 0 ? (
+        <p class="px-5 py-10 text-center text-sm text-[var(--color-slate-muted)]">No upcoming visits scheduled.</p>
+      ) : (
+        <ul class="divide-y divide-[#efe9de]">
+          {upcomingVisits.map((v) => {
+            const d = new Date(`${v.requested_date}T00:00:00`);
+            return (
+              <li class="flex items-center gap-3.5 px-5 py-3.5">
+                <span class="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-[#f2efe8] text-[var(--color-navy-900)]">
+                  <span class="text-[0.65rem] font-bold uppercase text-[var(--color-gold-600)]">
+                    {d.toLocaleDateString('en-IN', { month: 'short' })}
+                  </span>
+                  <span class="font-display text-lg font-bold leading-none">{d.getDate()}</span>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-sm font-semibold text-[var(--color-navy-900)]">{v.lead?.full_name ?? 'Unknown visitor'}</p>
+                  <p class="truncate text-xs text-[var(--color-slate-muted)]">
+                    {v.requested_time}{v.property?.title ? ` · ${v.property.title}` : ''}
+                  </p>
+                </div>
+                <span class="admin-badge" data-tone={v.visit_status === 'confirmed' ? 'good' : 'warn'}>{VISIT_LABEL[v.visit_status]}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  </div>
 </AdminLayout>

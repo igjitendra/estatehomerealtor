@@ -140,3 +140,42 @@ export const PATCH: APIRoute = async ({ params, request, cookies }) => {
     headers: { 'Content-Type': 'application/json' },
   });
 };
+
+/** Admins only (RLS also enforces is_admin()). Use for spam/test entries. */
+export const DELETE: APIRoute = async ({ params, request, cookies }) => {
+  const session = await getAuthenticatedStaff(request, cookies, ['super_admin', 'admin']);
+  if (!session) {
+    return new Response(JSON.stringify({ ok: false, error: 'Only admins can delete leads.' }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  const parsedId = uuidSchema.safeParse(params.id);
+  if (!parsedId.success) {
+    return new Response(JSON.stringify({ ok: false, error: 'Invalid lead ID' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  const { data, error } = await session.supabase
+    .from('leads')
+    .delete()
+    .eq('id', parsedId.data)
+    .select('id');
+  if (error) {
+    return new Response(JSON.stringify({ ok: false, error: error.message }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  if (!data || data.length === 0) {
+    return new Response(JSON.stringify({ ok: false, error: 'Lead not found' }), {
+      status: 404,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  return new Response(JSON.stringify({ ok: true }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+};
