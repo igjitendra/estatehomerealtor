@@ -47,7 +47,7 @@ if (databaseDown) {
 
 const config = await fetchSiteConfig(Astro.request.url);
 const phones = getPhoneNumbers(config);
-const localityName = property?.locality?.name ?? 'Mumbai & Thane';
+const localityName = property?.locality?.name ?? 'Thane';
 const localitySlug = property?.locality?.slug ?? '';
 const canonicalUrl = property
   ? buildCanonicalUrl(config.siteUrl, `/property/${property.slug}/`)
@@ -867,7 +867,7 @@ const breadcrumbs = property
         {databaseDown ? 'Listing temporarily unavailable' : 'Property listing not found'}
       </h1>
       <p class="mx-auto mt-3 max-w-lg text-sm text-[var(--color-slate-muted)]">
-        {databaseDown ? 'Please try again in a few minutes.' : 'This listing may have been sold, archived, or not yet published.'} Explore active Mumbai’s Central Suburbs & Thane
+        {databaseDown ? 'Please try again in a few minutes.' : 'This listing may have been sold, archived, or not yet published.'} Explore active Thane
         listings or share your requirement with us.
       </p>
       <div class="mt-6 flex flex-wrap justify-center gap-3">

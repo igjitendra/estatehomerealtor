@@ -140,7 +140,7 @@ export function getBusinessConfig(
     tagline:
       clean(overrides?.tagline) ??
       clean(env.PUBLIC_BUSINESS_TAGLINE ?? penv.PUBLIC_BUSINESS_TAGLINE) ??
-      "Property Advisory for Mumbai's Central Suburbs & Thane",
+      "Property Advisory for Thane",
     phone:
       clean(overrides?.phone) ??
       clean(env.PUBLIC_BUSINESS_PHONE ?? penv.PUBLIC_BUSINESS_PHONE) ??
@@ -277,7 +277,7 @@ export const BUDGET_PRESETS = [
 ] as const;
 
 export const BLOG_CATEGORIES = [
-  'Mumbai & Thane Property Guides',
+  'Thane Property Guides',
   'Locality Guides',
   'Home Buying Guides',
   'Resale Property Guides',
