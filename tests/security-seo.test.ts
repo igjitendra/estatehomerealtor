@@ -17,7 +17,7 @@ import {
   buildRobotsContent,
   serializeJsonLd,
 } from '@/lib/seo/metadata';
-import { buildBlogSitemapEntries, buildStaticPaths } from '@/pages/sitemap.xml';
+import { buildBlogSitemapEntries, buildStaticPaths, GET as getSitemap } from '@/pages/sitemap.xml';
 import type { Property } from '@/types/database';
 
 describe('Security helpers', () => {
@@ -112,6 +112,15 @@ describe('Sitemap coverage', () => {
   it('always lists every published Markdown guide (no database needed)', () => {
     const paths = buildBlogSitemapEntries().map((e) => e.path);
     for (const guide of STARTER_GUIDES) expect(paths).toContain(`/blog/${guide.slug}/`);
+  });
+
+  it('sends X-Robots-Tag: noindex, follow on /sitemap.xml so Google does not index it as a page', async () => {
+    const res = await getSitemap({
+      request: new Request('https://estatehomerealtor.com/sitemap.xml'),
+    } as Parameters<typeof getSitemap>[0]);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('X-Robots-Tag')).toBe('noindex, follow');
+    expect(res.headers.get('Content-Type')).toContain('application/xml');
   });
 });
 

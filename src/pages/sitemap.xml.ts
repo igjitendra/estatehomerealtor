@@ -128,6 +128,8 @@ export const GET: APIRoute = async ({ request }) => {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
       'Cache-Control': propertiesUnavailable ? 'no-store' : 'public, max-age=900',
+      // Keep the XML sitemap crawlable for URL discovery without showing it as a search result.
+      'X-Robots-Tag': 'noindex, follow',
     },
   });
 };
