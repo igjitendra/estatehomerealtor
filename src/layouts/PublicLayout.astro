@@ -5,6 +5,7 @@ import Footer from '@/components/common/Footer.astro';
 import MobileCtaBar from '@/components/common/MobileCtaBar.astro';
 import ConsentBanner from '@/components/common/ConsentBanner.astro';
 import CompareBar from '@/components/property/CompareBar.astro';
+import ChatWidget from '@/components/chat/ChatWidget.astro';
 import { fetchSiteConfig } from '@/lib/supabase/queries';
 import {
   buildBreadcrumbJsonLd,
@@ -41,5 +42,6 @@ const combinedJsonLd: Array<Record<string, unknown> | null | undefined> = [
   <Footer config={config} />
   <MobileCtaBar config={config} whatsappMessage={whatsappMessage} visitHref={mobileVisitHref} />
   <CompareBar />
+  <ChatWidget config={config} />
   <ConsentBanner config={config} />
 </BaseLayout>

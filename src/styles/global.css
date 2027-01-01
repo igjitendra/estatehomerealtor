@@ -2052,3 +2052,306 @@ h1, h2 {
   font-size: 0.75rem;
   font-weight: 700;
 }
+
+/* ───────────────────────── Website chat widget ───────────────────────── */
+.ehr-chat {
+  --chat-green: #25d366;
+  --chat-teal: #075e54;
+  --chat-bg: #efe7dd;
+  position: fixed;
+  right: 1rem;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+  pointer-events: none;
+}
+.ehr-chat > * { pointer-events: auto; }
+@media (min-width: 768px) {
+  .ehr-chat { right: 1.5rem; bottom: 1.5rem; }
+}
+body:has([data-compare-bar]:not([hidden])) .ehr-chat { bottom: calc(150px + env(safe-area-inset-bottom)); }
+@media (min-width: 768px) {
+  body:has([data-compare-bar]:not([hidden])) .ehr-chat { bottom: 6rem; }
+}
+.ehr-chat-fab {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 999px;
+  background: var(--chat-green);
+  color: #fff;
+  box-shadow: 0 10px 28px rgb(37 211 102 / 0.42), 0 4px 10px rgb(8 19 34 / 0.2);
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+.ehr-chat-fab:hover { transform: scale(1.06); box-shadow: 0 14px 34px rgb(37 211 102 / 0.5), 0 4px 10px rgb(8 19 34 / 0.2); }
+.ehr-chat-fab:focus-visible { outline: 3px solid var(--color-gold-400); outline-offset: 3px; }
+.ehr-chat-fab-x { display: none; }
+.ehr-chat.is-open .ehr-chat-fab { background: var(--chat-teal); box-shadow: 0 10px 24px rgb(8 19 34 / 0.3); }
+.ehr-chat.is-open .ehr-chat-fab-wa { display: none; }
+.ehr-chat.is-open .ehr-chat-fab-x { display: block; }
+.ehr-chat-fab::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid var(--chat-green);
+  animation: ehr-chat-ring 2.4s ease-out 1.5s 3;
+  opacity: 0;
+}
+.ehr-chat.is-open .ehr-chat-fab::after { display: none; }
+@keyframes ehr-chat-ring {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+.ehr-chat-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #e53935;
+}
+.ehr-chat-dot[hidden] { display: none; }
+
+.ehr-chat-teaser {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  max-width: 17rem;
+  padding: 0.35rem 0.35rem 0.35rem 0.9rem;
+  border-radius: 1rem 1rem 0.25rem 1rem;
+  background: #fff;
+  box-shadow: 0 12px 30px rgb(8 19 34 / 0.18);
+  animation: ehr-chat-in 280ms ease;
+}
+.ehr-chat-teaser[hidden] { display: none; }
+.ehr-chat-teaser-text {
+  padding: 0.45rem 0;
+  color: var(--color-charcoal);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.ehr-chat-teaser-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--color-slate-muted);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.ehr-chat-teaser-close:hover { background: var(--color-sand); }
+
+.ehr-chat-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 2rem));
+  height: min(600px, calc(100dvh - 240px));
+  overflow: hidden;
+  border-radius: 1.1rem;
+  background: var(--chat-bg);
+  box-shadow: 0 24px 60px rgb(8 19 34 / 0.32);
+  transform-origin: bottom right;
+  animation: ehr-chat-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  order: -1;
+}
+.ehr-chat-panel[hidden] { display: none; }
+@media (min-width: 768px) {
+  .ehr-chat-panel { height: min(620px, calc(100dvh - 140px)); }
+}
+@keyframes ehr-chat-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.ehr-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.75rem 0.6rem 0.75rem 0.9rem;
+  background: var(--chat-teal);
+  color: #fff;
+}
+.ehr-chat-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--color-navy-950);
+  color: var(--color-gold-400);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.ehr-chat-title { flex: 1; line-height: 1.2; }
+.ehr-chat-title strong { display: block; font-size: 0.98rem; }
+.ehr-chat-title span { display: inline-flex; align-items: center; gap: 0.35rem; color: #d3ece7; font-size: 0.78rem; }
+.ehr-chat-title i { width: 7px; height: 7px; border-radius: 999px; background: var(--chat-green); }
+.ehr-chat-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  color: #fff;
+  cursor: pointer;
+}
+.ehr-chat-icon:hover { background: rgb(255 255 255 / 0.14); }
+
+.ehr-chat-log {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.9rem 0.75rem 0.6rem;
+  background-color: var(--chat-bg);
+  background-image: radial-gradient(rgb(7 94 84 / 0.06) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.ehr-chat-msg {
+  position: relative;
+  align-self: flex-start;
+  max-width: 86%;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.25rem 0.85rem 0.85rem 0.85rem;
+  background: #fff;
+  color: #111b21;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.08);
+}
+.ehr-chat-msg.is-me {
+  align-self: flex-end;
+  border-radius: 0.85rem 0.25rem 0.85rem 0.85rem;
+  background: #d9fdd3;
+}
+.ehr-chat-msg.is-new { animation: ehr-chat-msg 220ms ease; }
+@keyframes ehr-chat-msg {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.ehr-chat-typing {
+  align-self: flex-start;
+  display: inline-flex;
+  gap: 4px;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.25rem 0.85rem 0.85rem 0.85rem;
+  background: #fff;
+}
+.ehr-chat-typing i {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #8696a0;
+  animation: ehr-chat-dots 1s infinite ease-in-out;
+}
+.ehr-chat-typing i:nth-child(2) { animation-delay: 0.15s; }
+.ehr-chat-typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes ehr-chat-dots {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+.ehr-chat-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  align-self: stretch;
+  margin: 0.15rem 0 0.3rem;
+  animation: ehr-chat-msg 260ms ease;
+}
+.ehr-chat-options.is-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.ehr-chat-opt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid rgb(7 94 84 / 0.18);
+  border-radius: 0.7rem;
+  background: #fff;
+  color: #027a68;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+.ehr-chat-opt:hover { background: #f0faf7; border-color: #027a68; }
+.ehr-chat-opt:active { transform: scale(0.98); }
+.ehr-chat-opt:focus-visible { outline: 2px solid #027a68; outline-offset: 2px; }
+.ehr-chat-opt.is-primary { background: var(--chat-green); border-color: var(--chat-green); color: #fff; }
+.ehr-chat-opt.is-primary:hover { background: #1ebe5b; }
+.ehr-chat-input {
+  display: flex;
+  gap: 0.45rem;
+  padding: 0.55rem;
+  background: #f0f2f5;
+}
+.ehr-chat-input[hidden] { display: none; }
+.ehr-chat-input input {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 1rem;
+  box-shadow: none !important;
+}
+.ehr-chat-input button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--chat-teal);
+  color: #fff;
+  cursor: pointer;
+}
+.ehr-chat-input button:hover { background: #064e46; }
+.ehr-chat-foot {
+  padding: 0.35rem 0.75rem 0.5rem;
+  background: #f0f2f5;
+  color: #667781;
+  font-size: 0.7rem;
+  text-align: center;
+}
+.ehr-chat-foot a { color: inherit; text-decoration: underline; }
+@media (max-width: 480px) {
+  .ehr-chat.is-open {
+    right: 0.5rem;
+    left: 0.5rem;
+    align-items: stretch;
+  }
+  .ehr-chat.is-open .ehr-chat-fab { align-self: flex-end; width: 52px; height: 52px; }
+  .ehr-chat-panel { width: 100%; }
+}
+@media (max-width: 1023px) {
+  body:has(.tool-mobile-bar:not(.is-hidden)) .ehr-chat:not(.is-open) { bottom: calc(150px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  body:has(.tool-mobile-bar:not(.is-hidden)) .ehr-chat:not(.is-open) { bottom: 5.5rem; }
+}

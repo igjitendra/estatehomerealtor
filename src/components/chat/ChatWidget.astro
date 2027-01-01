@@ -1,0 +1,410 @@
+---
+/**
+ * Floating WhatsApp-style chat. Button-driven flow (src/lib/chat/flow.ts); the finished
+ * enquiry is POSTed to /api/leads, which saves it and sends the Telegram alert.
+ */
+import type { BusinessConfig } from '@/config/site';
+import { normalizeWhatsAppDigits } from '@/lib/integrations/whatsapp';
+
+interface Props {
+  config: BusinessConfig;
+}
+const { config } = Astro.props;
+const waDigits = normalizeWhatsAppDigits(config.whatsappNumber) ?? '';
+const telHref = config.phone ? `tel:${config.phone.replace(/\s+/g, '')}` : '';
+---
+
+<div class="ehr-chat" data-chat data-wa-digits={waDigits} data-tel={telHref}>
+  <div class="ehr-chat-teaser" data-chat-teaser hidden>
+    <button type="button" class="ehr-chat-teaser-text" data-chat-open>
+      👋 Looking for a home in Thane? Chat with us
+    </button>
+    <button type="button" class="ehr-chat-teaser-close" data-chat-teaser-close aria-label="Dismiss">×</button>
+  </div>
+
+  <button type="button" class="ehr-chat-fab" data-chat-open aria-haspopup="dialog" aria-controls="ehr-chat-panel" aria-label="Open chat">
+    <svg class="ehr-chat-fab-wa" width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg>
+    <svg class="ehr-chat-fab-x" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    <span class="ehr-chat-dot" data-chat-dot aria-hidden="true"></span>
+  </button>
+
+  <section id="ehr-chat-panel" class="ehr-chat-panel" role="dialog" aria-modal="false" aria-label="Chat with Estate Home Realtor" data-chat-panel hidden>
+    <header class="ehr-chat-head">
+      <span class="ehr-chat-avatar" aria-hidden="true">EHR</span>
+      <div class="ehr-chat-title">
+        <strong>Estate Home Realtor</strong>
+        <span><i aria-hidden="true"></i> Thane property help</span>
+      </div>
+      <button type="button" class="ehr-chat-icon" data-chat-restart aria-label="Start again" title="Start again">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>
+      </button>
+      <button type="button" class="ehr-chat-icon" data-chat-close aria-label="Close chat" title="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <div class="ehr-chat-log" data-chat-log role="log" aria-live="polite" aria-relevant="additions"></div>
+    <form class="ehr-chat-input" data-chat-form hidden>
+      <input type="text" data-chat-text autocomplete="off" maxlength="300" aria-label="Type your answer" />
+      <button type="submit" aria-label="Send">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>
+      </button>
+    </form>
+    <p class="ehr-chat-foot">Your details go only to our team. <a href="/privacy-policy/">Privacy</a></p>
+  </section>
+</div>
+
+<script>
+  import {
+    CHAT_FLOW,
+    CHAT_START,
+    buildChatBrief,
+    buildChatLeadPayload,
+    fillTemplate,
+    isValidChatName,
+    normalizeChatPhone,
+    type ChatAttrs,
+    type ChatNode,
+  } from '@/lib/chat/flow';
+
+  type Msg = { from: 'bot' | 'me'; text: string };
+  interface State {
+    node: string;
+    attrs: ChatAttrs;
+    tag?: string;
+    log: Msg[];
+    submitted?: boolean;
+  }
+  const KEY = 'ehr-chat-v1';
+  const root = document.querySelector<HTMLElement>('[data-chat]');
+
+  if (root) {
+    const panel = root.querySelector<HTMLElement>('[data-chat-panel]')!;
+    const log = root.querySelector<HTMLElement>('[data-chat-log]')!;
+    const form = root.querySelector<HTMLFormElement>('[data-chat-form]')!;
+    const input = root.querySelector<HTMLInputElement>('[data-chat-text]')!;
+    const teaser = root.querySelector<HTMLElement>('[data-chat-teaser]')!;
+    const dot = root.querySelector<HTMLElement>('[data-chat-dot]')!;
+    const waDigits = root.dataset.waDigits ?? '';
+    const tel = root.dataset.tel ?? '';
+    let state: State = load() ?? fresh();
+    let busy = false;
+
+    function fresh(): State {
+      return { node: CHAT_START, attrs: {}, log: [] };
+    }
+    function load(): State | null {
+      try {
+        const raw = sessionStorage.getItem(KEY);
+        const s = raw ? (JSON.parse(raw) as State) : null;
+        return s && CHAT_FLOW[s.node] ? s : null;
+      } catch {
+        return null;
+      }
+    }
+    function save() {
+      try {
+        sessionStorage.setItem(KEY, JSON.stringify(state));
+      } catch {
+        /* storage full or blocked */
+      }
+    }
+
+    /** Minimal *bold* support; everything else is plain text (no HTML injection). */
+    function bubble(msg: Msg, animate = true): HTMLElement {
+      const el = document.createElement('div');
+      el.className = `ehr-chat-msg ${msg.from === 'me' ? 'is-me' : ''}${animate ? ' is-new' : ''}`;
+      msg.text.split(/(\*[^*]+\*)/g).forEach((part) => {
+        if (/^\*[^*]+\*$/.test(part)) {
+          const b = document.createElement('strong');
+          b.textContent = part.slice(1, -1);
+          el.append(b);
+        } else if (part) el.append(document.createTextNode(part));
+      });
+      log.append(el);
+      return el;
+    }
+    const scroll = () => log.scrollTo({ top: log.scrollHeight, behavior: 'smooth' });
+    function clearOptions() {
+      log.querySelectorAll('[data-chat-options]').forEach((o) => o.remove());
+      form.hidden = true;
+    }
+    function push(msg: Msg) {
+      state.log.push(msg);
+      bubble(msg);
+      save();
+      scroll();
+    }
+
+    async function typing(ms = 550) {
+      const t = document.createElement('div');
+      t.className = 'ehr-chat-typing';
+      t.setAttribute('aria-label', 'Typing');
+      t.innerHTML = '<i></i><i></i><i></i>';
+      log.append(t);
+      scroll();
+      await new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 50 : ms));
+      t.remove();
+    }
+
+    function optionButtons(items: Array<{ label: string; onPick: () => void; primary?: boolean; href?: string }>, grid = false) {
+      const wrap = document.createElement('div');
+      wrap.className = `ehr-chat-options${grid ? ' is-grid' : ''}`;
+      wrap.dataset.chatOptions = '';
+      for (const item of items) {
+        const el = item.href ? document.createElement('a') : document.createElement('button');
+        el.className = `ehr-chat-opt${item.primary ? ' is-primary' : ''}`;
+        el.textContent = item.label;
+        if (el instanceof HTMLAnchorElement) {
+          el.href = item.href!;
+          if (item.href!.startsWith('http')) {
+            el.target = '_blank';
+            el.rel = 'noopener noreferrer';
+          }
+          el.addEventListener('click', item.onPick);
+        } else {
+          el.type = 'button';
+          el.addEventListener('click', item.onPick);
+        }
+        wrap.append(el);
+      }
+      log.append(wrap);
+      scroll();
+      wrap.querySelector<HTMLElement>('button, a')?.focus({ preventScroll: true });
+    }
+
+    function answer(text: string) {
+      clearOptions();
+      push({ from: 'me', text });
+    }
+
+    /** Renders the controls for the current node (after its message is shown). */
+    function controls(node: ChatNode) {
+      clearOptions();
+      if (node.type === 'choice') {
+        optionButtons(
+          node.options.map((o) => ({
+            label: o.label,
+            onPick: () => {
+              if (busy) return;
+              if (node.attr) state.attrs[node.attr] = o.label.replace(/^\p{Extended_Pictographic}\s*/u, '');
+              if (o.tag) state.tag = o.tag;
+              answer(o.label);
+              void go(o.next);
+            },
+          })),
+          node.options.length > 4,
+        );
+      } else if (node.type === 'ask') {
+        form.hidden = false;
+        input.value = '';
+        input.placeholder = node.placeholder ?? 'Type here';
+        input.type = node.input === 'phone' ? 'tel' : 'text';
+        input.inputMode = node.input === 'phone' ? 'tel' : 'text';
+        input.autocomplete = node.input === 'phone' ? 'tel' : node.input === 'name' ? 'name' : 'off';
+        setTimeout(() => input.focus({ preventScroll: true }), 30);
+      } else if (node.type === 'confirm') {
+        optionButtons([
+          { label: '✅ Yes, call me', primary: true, onPick: () => void submit('Call or WhatsApp') },
+          { label: '💬 WhatsApp only', onPick: () => void submit('WhatsApp only') },
+          {
+            label: '✏️ Change details',
+            onPick: () => {
+              answer('Change details');
+              void go(node.editNext);
+            },
+          },
+        ]);
+      } else {
+        finalButtons();
+      }
+    }
+
+    function finalButtons() {
+      const brief = buildChatBrief(state.attrs, state.tag);
+      const name = state.attrs.lead_name ? `Hi, I'm ${state.attrs.lead_name}. ` : 'Hi, ';
+      const items: Array<{ label: string; onPick: () => void; primary?: boolean; href?: string }> = [];
+      if (waDigits) {
+        items.push({
+          label: '💬 Continue on WhatsApp',
+          primary: true,
+          href: `https://wa.me/${waDigits}?text=${encodeURIComponent(`${name}I just sent this on your website chat:\n\n${brief}`)}`,
+          onPick: () => undefined,
+        });
+      }
+      if (tel) items.push({ label: '📞 Call now', href: tel, onPick: () => undefined });
+      items.push({
+        label: '↺ Start a new chat',
+        onPick: () => restart(),
+      });
+      optionButtons(items);
+    }
+
+    async function go(id: string) {
+      const node = CHAT_FLOW[id];
+      if (!node) return;
+      busy = true;
+      state.node = id;
+      if (id === CHAT_START) {
+        state.attrs = {};
+        state.tag = undefined;
+        state.submitted = false;
+      }
+      Object.assign(state.attrs, node.set ?? {});
+      save();
+      await typing(state.log.length === 0 ? 350 : 600);
+      push({ from: 'bot', text: fillTemplate(node.body, state.attrs) });
+      if (node.type === 'confirm') {
+        await typing(350);
+        push({ from: 'bot', text: 'Can our team call or WhatsApp you on this number?' });
+      }
+      busy = false;
+      controls(node);
+    }
+
+    async function submit(pref: string) {
+      if (busy || state.submitted) return;
+      busy = true;
+      state.attrs.contact_pref = pref;
+      answer(pref === 'WhatsApp only' ? '💬 WhatsApp only' : '✅ Yes, call me');
+      await typing(300);
+      const sending = bubble({ from: 'bot', text: 'Sending your details…' });
+      scroll();
+      let ok = false;
+      let error = '';
+      try {
+        const payload = buildChatLeadPayload(state.attrs, state.tag);
+        const params = new URLSearchParams(location.search);
+        for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+          const v = params.get(k);
+          if (v) payload[k] = v.slice(0, 120);
+        }
+        payload.campaign = location.pathname.slice(0, 120);
+        const res = await fetch('/api/leads/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+        ok = res.ok && body.ok !== false;
+        error = body.error ?? '';
+      } catch {
+        error = '';
+      }
+      sending.remove();
+      busy = false;
+      if (ok) {
+        state.submitted = true;
+        (window as Window & { dataLayer?: unknown[] }).dataLayer?.push({ event: 'generate_lead', lead_source: 'website_chat' });
+        void go('DONE');
+        return;
+      }
+      push({
+        from: 'bot',
+        text: `Sorry, we could not send your details${error ? `: ${error}` : ''}. Please try again, or message us on WhatsApp.`,
+      });
+      const node = CHAT_FLOW[state.node];
+      if (node) controls(node);
+      if (waDigits) finalButtons();
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const node = CHAT_FLOW[state.node];
+      if (!node || node.type !== 'ask' || busy) return;
+      const value = input.value.trim();
+      if (!value) return;
+      if (node.input === 'name' && !isValidChatName(value)) {
+        push({ from: 'bot', text: 'Please type your name (at least 2 letters).' });
+        return;
+      }
+      if (node.input === 'phone') {
+        const phone = normalizeChatPhone(value);
+        if (!phone) {
+          answer(value);
+          push({ from: 'bot', text: 'That number doesn’t look right. Please send a 10-digit mobile number, or include your country code, e.g. +971 50 123 4567.' });
+          form.hidden = false;
+          input.focus();
+          return;
+        }
+        state.attrs.phone = phone;
+      } else {
+        state.attrs[node.attr] = value.slice(0, 300);
+      }
+      answer(value);
+      void go(node.next);
+    });
+
+    function renderAll() {
+      log.replaceChildren();
+      state.log.forEach((m) => bubble(m, false));
+      const node = CHAT_FLOW[state.node];
+      if (node) controls(node);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function restart() {
+      state = fresh();
+      save();
+      log.replaceChildren();
+      void go(CHAT_START);
+    }
+
+    function open() {
+      panel.hidden = false;
+      root!.classList.add('is-open');
+      teaser.hidden = true;
+      dot.hidden = true;
+      try {
+        sessionStorage.setItem('ehr-chat-seen', '1');
+      } catch {
+        /* ignore */
+      }
+      if (state.log.length === 0) void go(CHAT_START);
+      else renderAll();
+    }
+    function close() {
+      panel.hidden = true;
+      root!.classList.remove('is-open');
+      root!.querySelector<HTMLElement>('.ehr-chat-fab')?.focus();
+    }
+
+    root.querySelectorAll('[data-chat-open]').forEach((b) =>
+      b.addEventListener('click', () => (panel.hidden ? open() : close())),
+    );
+    root.querySelector('[data-chat-close]')?.addEventListener('click', close);
+    root.querySelector('[data-chat-restart]')?.addEventListener('click', restart);
+    root.querySelector('[data-chat-teaser-close]')?.addEventListener('click', () => {
+      teaser.hidden = true;
+      try {
+        sessionStorage.setItem('ehr-chat-seen', '1');
+      } catch {
+        /* ignore */
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.hidden) close();
+    });
+    // Any element with data-open-chat elsewhere on the page opens the chat.
+    document.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('[data-open-chat]')) {
+        e.preventDefault();
+        open();
+      }
+    });
+
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem('ehr-chat-seen') === '1';
+    } catch {
+      /* ignore */
+    }
+    if (!seen) {
+      dot.hidden = false;
+      setTimeout(() => {
+        if (panel.hidden) teaser.hidden = false;
+      }, 9000);
+    } else {
+      dot.hidden = true;
+    }
+  }
+</script>

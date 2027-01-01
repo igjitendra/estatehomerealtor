@@ -7,6 +7,7 @@ import type { LeadStatus, LeadType } from '@/types/database';
 /** Where a manually added lead came from. Stored in leads.source (free text column). */
 export const LEAD_SOURCE_OPTIONS = [
   { value: 'website', label: 'Website' },
+  { value: 'website_chat', label: 'Website chat' },
   { value: 'walk_in', label: 'Walk-in (office)' },
   { value: 'phone_call', label: 'Phone call' },
   { value: 'whatsapp', label: 'WhatsApp' },
