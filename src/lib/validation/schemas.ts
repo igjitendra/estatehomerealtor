@@ -111,6 +111,24 @@ export const nriEnquirySchema = z.object({
   ...utmFields,
 });
 
+/** Website chat widget: the visitor gives only name + phone; answers arrive as a readable brief in `message`. */
+export const chatEnquirySchema = z.object({
+  channel: z.literal('chat'),
+  lead_type: z.enum(['buyer', 'seller', 'nri', 'requirement', 'general']).default('general'),
+  full_name: z.string().trim().min(2, 'Please enter your name.').max(120),
+  phone: phoneSchema,
+  email: optionalEmail,
+  preferred_locality: optionalTrimmed(100),
+  property_type: optionalTrimmed(80),
+  bhk: optionalTrimmed(40),
+  country_of_residence: optionalTrimmed(100),
+  budget_min: optionalNumber(0, 5_000_000_000),
+  budget_max: optionalNumber(0, 5_000_000_000),
+  message: optionalTrimmed(2000),
+  consent: consentSchema,
+  ...utmFields,
+});
+
 export const siteVisitSchema = z.object({
   lead_type: z.literal('site_visit').default('site_visit'),
   full_name: z.string().trim().min(2, 'Please enter your full name.').max(120),

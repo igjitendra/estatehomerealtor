@@ -12,6 +12,7 @@ import {
 import { createServiceSupabaseClient } from '@/lib/supabase/client';
 import {
   buyerEnquirySchema,
+  chatEnquirySchema,
   nriEnquirySchema,
   sellerEnquirySchema,
   siteVisitSchema,
@@ -66,7 +67,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const rawType = typeof raw.lead_type === 'string' ? raw.lead_type : 'buyer';
   const parsed =
-    rawType === 'seller'
+    raw.channel === 'chat'
+      ? chatEnquirySchema.safeParse(raw)
+      : rawType === 'seller'
       ? sellerEnquirySchema.safeParse(raw)
       : rawType === 'nri'
         ? nriEnquirySchema.safeParse(raw)
