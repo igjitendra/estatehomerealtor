@@ -40,7 +40,7 @@ export function buildOrganizationJsonLd(config: BusinessConfig): Record<string, 
     name: config.siteName,
     url: config.siteUrl,
     description:
-      'Real estate advisory and channel partner for buying homes in Mumbai’s Central Suburbs & Thane.',
+      'Real estate advisory and channel partner for buying homes in Thane.',
     image: buildCanonicalUrl(config.siteUrl, '/images/hero-central-mumbai.webp'),
     logo: buildCanonicalUrl(config.siteUrl, '/images/logo-ehr.png'),
     ...(GOOGLE_BUSINESS_PROFILE_URL ? { sameAs: [GOOGLE_BUSINESS_PROFILE_URL] } : {}),

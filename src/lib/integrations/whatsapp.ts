@@ -40,7 +40,7 @@ export function buildGeneralWhatsAppMessage(context?: string): string {
   if (context) {
     return `Hello, I am enquiring regarding ${context}. Please connect with me.`;
   }
-  return 'Hello, I would like assistance with property options in Mumbai’s Central Suburbs & Thane.';
+  return 'Hello, I would like assistance with property options in Thane.';
 }
 
 /**

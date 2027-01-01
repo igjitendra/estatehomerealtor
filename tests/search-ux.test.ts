@@ -71,7 +71,7 @@ describe('requirement prefill', () => {
       'I am looking for a 3 BHK resale property in New Thane, budget ₹2 Cr – ₹3 Cr. I could not find a matching listing on the website.',
     );
     expect(buildRequirementMessage({ category: 'commercial', max_price: 50000000 }, NAMES)).toBe(
-      'I am looking for a commercial property in Mumbai’s Central Suburbs & Thane, budget up to ₹5 Cr. I could not find a matching listing on the website.',
+      'I am looking for a commercial property in Thane, budget up to ₹5 Cr. I could not find a matching listing on the website.',
     );
     expect(buildRequirementMessage({ page: 1, sort: 'latest' }, NAMES)).toBe('');
   });

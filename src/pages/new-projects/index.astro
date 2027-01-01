@@ -21,10 +21,10 @@ const builderProjects = await fetchPublishedBuilderProjects(24);
 ---
 
 <ListingView
-  title="New Launch & Builder Projects in Mumbai & Thane"
-  description="Discover verified new launch and builder projects in Mumbai & Thane with transparent MahaRERA verification status."
+  title="New Launch & Builder Projects in Thane"
+  description="Discover verified new launch and builder projects in Thane with transparent MahaRERA verification status."
   heading="New Builder Projects"
-  intro="Explore primary-market residential and commercial launches across Mumbai’s Central Suburbs & Thane. Verify MahaRERA registration filings directly before booking."
+  intro="Explore primary-market residential and commercial launches across Thane. Verify MahaRERA registration filings directly before booking."
   basePath="/new-projects/"
   lockedFilters={{ listing_types: ['new_launch', 'builder_project'] }}
 >
@@ -54,7 +54,7 @@ const builderProjects = await fetchPublishedBuilderProjects(24);
               <article class="card-elevated flex h-full flex-col p-6">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="text-xs font-semibold uppercase tracking-wider text-[var(--color-gold-600)]">
-                    {proj.locality?.name ?? 'Mumbai & Thane'}
+                    {proj.locality?.name ?? 'Thane'}
                   </span>
                   <span class="rounded-full bg-[var(--color-sand)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-navy-900)]">
                     {PROJECT_STATUS_LABELS[proj.project_status]}
